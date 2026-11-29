@@ -37,6 +37,7 @@
     "soundClose": "#musicBtn"
   },
   "betLevelsVar": "BETS",
+  "rulesFit": { "items": "#rules .card dd, #rules .card dt, #rules .card > b, #rules .card .stagelet", "box": ".card" },
   "replayMode": "bonus",
   "controls": {
     "spin": "Spin",

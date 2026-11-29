@@ -84,10 +84,10 @@ const BASE_INFO = { mode: "BASE", cost: 1, rtp: 96.00, maxWin: 25000 };
 const BOOSTS = [
   { mode: "BOOST", cost: 3, rtp: 96.00, maxWin: 25000, level: "3×", name: i18n("FS-Boost 3×", "FS Boost 3×"),
     text: i18n("Jeder Spin kostet 3× den Einsatz, dafür landen FS-Symbole öfter: der Geisterkisten-Bonus kommt etwa 7× so oft.",
-      "Every spin costs 3× the bet, and FS symbols land more often: the Ghost Crates bonus comes about 7× as often.") },
+      "Every spin is played at 3× the bet, and FS symbols land more often: the Ghost Crates bonus comes about 7× as often.") },
   { mode: "BOOST6", cost: 6, rtp: 96.00, maxWin: 25000, level: "6×", name: i18n("FS-Boost 6×", "FS Boost 6×"),
     text: i18n("Jeder Spin kostet 6× den Einsatz, dafür landen FS-Symbole noch öfter: der Geisterkisten-Bonus kommt etwa 15× so oft.",
-      "Every spin costs 6× the bet, and FS symbols land even more often: the Ghost Crates bonus comes about 15× as often.") },
+      "Every spin is played at 6× the bet, and FS symbols land even more often: the Ghost Crates bonus comes about 15× as often.") },
 ];
 const BOOST_NAME = i18n("FS-Boost", "FS Boost");
 // VS Spin: switched on in the Bonus menu like the FS Boost and played on every spin until switched off (math mode
@@ -95,7 +95,7 @@ const BOOST_NAME = i18n("FS-Boost", "FS Boost");
 // switching it on turns the FS Boost off and the other way round.
 const VS_SPIN = { mode: "VSSPIN", cost: 5, rtp: 96.00, maxWin: 25000, vs: true, level: i18n("An", "On"), name: i18n("VS-Spin", "VS Spin"),
   text: i18n("Jeder Spin kostet 5× den Einsatz und hat mindestens eine VS-Walze: jede Gruppe, die sie erreicht, startet ein Duell.",
-    "Every spin costs 5× the bet and has at least one VS reel: every group that reaches it starts a duel.") };
+    "Every spin is played at 5× the bet and has at least one VS reel: every group that reaches it starts a duel.") };
 const VARIANTS = [...BOOSTS, VS_SPIN];
 const modeInfo = mode => VARIANTS.find(b => b.mode === mode) || buyOf(mode);
 const modeCost = mode => modeInfo(mode)?.cost || 1;
@@ -1805,7 +1805,7 @@ async function playRound(events, resumed) {
   return won;
 }
 
-function updateBal() { balVal.textContent = RGS.replay ? "–" : money(balance); } // replays have no wallet
+function updateBal() { balVal.textContent = RGS.replay ? "–" : RGS.formatBalance(balance); } // replays have no wallet
 function updateBet() {
   bet = BETS[betIdx];
   refreshPays(); showBoost(); // showBoost writes the bet field: with FS Boost on it shows what a spin costs
@@ -2026,7 +2026,7 @@ function askBuy(b) {
   document.getElementById("askTitle").textContent = i18n(`${b.name} kaufen?`, `Buy ${b.name}?`);
   document.getElementById("askText").textContent = b.text;
   document.getElementById("askCost").textContent = money(cost);
-  document.getElementById("askNote").textContent = `${num(b.cost)}× ${i18n("Einsatz", "bet")} · ${i18n("Guthaben danach", "Balance after")} ${money(balance - cost)}`;
+  document.getElementById("askNote").textContent = `${num(b.cost)}× ${i18n("Einsatz", "bet")} · ${i18n("Guthaben danach", "Balance after")} ${RGS.formatBalance(balance - cost)}`;
   buyAsk.hidden = false; askYes.focus();
   if (!RM) q(buyAsk, ".msg-card").animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.9,.3,1.2)" });
 }
@@ -2455,11 +2455,11 @@ function showError(text) {
 }
 document.getElementById("errReload").addEventListener("click", () => location.reload());
 
-// Replay: a panel shows bet, mode and real cost and starts the round; afterwards it offers to watch it again.
+// Replay: a panel shows bet, mode and total bet and starts the round; afterwards it offers to watch it again.
 async function replayLoop(round) {
   const dlg = document.getElementById("replayDlg"), go = document.getElementById("replayGo"), info = document.getElementById("replayInfo");
   const modeName = modeInfo(round.mode)?.name || i18n("Basisspiel", "Base game");
-  const line = `${modeName} · ${i18n("Einsatz", "Bet")} ${money(round.amount)}` + (round.cost > 1 ? ` · ×${num(round.cost)} · ${i18n("Echte Kosten", "Real cost")} ${money(round.amount * round.cost)}` : "");
+  const line = `${modeName} · ${i18n("Einsatz", "Bet")} ${money(round.amount)}` + (round.cost > 1 ? ` · ×${num(round.cost)} · ${i18n("Gesamteinsatz", "Total bet")} ${money(round.amount * round.cost)}` : "");
   const bar = document.getElementById("replayBar"); bar.textContent = `${i18n("Wiederholung", "Replay")} · ${line}`; bar.hidden = false;
   say(i18n("Wiederholung", "Replay"));
   for (let first = true; ; first = false) {
@@ -2876,12 +2876,16 @@ const rc = div("card rune-card"), row = div("rune-row"), rb = document.createEle
 rb.textContent = i18n("Alle 5 Runen", "All 5 runes"); rc.append(row, rb, paysDL(SYM.rune_green.pay)); tr.appendChild(rc);
 const sp = div("tier"), sh = div("tier-head"), sh3 = document.createElement("h3"); sh3.textContent = i18n("Spezialsymbole", "Special symbols"); sh.appendChild(sh3);
 const spc = div("special");
-[["vs", i18n("VS-Duell", "VS Duel"), i18n("Füllt eine ganze Walze und ist wild. Sie zählt, wenn mindestens 4 echte gleiche Symbole über sie verbunden sind oder 4 VS-Walzen nebeneinander liegen. Dann kämpfen zwei Geister um ×2 bis ×10. Selten fordert der Pirat den Sieger heraus (×20 bis ×100), extrem selten greift der Teufel ein (×150 bis ×1.000). Mehrere VS-Walzen addieren ihre Multiplikatoren.", "Fills a whole reel and is wild. It counts when at least 4 real matching symbols connect through it, or when 4 VS reels lie side by side. Then two ghosts fight for ×2 to ×10. Rarely the pirate challenges the winner (×20 to ×100), extremely rarely the devil steps in (×150 to ×1,000). Several VS reels add their multipliers.")],
- ["fs", i18n("Freispiele", "Free Spins"), i18n("Höchstens ein FS pro Walze. 3 bis 7 FS werden zu Geisterkisten mit Charakter und Multiplikator. In langsamen Spins fallen Runen im Wert von 1 bis 10 × Einsatz (meist 1–2) und selten neue Kisten. Runen und Kisten, die sich berühren, bilden eine Gruppe, auch über Kisten hinweg. Hat eine Gruppe mindestens 4 Runen und eine Kiste, wird die Summe ihrer Runen mit jedem Kisten-Multiplikator der Gruppe nacheinander multipliziert (z. B. 4 Runen à 3 an ×2 und ×3: 12 × 2 × 3 = 72). Alle anderen Runen zerfallen am Ende. 3 Leben: Jeder Spin ohne Treffer kostet eins, jeder Treffer füllt sie wieder auf.", "At most one FS per reel. 3 to 7 FS turn into Ghost Crates with a character and a multiplier. In slow spins, runes worth 1 to 10 × bet (mostly 1–2) land, and rarely new crates. Runes and crates that touch form a group, also across crates. If a group has at least 4 runes and a crate, the sum of its runes is multiplied by every crate multiplier in the group in turn (e.g. 4 runes worth 3 at ×2 and ×3: 12 × 2 × 3 = 72). All other runes crumble at the end. 3 lives: every spin without a hit costs one, every hit refills them.")]]
+[["vs", i18n("VS-Duell", "VS Duel"), i18n("Füllt eine ganze Walze und ist wild. Sie zählt, wenn mindestens 4 echte gleiche Symbole über sie verbunden sind oder 4 VS-Walzen nebeneinander liegen. Dann kämpfen zwei Geister um ×2 bis ×10. Selten fordert der Pirat den Sieger heraus (×20 bis ×100), extrem selten greift der Teufel ein (×150 bis ×1.000). Mehrere VS-Walzen addieren ihre Multiplikatoren.", "Fills a whole reel and is wild. It counts when at least 4 matching symbols besides the VS reel connect through it, or when 4 VS reels lie side by side. Then two ghosts fight for ×2 to ×10. Rarely the pirate challenges the winner (×20 to ×100), extremely rarely the devil steps in (×150 to ×1,000). Several VS reels add their multipliers.")],
+ ["fs", i18n("Freispiele", "Free Spins"), i18n("Höchstens ein FS pro Walze. 3 bis 7 FS werden zu Geisterkisten mit Charakter und Multiplikator. In langsamen Spins fallen Runen im Wert von 1 bis 10 × Einsatz (meist 1–2) und selten neue Kisten. Runen und Kisten, die sich berühren, bilden eine Gruppe, auch über Kisten hinweg. Hat eine Gruppe mindestens 4 Runen und eine Kiste, wird die Summe ihrer Runen mit jedem Kisten-Multiplikator der Gruppe nacheinander multipliziert (z. B. 4 Runen à 3 an ×2 und ×3: 12 × 2 × 3 = 72). Alle anderen Runen zerfallen am Ende. 3 Leben: Jeder Spin ohne Treffer kostet eins, jeder Treffer füllt sie wieder auf.", "At most one FS per reel. 3 to 7 FS turn into Ghost Crates with a character and a multiplier. In slow spins, runes worth 1 to 10 × bet (mostly 1–2) land, and rarely new crates. Runes and crates that touch form a group, also across crates. If a group has at least 4 runes and a crate, the sum of its runes is multiplied by every crate multiplier in the group in turn (e.g. 4 runes worth 3 at ×2 and ×3: 12 × 2 × 3 = 72). All other runes crumble at the end. 3 lives: every spin without a hit takes one, every hit refills them.")]]
   .forEach(([id, t, p]) => { const c = div("card"), tx = div(), b = document.createElement("b"), pp = document.createElement("p"); b.textContent = t; pp.textContent = p; tx.append(b, pp); c.append(stagelet(id), tx); spc.appendChild(c); });
 sp.append(sh, spc); pt.appendChild(sp);
-// pay values follow the current bet and currency
-function refreshPays() { qa(pt, "dd[data-x]").forEach(d => d.textContent = money(d.dataset.x * bet)); }
+// pay values follow the current bet and currency; the cards widen to the longest amount (--pay-ch in style.css)
+function refreshPays() {
+  let n = 0;
+  qa(pt, "dd[data-x]").forEach(d => { d.textContent = money(d.dataset.x * bet); n = Math.max(n, d.textContent.length); });
+  pt.style.setProperty("--pay-ch", n);
+}
 
 q(document, "#paytable .hint").textContent = i18n("Gewinne für den aktuellen Einsatz, je nach Größe der Gruppe. Tippe auf ein Symbol, um seine Gewinn-Animation zu sehen.",
   "Wins for the current bet, by group size. Tap a symbol to see its win animation.");
@@ -2916,7 +2920,7 @@ rulesSection(i18n("So gewinnst du", "How to win"), [
 rulesSection(i18n("Geisterkisten-Bonus", "Ghost Crates bonus"), [[
   [i18n("Auslöser:", "Trigger:"), i18n("3 oder mehr FS-Symbole auf dem Spielfeld nach allen Kaskaden. Pro Walze landet höchstens ein FS.", "3 or more FS symbols on the board after all tumbles. At most one FS lands per reel.")],
   [i18n("Kisten:", "Crates:"), i18n("Jedes FS wird zu einer Kiste mit Charakter und Multiplikator (×2 oder ×3).", "Every FS turns into a crate with a character and a multiplier (×2 or ×3).")],
-  [i18n("Spins:", "Spins:"), i18n("In jedem Spin können Runen (Wert 1 bis 10 × Einsatz; die Zahl auf einer Rune ist dieses Vielfache des Einsatzes) und selten neue Kisten in leere Felder fallen. Du startest mit 3 Leben: ein Spin ohne Treffer kostet eins, jeder Treffer füllt sie wieder auf.", "In every spin, runes (worth 1 to 10 × bet; the number on a rune is that multiple of the bet) and rarely new crates can land in empty cells. You start with 3 lives: a spin without a hit costs one, every hit refills them.")],
+  [i18n("Spins:", "Spins:"), i18n("In jedem Spin können Runen (Wert 1 bis 10 × Einsatz; die Zahl auf einer Rune ist dieses Vielfache des Einsatzes) und selten neue Kisten in leere Felder fallen. Du startest mit 3 Leben: ein Spin ohne Treffer kostet eins, jeder Treffer füllt sie wieder auf.", "In every spin, runes (worth 1 to 10 × bet; the number on a rune is that multiple of the bet) and rarely new crates can land in empty cells. You start with 3 lives: a spin without a hit takes one, every hit refills them.")],
   [i18n("Ende:", "End:"), i18n("Der Bonus endet ohne Leben oder wenn alle Felder belegt sind.", "The bonus ends when no lives are left or every cell is filled.")],
   [i18n("Gewinn:", "Win:"), i18n("Gruppen aus mindestens 4 Runen, die eine Kiste berühren, zahlen die Summe ihrer Runen mal jeden Kisten-Multiplikator der Gruppe.", "Groups of at least 4 runes touching a crate pay the sum of their runes times every crate multiplier in the group.")],
   [i18n("Wiederauslösung:", "Re-triggers:"), i18n("Keine. Im Bonus landen keine FS-Symbole.", "None. No FS symbols land during the bonus.")],
@@ -2924,19 +2928,19 @@ rulesSection(i18n("Geisterkisten-Bonus", "Ghost Crates bonus"), [[
 rulesSection(BOOST_NAME, [
   BOOSTS.map(b => [`${b.name} (${num(b.cost)}× ${i18n("Einsatz", "bet")}):`, b.text]),
   i18n("Den FS-Boost wählst du im Bonusmenü („Bonus kaufen“): Aus, 3× oder 6×, jeweils mit dem Preis pro Spin für den aktuellen Einsatz. Der Knopf „Bonus kaufen“ zeigt, ob er an ist. Der Boost bleibt an, bis du ihn ausschaltest; Autoplay spielt mit ihm.",
-    "Choose the FS Boost in the Bonus menu (Buy Bonus): Off, 3× or 6×, each with its price per spin at the current bet. The Buy Bonus button shows whether it is on. The boost stays on until you switch it off; Autoplay uses it.")]);
+    "Choose the FS Boost in the Bonus menu (Buy Bonus): Off, 3× or 6×, each with its amount per spin at the current bet. The Buy Bonus button shows whether it is on. The boost stays on until you switch it off; Autoplay uses it.")]);
 rulesSection(VS_SPIN.name, [
   [[`${VS_SPIN.name} (${num(VS_SPIN.cost)}× ${i18n("Einsatz", "bet")}):`, VS_SPIN.text]],
   i18n("VS-Spin schaltest du im Bonusmenü („Bonus kaufen“) an und aus; dort steht sein Preis pro Spin für den aktuellen Einsatz. Er bleibt an, bis du ihn ausschaltest, und Autoplay spielt mit ihm. Der Knopf „Bonus kaufen“ zeigt, ob er an ist. VS-Spin und FS-Boost sind nie zugleich an: Wer einen anschaltet, schaltet den anderen aus.",
-    "Switch VS Spin on and off in the Bonus menu (Buy Bonus), which shows its price per spin at the current bet. It stays on until you switch it off, and Autoplay uses it. The Buy Bonus button shows whether it is on. VS Spin and the FS Boost are never on together: switching one on switches the other off.")]);
+    "Switch VS Spin on and off in the Bonus menu (Buy Bonus), which shows its amount per spin at the current bet. It stays on until you switch it off, and Autoplay uses it. The Buy Bonus button shows whether it is on. VS Spin and the FS Boost are never on together: switching one on switches the other off.")]);
 rulesSection(i18n("Bonuskauf", "Bonus buy"), [
   i18n("„Bonus kaufen“ öffnet ein Menü mit diesen Optionen und ihrem Preis für den aktuellen Einsatz. Kaufen bei einer Option öffnet eine Bestätigung mit dem Preis und deinem Guthaben danach; gekauft wird erst, wenn du dort Kaufen drückst. Jede Runde beginnt auf einem normalen Spielfeld.",
-    "Buy Bonus opens a menu with these options and their price at the current bet. Buy on an option opens a confirmation with the price and your balance after it; nothing is bought until you press Buy there. Every round starts on a normal board."),
+    "Buy Bonus opens a menu with these options and their amount at the current bet. Buy on an option opens a confirmation with the amount and your balance after it; nothing is bought until you press Buy there. Every round starts on a normal board."),
   BUYS.map(b => [`${b.name} (${num(b.cost)}× ${i18n("Einsatz", "bet")}):`, b.text]),
 ]);
 {
   const table = document.createElement("table"), head = table.createTHead().insertRow(), tb = table.createTBody();
-  [i18n("Modus", "Mode"), i18n("Kosten", "Cost"), "RTP", i18n("Max. Gewinn", "Max win")].forEach(t => { const th = document.createElement("th"); th.textContent = t; head.appendChild(th); });
+  [i18n("Modus", "Mode"), i18n("Einsatz", "Bet"), "RTP", i18n("Max. Gewinn", "Max win")].forEach(t => { const th = document.createElement("th"); th.textContent = t; head.appendChild(th); });
   for (const m of MODE_INFO) {
     const r = tb.insertRow();
     [m.name, `${num(m.cost)}× ${i18n("Einsatz", "bet")}`, `${m.rtp.toLocaleString(RGS.lang === "de" ? "de" : "en", { minimumFractionDigits: 2 })} %`, `${num(m.maxWin)}× ${i18n("Einsatz", "bet")}`].forEach(t => { r.insertCell().textContent = t; });
@@ -2952,7 +2956,7 @@ rulesSection(i18n("Bedienung", "Controls"), [[
   [i18n("Einsatz − / +:", "Bet − / +:"), i18n("Senkt oder erhöht den Einsatz innerhalb der angebotenen Stufen.", "Lowers or raises the bet within the levels offered.")],
   [i18n("Autoplay:", "Autoplay:"), i18n("Wähle die Anzahl Spins und drücke Start. Erneut auf Autoplay drücken pausiert: Der laufende Spin endet, die restlichen Spins bleiben. Noch einmal drücken und Weiter wählen setzt fort, oder wähle eine neue Anzahl. Reicht das Guthaben nicht, endet Autoplay.", "Choose the number of spins, then press Start. Press the Autoplay button again to pause: the spin that is playing finishes and the spins left are kept. Press it once more and choose Resume to carry on, or pick a new number. Autoplay ends when the balance is too low.")],
   [i18n("Turbo:", "Turbo:"), i18n("Spielt Runden etwa doppelt so schnell. Erneut drücken schaltet ihn aus.", "Plays rounds about twice as fast. Press again to turn it off.")],
-  [i18n("Bonus kaufen:", "Buy Bonus:"), i18n("Öffnet das Bonusmenü: oben der FS-Boost für die nächsten Spins (Aus, 3×, 6×), darunter die kaufbaren Boni mit ihrem Preis (siehe oben). Der Knopf zeigt, ob der FS-Boost an ist.", "Opens the Bonus menu: at the top the FS Boost for the next spins (Off, 3×, 6×), below it the bonuses to buy with their prices (see above). The button shows whether the FS Boost is on.")],
+  [i18n("Bonus kaufen:", "Buy Bonus:"), i18n("Öffnet das Bonusmenü: oben der FS-Boost für die nächsten Spins (Aus, 3×, 6×), darunter die kaufbaren Boni mit ihrem Preis (siehe oben). Der Knopf zeigt, ob der FS-Boost an ist.", "Opens the Bonus menu: at the top the FS Boost for the next spins (Off, 3×, 6×), below it the bonuses to buy with their amounts (see above). The button shows whether the FS Boost is on.")],
   [i18n("Ton (oben rechts):", "Sound (top right):"), i18n("Lautstärke für Musik und Effekte und Stummschalten aller Töne.", "Music and effects volume, and mute for all sound.")],
   [i18n("Info:", "Info:"), i18n("Öffnet diese Regeln.", "Opens these rules.")],
 ]]);
@@ -3002,14 +3006,18 @@ if (RGS.lang === "de" && !RGS.social) {
   set("#buyClose", "Schließen", "aria-label");
 }
 
-// ---------- Social mode: the static page texts too, and the "BET" label painted into the art ----------
+// ---------- Social mode: the static page texts too, and the "BET" label painted into the art: a copy of the background
+// with the label erased (bg-social.webp, made by tools/erase_bet_label.py) and PLAY lettered over it in the same gold ----------
 if (RGS.social) {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) n.nodeValue = RGS.socialText(n.nodeValue);
   qa(document, "[aria-label]").forEach(el => el.setAttribute("aria-label", RGS.socialText(el.getAttribute("aria-label"))));
   document.title = RGS.socialText(document.title);
-  const patch = div("at art-label"); patch.textContent = "PLAY"; patch.setAttribute("aria-hidden", "true");
-  game.insertBefore(patch, document.getElementById("betMinus"));
+  qa(document, ".bb-top").forEach(el => { el.textContent = "Get"; }); // "Buy" + "Bonus" sit in two elements: the table wants "get bonus"
+  qa(document, "img.bg, img.console-over").forEach(img => { img.src = "assets/bg-social.webp"; });
+  const label = div("at art-label"); label.setAttribute("aria-hidden", "true");
+  label.append(div("al-stroke"), div("al-fill")); label.childNodes.forEach(n => { n.textContent = "PLAY"; });
+  game.insertBefore(label, document.getElementById("betMinus"));
 }
 
 // ---------- Value fields: long amounts (CA$, MX$, big balances) shrink to fit their painted box instead of being cut off ----------
@@ -3104,6 +3112,6 @@ function preloadClip(name) {
 if (!RM) introDone.then(() => { preloadClip("vs-punch"); preloadClip("fs-portal"); });
 
 // the loading bar waits for the images of the first screen
-LOADER.track([...Object.values(IMG), "assets/bg.webp", "assets/logo.webp", "assets/console-front.webp", "assets/img0.webp", "assets/img1.webp", "assets/hud-bg.webp", "assets/bb-logo.webp",
+LOADER.track([...Object.values(IMG), RGS.social ? "assets/bg-social.webp" : "assets/bg.webp", "assets/logo.webp", "assets/console-front.webp", "assets/img0.webp", "assets/img1.webp", "assets/hud-bg.webp", "assets/bb-logo.webp",
   RM ? "assets/pirate-still.webp" : "assets/pirate-idle.webp"]);
 boot();

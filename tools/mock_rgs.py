@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "ghost-duels-web")
 PUBLISH = os.path.join(ROOT, "math-sdk", "games", "ghost_duels", "library", "publish_files")
 API = 1_000_000
-BET_LEVELS = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 2, 4, 5, 10, 20, 50, 100]
+BET_LEVELS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 2, 4, 5, 10, 20, 50, 100]  # Stake asks for 0.01 base bets
 
 
 def categories(book):
@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
         with st.lock:
             bal = lambda: {"amount": st.balance, "currency": st.currency}
             if path == "/wallet/authenticate":
-                levels = [int(v * API) for v in BET_LEVELS]
+                levels = [int(round(v * API)) for v in BET_LEVELS]
                 return self.send_json(200, {
                     "balance": bal(),
                     "config": {

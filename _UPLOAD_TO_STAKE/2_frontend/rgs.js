@@ -34,15 +34,29 @@ const RGS = (() => {
     const [sym, , after] = meta();
     return after ? `${formatNumber(v)} ${sym}` : `${sym}${formatNumber(v)}`;
   };
+  // The balance in the currency's own decimals, rounded down so it never shows more than there is: sub-cent wins
+  // (0.1x on a 0.01 bet) keep their digits in the win field, but the balance reads like any wallet (no 1,000.037).
+  const formatBalance = v => {
+    const [sym, d, after] = meta(), f = 10 ** d, n = Math.floor(v * f + 1e-6) / f;
+    const t = n.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
+    return after ? `${t} ${sym}` : `${sym}${t}`;
+  };
 
-  // Social wording: whole words, case kept (Bet -> Play, BUY -> GET). Longer phrases first.
+  // Social wording (stake.us): the restricted phrases and replacements of Stake's jurisdiction requirements table
+  // (stake-engine.com/docs/approval-guidelines/jurisdiction-requirements), whole words, case kept. Where the table
+  // offers two replacements the first is used. The regex tries longer phrases first.
   const SOCIAL = [
-    ["buy bonus", "get bonus"], ["bonus buy", "bonus"], ["total bet", "total play"], ["paytable", "win table"], ["pay table", "win table"],
-    ["bets", "plays"], ["betting", "playing"], ["bet", "play amount"], ["buy", "get"], ["bought", "triggered"], ["purchase", "play"],
-    ["pays out", "wins"], ["pay out", "win"], ["paid out", "won"], ["pays", "wins"], ["paid", "won"], ["pay", "win"], ["payer", "winner"],
-    ["gambling", "play"], ["gamble", "play"], ["wager", "play"], ["stake", "play amount"], ["cash", "coins"], ["money", "coins"],
-    ["currency", "token"], ["credit", "balance"], ["deposit", "get coins"], ["withdraw", "redeem"], ["fund", "balance"], ["rebet", "respin"],
-  ];
+    ["at the cost of", "for"], ["be awarded to player's accounts", "appear in player's accounts"], ["be awarded to player’s accounts", "appear in player’s accounts"],
+    ["bet", "play"], ["betting", "playing"], ["bets", "plays"], ["bonus buy", "bonus"], ["bought", "instantly triggered"], ["buy", "play"],
+    ["buy bonus", "get bonus"], ["cash", "coins"], ["cost of", "can be played for"], ["credit", "balance"], ["currency", "token"],
+    ["deposit", "get coins"], ["fund", "balance"], ["gamble", "play"], ["money", "coins"], ["paid", "won"], ["paid out", "win"], ["pay", "win"],
+    ["pay out", "win"], ["payer", "winner"], ["pays", "wins"], ["pays out", "won"], ["place your bets", "come and play"], ["purchase", "play"],
+    ["rebet", "respin"], ["stake", "play amount"], ["total bet", "total play"], ["wager", "play"], ["withdraw", "redeem"], ["win feature", "play feature"],
+    // not in the table but containing its words: "pay" inside "paytable", "gamble" as "gambling"
+    ["paytable", "win table"], ["pay table", "win table"], ["gambling", "play"],
+    // flagged by the Stake reviewers although not in the table; the texts avoid them, this is the safety net
+    ["costs", "takes"], ["cost", "amount"], ["prices", "amounts"], ["price", "amount"], ["real", "actual"],
+  ].sort((a, b) => b[0].length - a[0].length);
   const keepCase = (from, to) => from === from.toUpperCase() ? to.toUpperCase()
     : !/^[A-Z]/.test(from) ? to
     : /\s[A-Z]/.test(from) ? to.replace(/\b\w/g, c => c.toUpperCase()) // Title Case stays Title Case
@@ -71,7 +85,7 @@ const RGS = (() => {
   }
 
   const api = {
-    lang, replay, social, socialText, formatMoney, formatNumber, roundMoney, RGSError,
+    lang, replay, social, socialText, formatMoney, formatBalance, formatNumber, roundMoney, RGSError,
     jurisdiction: {},
     minimumRoundDuration: 0,
 

@@ -196,6 +196,18 @@ def bets(r):
         r.start(b, r.url("lose"))
         offered = b.ev(f"JSON.stringify({r.p.get('betLevelsVar', 'BETS')})")
         r.add("242b", "Levels outside minBet/maxBet/stepBet are not offered", offered == "[1,2]", f"0.5,1,1.1,2,3 with min 1, max 2, step 0.5 -> {offered}")
+    # Stake reviewers ask for 0.01 base bets: the game must open on 0.01, send it and show the (sub-cent) win
+    with r.browser("bets_cent") as b:
+        lv = [10_000, 20_000, 50_000, 100_000, 1_000_000]
+        b.rewrite["/wallet/authenticate"] = lambda d: (d["config"].update(betLevels=lv, minBet=lv[0], maxBet=lv[-1], stepBet=10_000, defaultBetLevel=10_000), d)[1]
+        r.start(b, r.url("win"))
+        shown = r.text(b, r.sel["bet"])
+        played = r.spin(b)
+        sent = b.plays()[-1]["amount"] if b.plays() else None
+        win = r.text(b, r.sel["win"])
+        errs = [e for e in b.errors if "favicon" not in e]
+        r.add("242c", "0.01 base bets work", num(shown) == 0.01 and played == 1 and sent == 10_000 and not errs,
+              f"bet shown {shown!r}; plays {played}; amount sent {sent}; win shown {win!r}; errors {errs[:2]}")
 
 
 @group("resume")
@@ -328,7 +340,9 @@ def currency(r):
 
 RESTRICTED = ["at the cost of", "be awarded to player's accounts", "bet", "bets", "betting", "bonus buy", "bought", "buy", "buy bonus", "cash",
               "cost of", "credit", "currency", "deposit", "fund", "gamble", "money", "paid", "paid out", "pay", "pay out", "payer", "pays",
-              "pays out", "place your bets", "purchase", "rebet", "stake", "total bet", "wager", "win feature", "withdraw", "paytable", "pay table"]
+              "pays out", "place your bets", "purchase", "rebet", "stake", "total bet", "wager", "win feature", "withdraw", "paytable", "pay table",
+              # flagged by Stake reviewers in Ghost Duels (2026-11) although not in the guideline table
+              "cost", "costs", "price", "prices", "real"]
 
 
 def restricted_in(text):
@@ -402,6 +416,22 @@ def rules(r):
         r.add(235, "Every control is explained in the rules", not unknown and not missing, f"visible controls {visible}; not in the profile {unknown}; not explained {missing}")
         disc = ["malfunction voids", "internet connection", "reload", "expected return", "illustrative", "remote game server"]
         r.add(185, "General disclaimer is present", all(d in text.lower() for d in disc), {d: d in text.lower() for d in disc})
+    fit = r.p.get("rulesFit")  # {"items": amounts and pictures in the rules, "box": the card each must stay inside}
+    if fit:
+        levels = [10_000, 1_000_000, 10_000_000_000]  # 0.01, 1 and 10,000: the longest amounts appear at the top level
+        for w, h, mobile, code in ((320, 568, True, "XGC"), (1366, 768, False, "EUR")):
+            with r.browser(f"rules_fit_{w}x{h}", w, h, mobile) as b:
+                b.rewrite_any = _currency_rewrite(code, levels)
+                r.start(b, r.url(currency=code, social=str(code.startswith("X")).lower(), device="mobile" if mobile else "desktop"), touch=mobile)
+                for _ in range(len(levels)):
+                    b.click(r.sel["betPlus"], mobile); b.pump(0.2)
+                b.ev(f"document.querySelector({json.dumps(r.sel['info'])}).click()")
+                b.pump(1.2)
+                b.shot("rules.png")
+                bad = b.ev(f"""[...document.querySelectorAll({json.dumps(fit['items'])})].filter(e => e.getClientRects().length).filter(e => {{
+                    const c = e.closest({json.dumps(fit['box'])}); if (!c) return false; const k = e.getBoundingClientRect(), o = c.getBoundingClientRect();
+                    return k.left < o.left - 1 || k.right > o.right + 1 || e.scrollWidth > e.clientWidth + 1; }}).map(e => e.textContent.trim().slice(0, 20) || e.className)""") or []
+                r.add("rules-fit", f"{w}x{h} {code}: rules amounts and pictures fit their cards (bet {r.text(b, r.sel['bet'])})", not bad, f"cut off: {bad[:6]} ({len(bad)})")
 
 
 # ---------------------------------------------------------------- replay
