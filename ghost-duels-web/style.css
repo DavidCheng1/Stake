@@ -1071,7 +1071,15 @@ body:has(#winTier:not([hidden]), #totalWin:not([hidden])) #buyBtn { opacity: 0; 
 .buy-foot { grid-template-columns: 1fr; }
 .portrait .ui .buy-menu { width: 94cqw; max-height: 94%; padding: 4cqw; gap: 3cqw; border-radius: 3cqw; border-width: 1.2cqw; }
 .portrait .ui .buy-menu::before { inset: -1.2cqw; padding: 1.2cqw; border-radius: 3cqw; }
-.portrait .ui .buy-opts { grid-template-columns: 1fr 1fr; gap: 4cqw; padding: 3cqw; }
+.portrait .ui .buy-opts { grid-template-columns: 1fr 1fr; gap: 4cqw; padding: 3cqw; overflow: visible; }
+/* the dialog's row is as tall as the screen, so the menu's max height holds (an auto row grew with the menu and it ran off the
+   bottom of a phone, the third bonus out of reach). In landscape the wrapper around the boosts and the bonuses is invisible to
+   the layout; in portrait everything under the title scrolls as one, so all three bonuses are reachable on any phone. */
+.buy-dlg { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.buy-scroll { display: contents; }
+.portrait .ui .buy-menu { grid-template-rows: auto minmax(0, 1fr); max-height: 94cqh; }
+.portrait .ui .buy-scroll { display: grid; align-content: start; gap: 3cqw; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y;
+  margin: 0 -2cqw; padding: 0 2cqw; }
 .portrait .ui .buy-boost { grid-template-columns: 1fr; gap: 2.4cqw; margin: 0 3cqw; padding: 3cqw; border-radius: 2.4cqw; }
 .portrait .ui .bst-info h3 { font-size: 5.4cqw; }
 .portrait .ui .bst-info p { font-size: 3.1cqw; margin-top: 1cqw; }

@@ -2048,7 +2048,9 @@ function openBuy(open, keepFocus) {
     times.textContent = short ? i18n("Guthaben reicht nicht", "Balance too low") : `${num(b.cost)}× ${i18n("Einsatz", "bet")}`;
     go.disabled = short;
   }
-  (buyCards.find(c => !c.go.disabled)?.go || document.getElementById("buyClose")).focus();
+  // focus without scrolling: in portrait the menu scrolls and must open at the top, the boosts first
+  (buyCards.find(c => !c.go.disabled)?.go || document.getElementById("buyClose")).focus({ preventScroll: true });
+  q(buyDlg, ".buy-scroll").scrollTop = 0;
   if (!RM) q(buyDlg, ".buy-menu").animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" });
 }
 buyBtn.addEventListener("click", () => openBuy(true));
