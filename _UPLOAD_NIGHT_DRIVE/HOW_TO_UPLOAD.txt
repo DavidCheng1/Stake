@@ -1,4 +1,4 @@
-Night Drive - files for the Stake Engine dashboard (built 2026-11-27 from branch ghost-duels)
+Night Drive - files for the Stake Engine dashboard (built 2026-11-30 from branch ghost-duels)
 
 1_math       Upload all 9 files as the math version: index.json plus a books file (.jsonl.zst)
              and a lookup table (.csv) for each mode.
@@ -8,10 +8,10 @@ Night Drive - files for the Stake Engine dashboard (built 2026-11-27 from branch
 3_cover-art  The 16:9 cover (cover-16x9.png) and the 3:4 game tile (tile-3x4.png).
 
 Modes (cost, RTP, max win):
-  base             1x   RTP  96.00%   max win    25,000x
-  boost            2x   RTP  96.00%   max win    25,000x
-  chase           76x   RTP  96.00%   max win    25,000x
-  super          235x   RTP  96.00%   max win    25,000x
+  base             1x   RTP  96.00%   max win    50,000x
+  boost            2x   RTP  96.00%   max win    50,000x
+  chase           76x   RTP  96.00%   max win    50,000x
+  super          235x   RTP  96.00%   max win    50,000x
 
 After uploading: play once with a real session - spin, win, boosts, every bonus buy, reload mid-round, a replay
 link, social mode.

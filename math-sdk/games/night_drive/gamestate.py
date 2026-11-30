@@ -55,7 +55,7 @@ class GameState(GameCalculations):
             self.win_manager.update_spinwin(total)
             win_info_event(self, wins, total)
             update_win_event(self)
-            # the sums are floats: 24851.33 + 148.67 can land a hair under 25000, so compare with a tolerance
+            # the sums are floats: 49851.33 + 148.67 can land a hair under 50000, so compare with a tolerance
             if self.win_manager.running_bet_win >= self.config.wincap - 1e-6 and not self.wincap_triggered:
                 self.wincap_triggered = True
                 wincap_event(self)

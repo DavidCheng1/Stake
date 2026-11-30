@@ -52,6 +52,6 @@
   "rulesMustContain": {
     "24": ["Driver", "Captain", "Club Owner", "DJ", "Speedboat", "Cassette", "Flamingo", "Briefcase", "Shades", "Roller Skate", "Palm", "Neon Heart"],
     "26": ["3, 4 or 5 matching symbols", "neighbouring reels", "3125 ways", "at least 0.10"],
-    "29": ["3, 4 or 5 sunsets", "10, 12 or 15 free spins", "re-trigger"]
+    "29": ["3, 4 or 5 sunsets", "10, 15 or 20 free spins", "re-trigger"]
   }
 }

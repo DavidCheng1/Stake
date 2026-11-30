@@ -55,7 +55,7 @@ def main():
     for line in changes + problems:
         print(line)
     if not check and new != src:
-        open(js_path, "w", encoding="utf-8").write(new)
+        open(js_path, "w", encoding="utf-8", newline="").write(new)
         print(f"updated {js_path}")
     if not changes and not problems:
         print("frontend matches the math: " + ", ".join(f"{n} {w['cost']:g}x {w['rtp']:.2f}% {w['maxWin']:,}x" for n, w in want.items()))

@@ -2,13 +2,13 @@
 // Night Drive. Every round comes from the Stake Engine RGS (rgs.js): the math is math-sdk/games/night_drive, and the
 // game plays a round's events (its book) back. The values in the rules come from the same math.
 
-const COLS = 5, ROWS = 5, MAX_WIN = 25000;
+const COLS = 5, ROWS = 5, MAX_WIN = 50000;
 // The bet modes (tools/release/sync_frontend.py keeps cost, rtp and maxWin in step with the math's stats)
 const MODES = [
-  { name: "Base game", mode: "BASE", cost: 1, rtp: 96.00, maxWin: 25000 },
-  { name: "Chance ×3", mode: "BOOST", cost: 2, rtp: 96.00, maxWin: 25000 },
-  { name: "The Chase", mode: "CHASE", cost: 76, rtp: 96.00, maxWin: 25000 },
-  { name: "Super Chase", mode: "SUPER", cost: 235, rtp: 96.00, maxWin: 25000 },
+  { name: "Base game", mode: "BASE", cost: 1, rtp: 96.00, maxWin: 50000 },
+  { name: "Chance ×3", mode: "BOOST", cost: 2, rtp: 96.00, maxWin: 50000 },
+  { name: "The Chase", mode: "CHASE", cost: 76, rtp: 96.00, maxWin: 50000 },
+  { name: "Super Chase", mode: "SUPER", cost: 235, rtp: 96.00, maxWin: 50000 },
 ];
 const modeOf = m => MODES.find(x => x.mode === String(m).toUpperCase()) || MODES[0];
 // book symbol names -> art; display names
@@ -157,11 +157,25 @@ setInterval(() => {
 }, 7000);
 
 // ---------- The main character: his idle loop and his laugh are videos with alpha (assets/boss-idle.webm,
-// boss-laugh.webm); until they exist he is the still, and cheers with a little bounce ----------
-const boss = $("boss"), bossIdle = $("bossIdle"), bossLaugh = $("bossLaugh");
-bossIdle.src = "assets/boss-idle.webm"; bossLaugh.preload = "auto"; bossLaugh.src = "assets/boss-laugh.webm"; bossLaugh.load();
-bossIdle.addEventListener("canplay", () => { boss.classList.add("has-vid"); bossIdle.classList.add("on"); bossIdle.play().catch(() => {}); }, { once: true });
-bossIdle.addEventListener("error", () => {}); bossLaugh.addEventListener("error", () => {});
+// boss-laugh.webm). Safari (on a Mac, and every browser on iPhone and iPad) cannot play VP9 with alpha, and low power
+// mode blocks autoplaying video: there his idle is an animated WebP (assets/boss-idle.webp, tools/video/anim_webp.py)
+// and he cheers with a little bounce ----------
+const boss = $("boss"), bossIdle = $("bossIdle"), bossLaugh = $("bossLaugh"), bossImg = boss.querySelector("img");
+const UA = navigator.userAgent;
+const NO_ALPHA_VIDEO = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) || (/Safari\//.test(UA) && !/Chrom(e|ium)|Android|Edg\//.test(UA));
+function bossAnimImage() {
+  if (boss.classList.contains("anim")) return;
+  boss.classList.add("anim"); boss.classList.remove("has-vid"); bossIdle.classList.remove("on"); bossIdle.pause();
+  bossImg.src = "assets/boss-idle.webp";
+}
+if (NO_ALPHA_VIDEO) bossAnimImage();
+else {
+  bossIdle.src = "assets/boss-idle.webm"; bossLaugh.preload = "auto"; bossLaugh.src = "assets/boss-laugh.webm"; bossLaugh.load();
+  bossIdle.addEventListener("canplay", () => {
+    bossIdle.play().then(() => { boss.classList.add("has-vid"); bossIdle.classList.add("on"); }, bossAnimImage);
+  }, { once: true });
+  bossIdle.addEventListener("error", bossAnimImage); bossLaugh.addEventListener("error", () => {});
+}
 function cheer() {
   const bounce = () => { boss.classList.remove("cheer"); void boss.offsetWidth; boss.classList.add("cheer"); };
   if (!boss.classList.contains("has-vid") || bossLaugh.error) return bounce();
@@ -190,7 +204,7 @@ function symEl(cell) {
 // a spin costs the bet, or Chance ×3's cost × the bet while it is on
 const spinCost = () => bet() * modeOf(boostOn ? "BOOST" : "BASE").cost;
 function updateHud() {
-  $("bal").textContent = RGS.replay ? "–" : money(balance); $("bet").textContent = money(bet()); // replays have no wallet
+  $("bal").textContent = RGS.replay ? "–" : RGS.formatBalance(balance); $("bet").textContent = money(bet()); // replays have no wallet
   $("costChase").textContent = money(modeOf("CHASE").cost * bet()); $("costSuper").textContent = money(modeOf("SUPER").cost * bet()); $("costBoost").textContent = money(modeOf("BOOST").cost * bet());
   $("boostCost").textContent = money(spinCost()); $("boostTag").hidden = !boostOn;
   $("rcChase").textContent = modeOf("CHASE").cost; $("rcSuper").textContent = modeOf("SUPER").cost; $("rcBoost").textContent = modeOf("BOOST").cost;
@@ -775,7 +789,7 @@ $("boostToggle").addEventListener("click", async () => {
   sound.play("click", .5);
   if (busy || autoOn) return;
   if (boostOn) { setBoost(false); return; }
-  const ok = await ask("Chance ×3", `The Chase starts about 3× as often. While it is on, every spin costs ${modeOf("BOOST").cost}× the bet:`, `${money(modeOf("BOOST").cost * bet())} per spin`, "Turn on");
+  const ok = await ask("Chance ×3", `The Chase starts about 3× as often. While it is on, every spin is ${modeOf("BOOST").cost}× the bet:`, `${money(modeOf("BOOST").cost * bet())} per spin`, "Turn on");
   if (!ok) return;
   setBoost(true); closeBonus();
 });
@@ -841,13 +855,28 @@ $("turbo").addEventListener("click", () => { turbo = !turbo; $("turbo").setAttri
 // ---------- Start: authenticate (or load a replay), apply the bet levels and the jurisdiction, resume an open round ----------
 function showError(text) { $("errText").textContent = text; $("errDlg").hidden = false; $("errReload").focus(); }
 $("errReload").addEventListener("click", () => location.reload());
-// Replay: a panel shows bet, mode and real cost and plays the round; afterwards it offers to watch it again
+// Replay: before it starts, a panel shows the round as Stake asks for it: mode, base bet, cost multiplier, total bet cost,
+// payout multiplier and total win (the replay data has them all); afterwards it offers to watch it again.
 async function replayLoop(round) {
-  const m = modeOf(round.mode), line = `${m.name} · ${RGS.socialText("Bet")} ${money(round.amount)}` + (round.cost > 1 ? ` · ×${round.cost} · ${RGS.socialText("Real cost")} ${money(round.amount * round.cost)}` : "");
-  const bar = $("replayBar"); bar.textContent = `Replay · ${line}`; bar.hidden = false;
+  const m = modeOf(round.mode), T = RGS.socialText, x = v => `${v.toLocaleString(RGS.lang, { maximumFractionDigits: 2 })}×`;
+  const cost = round.cost || 1, pm = Number(round.payoutMultiplier) || 0, total = round.amount * cost;
+  const rows = [
+    ["Mode", m.name, "rp-mode"],
+    [RGS.social ? "Base play" : "Base bet", money(round.amount)],
+    [RGS.social ? "Play multiplier" : "Cost multiplier", x(cost)],
+    [RGS.social ? "Total play amount" : "Total bet cost", money(total), "rp-sum"],
+    [RGS.social ? "Win multiplier" : "Payout multiplier", x(pm), "rp-win"],
+    ["Total win", money(round.amount * pm), "rp-sum rp-win"],
+  ];
+  $("replayInfo").replaceChildren(...rows.map(([k, v, cls]) => {
+    const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+    row.className = "rp-row" + (cls ? " " + cls : ""); dt.textContent = k; dd.textContent = v; row.append(dt, dd); return row;
+  }));
+  $("replayNote").textContent = "A replay of an earlier round: your balance stays as it is.";
+  const line = `${m.name} · ${T("Bet")} ${money(round.amount)}` + (cost > 1 ? ` · ×${cost} · ${T("Total bet")} ${money(total)}` : "");
+  const bar = $("replayBar"); bar.textContent = `Replay · ${line}`; bar.hidden = false; say("Replay");
   for (let first = true; ; first = false) {
-    $("replayInfo").textContent = first ? line : `${line} · Win ${money(round.amount * (round.payoutMultiplier || 0))}`;
-    $("replayGo").textContent = first ? "Play" : "Replay again";
+    $("replayGo").textContent = first ? "Start replay" : "Replay again";
     $("replayDlg").hidden = false; $("replayGo").focus();
     await new Promise(res => $("replayGo").addEventListener("click", res, { once: true }));
     $("replayDlg").hidden = true; sound.init();

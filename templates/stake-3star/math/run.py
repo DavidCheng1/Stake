@@ -40,10 +40,13 @@ if __name__ == "__main__":
     if not (configs_only or optimize_only):
         OptimizationSetup(config)  # placeholder fences until books exist
         create_books(gamestate, config, num_sim_args, batching_size, num_threads, compression, profiling)
+    if not configs_only:
+        OptimizationSetup(config)  # fences fitted to the simulated books
+    # the optimizer reads its fences from library/configs/math_config.json, so the configs are written after the fences
+    # are fitted (written before, it ran with the placeholder fences, or with none at all after --optimize-only)
     generate_configs(gamestate)
 
     if not configs_only:
-        OptimizationSetup(config)  # fences fitted to the simulated books
         OptimizationExecution().run_all_modes(config, list(num_sim_args), rust_threads)
         generate_configs(gamestate)
 

@@ -722,3 +722,22 @@ html, body { font-synthesis: none; }
 .port .fsi-car { top: calc(980px + var(--dy, 0px) * .5); left: -120px; }
 .port .am-grid button { padding: 22px 0; font-size: 34px; } .port .am-foot button { font-size: 34px; }
 .port .paytable { grid-template-columns: repeat(2, 1fr); } .port .pt div { font-size: 26px; } .port .pt img { width: 110px; height: 110px; } .port .pt { grid-template-columns: 110px 1fr; }
+
+/* the replay panel: the round as a small table (mode, base bet, cost multiplier, total bet cost, payout multiplier, total
+   win), the totals on a brighter band, the win values in neon cyan */
+.rp-card { width: 820px; padding: 36px 46px 30px; }
+.rp-info { margin: 24px 0 0; display: grid; gap: 4px; padding: 12px; border-radius: 18px; background: rgb(8 2 20 / .7);
+  box-shadow: inset 0 0 0 2px rgb(var(--pink) / .35), inset 0 0 24px rgb(0 0 0 / .6); text-align: left; }
+.rp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 9px 18px; border-radius: 10px; font: 600 26px/1.2 var(--body); }
+.rp-row dt { color: #d9c8ef; }
+.rp-row dd { margin: 0; font: 800 28px/1.2 var(--num); color: #ffd36b; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgb(255 190 40 / .4); }
+.rp-mode { border-bottom: 2px solid rgb(var(--pink) / .3); border-radius: 0; margin-bottom: 4px; }
+.rp-mode dd { font-family: var(--ui); text-transform: uppercase; letter-spacing: .06em; color: #fff; text-shadow: 0 0 14px rgb(var(--pink)); }
+.rp-sum { background: rgb(255 255 255 / .07); }
+.rp-sum dt { color: #fff; font-weight: 700; } .rp-sum dd { font-size: 32px; }
+.rp-win dd { color: rgb(var(--cyan)); text-shadow: 0 0 14px rgb(var(--cyan) / .7); }
+.rp-row.rp-win:not(.rp-sum) { border-top: 2px solid rgb(var(--pink) / .3); border-radius: 0; margin-top: 6px; }
+.confirm-in p.rp-note { margin: 18px 0 0; font-size: 20px; opacity: .7; }
+.port .rp-card { width: 960px; }
+.port .rp-row { font-size: 34px; padding: 14px 22px; } .port .rp-row dd { font-size: 36px; } .port .rp-sum dd { font-size: 40px; }
+.port .confirm-in p.rp-note { font-size: 26px; }

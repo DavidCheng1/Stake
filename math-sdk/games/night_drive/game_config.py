@@ -3,7 +3,7 @@
 5 x 5 board, left-to-right ways (3125). The getaway car (W) is wild on reels 2-5 and carries x2, x3 or x5; cars on a
 reel add their x to the reel's count, and the counts multiply across reels, so cars in one win multiply. Every win
 pays at least MIN_WIN x the bet. Drive-By: now and then a car speeds along a row and leaves 2-4 cars behind.
-3-5 sunsets (S, at most one per reel) start The Chase: 10/12/15 free spins in which every car that lands stays and
+3-5 sunsets (S, at most one per reel) start The Chase: 10/15/20 free spins in which every car that lands stays and
 drives one reel to the left before each spin; a car that leaves the board gives +1 spin (Nitro).
 
 This is the prototype's math (night-drive-web/game.js) ported one to one; the optimizer (release.py fences) then
@@ -62,7 +62,7 @@ class GameConfig(Config):
         self.paytable = {(n, s): self.way_pays[s][n - 3] for s in self.way_pays for n in (3, 4, 5)}
         self.special_symbols = {"wild": ["W"], "scatter": ["S"], "multiplier": ["W"]}
 
-        self.fs_for = {3: 10, 4: 12, 5: 15}
+        self.fs_for = {3: 10, 4: 15, 5: 20}
         self.buy_spins = 10
         self.freespin_triggers = {self.basegame_type: dict(self.fs_for), self.freegame_type: {}}
         self.anticipation_triggers = {self.basegame_type: 2, self.freegame_type: 0}

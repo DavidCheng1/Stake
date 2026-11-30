@@ -70,7 +70,7 @@
           <button id="betMinus" aria-label="Lower bet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5 12 16l7.5-7.5"/></svg></button>
         </div>
       </div>
-      <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="spin-ico"><path id="spinArrow" d="M17.23 56.97 A33.5 33.5 0 0 1 74.90 27.58 L80.47 22.57 L76.74 46.24 L59.66 41.30 L65.23 36.28 A20.5 20.5 0 0 0 29.95 54.26 Z"/><use href="#spinArrow" transform="rotate(180 50 50)"/></g></svg></button>
+      <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="spin-ico"><path id="spinArrow" d="M35.21 81.72 A35 35 0 0 1 25.25 25.25 L20.30 20.30 L45.96 21.28 L38.69 38.69 L33.74 33.74 A23 23 0 0 0 40.28 70.85 Z"/><use href="#spinArrow" transform="rotate(180 50 50)"/></g></svg></button>
       <div class="side-btns">
         <button class="rbtn auto" id="autoBtn" aria-label="Autoplay" aria-pressed="false" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.2 10.7h-2.3A6.3 6.3 0 1 1 12 5.7c1.8 0 3.3.7 4.5 1.8L13.4 10.6h7.1V3.5l-2.4 2.4A8.4 8.4 0 0 0 12 3.5Z"/><path d="M10 8.6v6.8l5.4-3.4Z"/></svg><span class="auto-left" id="autoLeft" hidden></span></button>
         <button class="rbtn turbo" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
@@ -147,7 +147,7 @@
         <div class="rules">
           <section><h3>Getaway Car</h3><p>The car is <b>wild</b>: it stands in for every symbol but the sunset. It carries <b>×2, ×3 or ×5</b>; cars in one win multiply.</p></section>
           <section><h3>Drive-By</h3><p>Now and then a car speeds across a row and leaves 2 to 4 wild cars behind.</p></section>
-          <section><h3>The Chase</h3><p><b>3, 4 or 5 sunsets</b> anywhere start 10, 12 or 15 free spins. A reel holds at most one sunset. Every car that lands stays and drives one reel to the left before each spin. A car that drives off the board gives <b>+1 spin</b> (Nitro). Sunsets don't land during The Chase, so there are no re-triggers.</p></section>
+          <section><h3>The Chase</h3><p><b>3, 4 or 5 sunsets</b> anywhere start 10, 15 or 20 free spins. A reel holds at most one sunset. Every car that lands stays and drives one reel to the left before each spin. A car that drives off the board gives <b>+1 spin</b> (Nitro). Sunsets don't land during The Chase, so there are no re-triggers.</p></section>
           <section><h3>Ways</h3><p>Wins pay for 3, 4 or 5 matching symbols on neighbouring reels from the left, in any row (3125 ways). Values below are per way at your bet; ways add up, cars multiply. <b>Every win pays at least 0.10× the bet</b>, and each win is rounded to the nearest 0.10× the bet.</p></section>
           <section><h3>Bonus</h3><p>The <b>Bonus</b> button opens: <b>The Chase</b> for <b id="rcChase"></b>× the bet (10 free spins), <b>Super Chase</b> for <b id="rcSuper"></b>× the bet (10 free spins, every car ×3 or more), and <b>Chance ×3</b>: while it is on, The Chase starts about 3× as often and every spin costs <b id="rcBoost"></b>× the bet. Each one shows its cost and asks you to confirm.</p></section>
           <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode; a round ends when the maximum win is reached.</p>
@@ -193,20 +193,21 @@
         <div class="card">
           <h3>The Chase</h3>
           <div class="pic suns"><img src="assets/sym/scatter.webp" alt=""><img src="assets/sym/scatter.webp" alt=""><img src="assets/sym/scatter.webp" alt=""></div>
-          <p>3, 4 or 5 sunsets start 10, 12 or 15 free spins. Cars stay and drive left; one that drives off gives +1 spin.</p>
+          <p>3, 4 or 5 sunsets start 10, 15 or 20 free spins. Cars stay and drive left; one that drives off gives +1 spin.</p>
         </div>
         <div class="card">
           <h3>Max Win</h3>
-          <div class="pic maxwin"><b>25,000×</b><span>Max win</span></div>
-          <p>Win up to 25,000× in one round.</p>
+          <div class="pic maxwin"><b>50,000×</b><span>Max win</span></div>
+          <p>Win up to 50,000× in one round.</p>
         </div>
       </div>
       <p class="intro-go">Press anywhere to continue</p>
     </div>
-    <!-- replay: what is replayed (bet, mode, real cost) and a button to play it (again) -->
+    <!-- replay: the round (mode, base bet, cost multiplier, total bet cost, payout multiplier, total win) and a button to play it (again) -->
     <div class="replay-bar" id="replayBar" hidden></div>
-    <div class="dlg confirm" id="replayDlg" hidden role="dialog" aria-modal="true" aria-labelledby="replayTitle">
-      <div class="confirm-in"><h3 id="replayTitle">Replay</h3><p id="replayInfo"></p><div class="cf-btns"><button class="cf-yes" id="replayGo">Play</button></div></div>
+    <div class="dlg confirm" id="replayDlg" hidden role="dialog" aria-modal="true" aria-labelledby="replayTitle" aria-describedby="replayInfo">
+      <div class="confirm-in rp-card"><h3 id="replayTitle">Replay</h3><dl class="rp-info" id="replayInfo"></dl><div class="cf-btns"><button class="cf-yes" id="replayGo">Start replay</button></div>
+        <p class="rp-note" id="replayNote"></p></div>
     </div>
     <!-- a launch that cannot reach the RGS stops here -->
     <div class="dlg confirm" id="errDlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="errTitle" aria-describedby="errText">

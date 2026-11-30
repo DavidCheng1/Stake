@@ -1,5 +1,5 @@
 """Stake 3-star release layer: the mode ladder as config, the criteria every mode is simulated in, and the
-optimizer fences that put every mode at exactly 96.00% with a reachable 25,000x.
+optimizer fences that put every mode at exactly 96.00% with a reachable 50,000x.
 
 Use it from a game's game_config.py (after the game's own setup, reels etc.):
 
@@ -36,8 +36,8 @@ from optimization_program.optimization_config import (
 )
 
 RTP = 0.96
-WINCAP = 25000.0
-WINCAP_SHARE = 0.0005  # RTP share of rounds at the cap: about 1 in 50 million base spins, far more often in buys
+WINCAP = 50000.0
+WINCAP_SHARE = 0.0005  # RTP share of rounds at the cap: about 1 in 100 million base spins at 50,000x, far more often in buys
 
 # Paperclip-style ladder (Loan Shark, Toon Sailor ...): base, 3x and 6x chance boosts, a regular, a super and a
 # premium buy. bonus_share: share of the price paid back through the bonus (base about a third, like Ghost Duels;
@@ -48,8 +48,11 @@ LADDER = {
     # Night Drive: base, Chance x3 (2x the bet, The Chase three times as often: 0.6 x 2 = 3 x 0.4 of the price goes to
     # the bonus), The Chase (10 free spins) and Super Chase (10 free spins, every car x3 or more). Bought chases always
     # pay something (every win pays at least 0.10x), so they have no 0 criteria.
-    "base": {"cost": 1.0, "kind": "spin", "bonus_share": 0.40},
-    "boost": {"cost": 2.0, "kind": "spin", "bonus_share": 0.60},
+    # bonus_hr and base_hr pinned to the feel of the first release (the bonus once in 375 spins, 125 with Chance x3, a
+    # win every 4.4 / 3.4 spins): without them the optimizer follows the natural averages (bonus every ~200 spins,
+    # a small win almost every spin)
+    "base": {"cost": 1.0, "kind": "spin", "bonus_share": 0.40, "bonus_hr": 375, "base_hr": 4.4},
+    "boost": {"cost": 2.0, "kind": "spin", "bonus_share": 0.60, "bonus_hr": 125, "base_hr": 3.4},
     "chase": {"cost": 76.0, "kind": "buy", "zero_rate": None},
     "super": {"cost": 235.0, "kind": "buy", "zero_rate": None},
 }
@@ -116,7 +119,9 @@ def fences(config, name, m, nat):
     if m["kind"] == "buy":
         cond["freegame"] = ConstructConditions(rtp=rest, hr=round(1 / (1 - m["zero_rate"]), 6)).return_dict()
         return cond
-    if "bonus_share" in m:
+    if "bonus_share" in m and "bonus_hr" in m:  # both pinned: the optimizer picks bonus rounds of the size that fits
+        fg_share, fg_hr = m["bonus_share"], m["bonus_hr"]
+    elif "bonus_share" in m:
         fg_share = m["bonus_share"]
         fg_hr = round(nat["bonus_avg"] / (fg_share * cost), 4)
     else:
@@ -126,7 +131,8 @@ def fences(config, name, m, nat):
     if bg_share <= 0:
         raise ValueError(f"{name}: a bonus every {fg_hr} spins at {nat['bonus_avg']:.1f}x on average is "
                          f"{fg_share:.1%} RTP, more than the {rest:.1%} available; make bonus_hr larger or bonus_share smaller")
-    bg_hr = round(nat["base_avg"] / (bg_share * cost), 4)  # keep the natural size of other wins, move their frequency
+    # keep the natural size of other wins and move their frequency, unless the mode pins it (base_hr)
+    bg_hr = m.get("base_hr") or round(nat["base_avg"] / (bg_share * cost), 4)
     cond["freegame"] = ConstructConditions(rtp=fg_share, hr=fg_hr, search_conditions={"symbol": "scatter"}).return_dict()
     cond["basegame"] = ConstructConditions(rtp=bg_share, hr=bg_hr).return_dict()
     return cond
