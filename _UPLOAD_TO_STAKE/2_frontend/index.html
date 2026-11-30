@@ -99,12 +99,13 @@
       </div>
     </div>
     <div class="replay-bar" id="replayBar" hidden></div>
-    <div class="msg-dlg" id="replayDlg" role="dialog" aria-modal="true" aria-labelledby="replayTitle" hidden>
-      <div class="icard msg-card">
+    <div class="msg-dlg" id="replayDlg" role="dialog" aria-modal="true" aria-labelledby="replayTitle" aria-describedby="replayInfo" hidden>
+      <div class="icard msg-card rp-card">
         <i class="am-corner tl"></i><i class="am-corner tr"></i><i class="am-corner bl"></i><i class="am-corner br"></i>
         <h2 id="replayTitle">Replay</h2>
-        <p id="replayInfo"></p>
+        <dl class="rp-info" id="replayInfo"></dl>
         <div class="am-foot msg-foot"><button type="button" id="replayGo" class="am-start">Play</button></div>
+        <p class="rp-note" id="replayNote"></p>
       </div>
     </div>
     <div class="msg-dlg err-dlg" id="errDlg" role="alertdialog" aria-modal="true" aria-labelledby="errTitle" aria-describedby="errText" hidden>

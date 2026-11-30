@@ -2457,16 +2457,31 @@ function showError(text) {
 }
 document.getElementById("errReload").addEventListener("click", () => location.reload());
 
-// Replay: a panel shows bet, mode and total bet and starts the round; afterwards it offers to watch it again.
+// Replay: before it starts, a panel shows the round as Stake asks for it: mode, base bet, cost multiplier, total bet cost,
+// payout multiplier and total win (the replay data has them all); afterwards it offers to watch it again.
 async function replayLoop(round) {
   const dlg = document.getElementById("replayDlg"), go = document.getElementById("replayGo"), info = document.getElementById("replayInfo");
   const modeName = modeInfo(round.mode)?.name || i18n("Basisspiel", "Base game");
-  const line = `${modeName} · ${i18n("Einsatz", "Bet")} ${money(round.amount)}` + (round.cost > 1 ? ` · ×${num(round.cost)} · ${i18n("Gesamteinsatz", "Total bet")} ${money(round.amount * round.cost)}` : "");
+  const cost = round.cost || 1, pm = Number(round.payoutMultiplier) || 0, total = round.amount * cost, won = round.amount * pm;
+  const rows = [
+    [i18n("Modus", "Mode"), modeName, "rp-mode"],
+    [i18n("Grundeinsatz", "Base bet"), money(round.amount)],
+    [RGS.social ? "Play multiplier" : i18n("Kostenfaktor", "Cost multiplier"), `${num(cost)}×`],
+    [i18n("Gesamteinsatz", "Total bet cost"), money(total), "rp-sum"],
+    [RGS.social ? "Win multiplier" : i18n("Gewinnfaktor", "Payout multiplier"), `${num(+pm.toFixed(2))}×`, "rp-win"],
+    [i18n("Gesamtgewinn", "Total win"), money(won), "rp-sum rp-win"],
+  ];
+  info.replaceChildren(...rows.map(([k, v, cls]) => {
+    const row = div("rp-row" + (cls ? " " + cls : "")), dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v; row.append(dt, dd); return row;
+  }));
+  document.getElementById("replayNote").textContent = i18n("Wiederholung einer früheren Runde: dein Guthaben bleibt, wie es ist.",
+    "A replay of an earlier round: your balance stays as it is.");
+  const line = `${modeName} · ${i18n("Einsatz", "Bet")} ${money(round.amount)}` + (cost > 1 ? ` · ×${num(cost)} · ${i18n("Gesamteinsatz", "Total bet")} ${money(total)}` : "");
   const bar = document.getElementById("replayBar"); bar.textContent = `${i18n("Wiederholung", "Replay")} · ${line}`; bar.hidden = false;
   say(i18n("Wiederholung", "Replay"));
   for (let first = true; ; first = false) {
-    info.textContent = first ? line : `${line} · ${i18n("Gewinn", "Win")} ${money(round.amount * (round.payoutMultiplier || 0))}`;
-    go.textContent = first ? i18n("Abspielen", "Play") : i18n("Nochmal ansehen", "Replay again");
+    go.textContent = first ? i18n("Wiederholung starten", "Start replay") : i18n("Nochmal ansehen", "Replay again");
     dlg.hidden = false; go.focus();
     await new Promise(res => go.addEventListener("click", res, { once: true }));
     dlg.hidden = true;

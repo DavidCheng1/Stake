@@ -444,6 +444,8 @@ def replay(r):
             b.open(f"{r.host}/?replay=true&game={r.p['game']}&version=1&mode={mode}&event={m['first']}&amount={5 * API}&currency=EUR&lang=en&rgs_url={r.host}", 2)
             b.wait_for(on_top(r.sel["replayGo"]), 30)  # the round loads and any loading screen leaves first
             panel = r.text(b, r.sel["replayInfo"])
+            # the round's payout multiplier as the RGS gives it to the game (win = base bet x payoutMultiplier)
+            pm = b.ev(f"fetch('{r.host}/bet/replay/{r.p['game']}/1/{mode}/{m['first']}').then(x => x.json()).then(d => d.payoutMultiplier)")
             go_ok = b.ev(f"(() => {{ const e = document.querySelector({json.dumps(r.sel['replayGo'])}); if (!e) return false; const k = e.getBoundingClientRect(); return k.width > 0 && k.bottom <= innerHeight && k.right <= innerWidth; }})()")
             press_until_gone(b, r.sel["replayGo"])
             b.wait_for(f"!({r.p['busy']}) || (document.querySelector({json.dumps(r.sel['replayGo'])})?.offsetParent && document.querySelector({json.dumps(r.sel['spin'])}).disabled)", 300)
@@ -459,6 +461,9 @@ def replay(r):
                 r.add(172, "Replay applies amount, currency and language", "€5.00" in panel, f"panel {panel!r}")
                 r.add(173, "Replay can be watched again", "again" in again.lower(), f"button after the round {again!r}")
                 r.add(174, "Replay shows bet, multiplier and real cost", "€5.00" in panel and (m["cost"] == 1 or (f"{m['cost']:g}" in panel and real in panel)), f"expected {real}; panel {panel!r}")
+                won = f"€{5 * (pm or 0):,.2f}"
+                r.add("174b", "Replay shows win and payout multiplier before it starts (Stake Engine team, Nov 2026)",
+                      pm is not None and won in panel and "multiplier" in panel.lower() and "win" in panel.lower(), f"expected win {won} (x{pm}); panel {panel!r}")
             else:
                 r.add(243, "Replay works at popout S (400×225)", go_ok and "again" in again.lower(), f"play button on screen {go_ok}; after {again!r}")
 
