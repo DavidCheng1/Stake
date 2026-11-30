@@ -1149,3 +1149,20 @@ body:has(#winTier:not([hidden]), #totalWin:not([hidden])) #buyBtn { opacity: 0; 
 .portrait .ui .rp-row { font-size: 3.8cqw; padding: 1.4cqw 2.4cqw; border-radius: 1.4cqw; }
 .portrait .ui .rp-sum { font-size: 4.4cqw; }
 .portrait .ui .icard p.rp-note { font-size: 3cqw; }
+
+/* ---------- Light mode (html.lite, set by PERF in game.js on older phones and in low power mode): the decorative idle
+   loops stop (the symbols' float, auras and lights, the background glows, mist, the logo, the lamp, the glows of the
+   spin and bonus buttons), the floating motes go, dialogs get no backdrop blur. Spins, wins, duels and the bonus keep
+   every animation. ---------- */
+.lite .rig, .lite .p-head, .lite .p-tail, .lite .p-hat, .lite .p-jaw, .lite .aura, .lite .sym-light, .lite .pglow, .lite .ambient *, .lite .rays,
+.lite .rtok .rsym, .lite .logo, .lite .logo *, .lite .intro-logo, .lite .hero-lamp, .lite .hero-mist::before, .lite .hero-mist::after,
+.lite #spin .disc, .lite .hud::before, .lite .buy-btn, .lite .cr-back::before, .lite .cr-back::after, .lite .cr-fog::before { animation: none !important; }
+.lite .motes { display: none; }
+.lite .intro, .lite .buy-dlg, .lite .rules { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* light mode: no blur on moving things (every cell while the reels spin and their ghost copies), none on the backdrop */
+.lite .reel.spinning .cell { filter: brightness(.8); }
+.lite .ghostspin { filter: none; opacity: .12; }
+.lite body::before { filter: brightness(.38) saturate(1.15); }
+/* light mode: the shine sweeping over FS and VS symbols goes; the VS reels' rising smoke and turning rays hold still */
+.lite .gloss { display: none; }
+.lite .vx-smoke, .lite .vx-rays { animation: none !important; }

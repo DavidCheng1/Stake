@@ -1,5 +1,45 @@
 const IMG = {"book": "assets/book.webp", "key": "assets/key.webp", "blue": "assets/blue.webp", "devil": "assets/devil.webp", "witch": "assets/witch.webp", "pirate": "assets/pirate.webp", "fs": "assets/fs.webp", "vs": "assets/vs.webp", "rune_green": "assets/rune_green.webp", "rune_blue": "assets/rune_blue.webp", "rune_purple": "assets/rune_purple.webp", "rune_fire": "assets/rune_fire.webp", "rune_pink": "assets/rune_pink.webp", "lantern": "assets/lantern.webp", "ring": "assets/ring.webp", "potion": "assets/potion.webp"};
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Light mode for older phones and low power mode (html.lite; the Stake Engine team saw slow play on an iPhone 12): the
+// game watches its own frame rate and, when it stays low, stops the decorative idle loops (CSS) and the floating motes,
+// draws the canvases at a lower pixel density, thins the smoke and shows the pirate as a still. Spins, wins, duels and
+// the bonus keep all their animation. ?lite=1 / ?lite=0 force it (tests); once on, it stays on for the session.
+const PERF = (() => {
+  const forced = new URLSearchParams(location.search).get("lite"), root = document.documentElement;
+  const api = { lite: false, hooks: [], on(fn) { api.hooks.push(fn); if (api.lite) fn(); } };
+  const enable = () => {
+    if (api.lite) return;
+    api.lite = true; root.classList.add("lite"); api.hooks.forEach(fn => fn());
+    try { sessionStorage.setItem("gdLite", "1"); } catch (e) {}
+  };
+  let stored = null; try { stored = sessionStorage.getItem("gdLite"); } catch (e) {}
+  if (forced === "1" || (forced !== "0" && (stored === "1" || (navigator.deviceMemory && navigator.deviceMemory < 4)))) { api.lite = true; root.classList.add("lite"); }
+  if (forced === null && !api.lite && !RM) {
+    // windows of 60 frames while the page is visible: a median frame over 22 ms (under about 45 fps) twice in a row
+    let last = 0, ft = [], slow = 0;
+    const probe = t => {
+      if (api.lite) return;
+      if (document.hidden) { last = 0; ft = []; requestAnimationFrame(probe); return; }
+      if (last && t - last < 250) ft.push(t - last); // pauses (a tab switch, an alert) do not count
+      last = t;
+      if (ft.length >= 60) {
+        const med = ft.sort((a, b) => a - b)[30];
+        slow = med > 22 ? slow + 1 : 0; ft = [];
+        if (slow >= 2) return enable();
+      }
+      requestAnimationFrame(probe);
+    };
+    requestAnimationFrame(probe);
+  }
+  return api;
+})();
+// Apple devices (every browser on iPhone and iPad, Safari on a Mac) play the clips' H.264 twins (tools/video/mp4_twins.py):
+// they decode H.264 in hardware, VP9 WebM in software (an iPhone 12 has no VP9 decoder), which made play stutter
+const UA = navigator.userAgent;
+const APPLE = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) || (/Safari\//.test(UA) && !/Chrom(e|ium)|Android|Edg\//.test(UA));
+const VIDEO_EXT = APPLE ? "mp4" : "webm";
+// canvases of soft things (particles, fog) need no more than 1.5 device pixels per CSS pixel; light mode draws them at 1
+const softDpr = () => Math.min(devicePixelRatio || 1, PERF.lite ? 1 : 1.5);
 const COLS = 7, ROWS = 7;
 // Bet levels, balance and currency come from the RGS once authenticated (see boot() at the end)
 let BETS = [1], betIdx = 0, bet = 1, balance = 0;
@@ -267,7 +307,7 @@ function playSymAnim(el, kind) {
 }
 // now and then a symbol on a calm board plays its idle loop
 setInterval(() => {
-  if (RM || document.hidden || stage.classList.contains("dropping") || q(reelsEl, ".cell.win") || qa(reelsEl, ".anim-idle").length >= 2) return;
+  if (RM || PERF.lite || document.hidden || stage.classList.contains("dropping") || q(reelsEl, ".cell.win") || qa(reelsEl, ".anim-idle").length >= 2) return;
   // symbols on the board, and in the bonus the runes and the characters in the crates
   const all = qa(reelsEl, ".cell > .sym:not(.animating), .rtok > .rsym:not(.animating), .crate > .sym:not(.animating)").filter(s => symAnim.img[s.dataset.id + "-idle"]);
   if (all.length) playSymAnim(pick(all), "idle");
@@ -336,7 +376,7 @@ const fx = (() => {
   const canvas = document.getElementById("fx"), ctx = canvas.getContext("2d");
   let parts = [], running = false, W = 0, H = 0; const SPR = new Map();
   let OX = 0, OY = 0;
-  function size() { const r = game.getBoundingClientRect(), s = stage.getBoundingClientRect(), d = devicePixelRatio || 1; OX = s.left - r.left; OY = s.top - r.top; W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  function size() { const r = game.getBoundingClientRect(), s = stage.getBoundingClientRect(), d = softDpr(); OX = s.left - r.left; OY = s.top - r.top; W = r.width; H = r.height; canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
   size(); addEventListener("resize", size);
   // smoke puff sprite: the fog texture, tinted and faded out to a soft round edge (cached once the texture has loaded)
   const FOG = new Image(); FOG.src = "assets/img35.webp";
@@ -365,8 +405,9 @@ const fx = (() => {
   }
   function emit(x, y, o = {}) {
     if (RM) return;
+    if (PERF.lite && Math.random() < .5 && (o.kind === "smoke" || (o.n ?? 20) <= 2)) return; // light mode: half the smoke
     x += OX; y += OY;
-    const n = o.n ?? 20, s = o.scale ?? 1, kind = o.kind ?? "wisp", rgb = (o.rgb ?? "89 255 156").split(" ").join(",");
+    const n = PERF.lite ? Math.max(1, Math.round((o.n ?? 20) * .6)) : o.n ?? 20, s = o.scale ?? 1, kind = o.kind ?? "wisp", rgb = (o.rgb ?? "89 255 156").split(" ").join(",");
     for (let i = 0; i < n; i++) {
       if (kind === "coin") { // a gold coin thrown up, spinning as it falls
         parts.push({ x: x + (Math.random() - .5) * (o.spread ?? 0), y, vx: (Math.random() - .5) * 7 * s, vy: -(5 + Math.random() * 7) * s, g: .32 * s, life: 1, r: (6 + Math.random() * 5) * s, kind, spin: Math.random() * 6.3, vs: .12 + Math.random() * .18 });
@@ -416,6 +457,7 @@ const fx = (() => {
   }
   return { emit, size };
 })();
+PERF.on(() => fx.size());
 function centerOf(el) { const s = stage.getBoundingClientRect(), b = el.getBoundingClientRect(); return [b.left - s.left + b.width / 2, b.top - s.top + b.height / 2, b.width, b.height]; }
 function shake(px = 7, dur = 420) {
   if (RM) return;
@@ -485,7 +527,7 @@ function showTallVS(rl, small) {
   // Omni clip, imagegen-out/vs-portal, cropped to the reel and closed into a seamless 6.9 s loop by a 1 s crossfade); the
   // still arena (vs-field.webp) shows until it plays, and with reduced motion
   if (!RM) {
-    const v = document.createElement("video"); v.className = "vx-rest"; v.muted = v.loop = v.playsInline = true; v.src = "assets/vs-rest.webm";
+    const v = document.createElement("video"); v.className = "vx-rest"; v.muted = v.loop = v.playsInline = true; v.src = `assets/vs-rest.${VIDEO_EXT}`;
     v.addEventListener("playing", () => v.classList.add("on"), { once: true });
     q(t, ".vx-bg").prepend(v); v.play().catch(() => {});
   }
@@ -504,7 +546,7 @@ function showTallWinner(rl, id, mult, tier) {
   still.onload = () => { if (still.isConnected) t.classList.add("has-still"); };
   still.src = winStillSrc(id); t.insertBefore(still, badge);
   if (RM) return;
-  const v = document.createElement("video"); v.className = "tall-vid"; v.muted = v.loop = v.playsInline = true; v.src = `assets/wins/${id}.webm`;
+  const v = document.createElement("video"); v.className = "tall-vid"; v.muted = v.loop = v.playsInline = true; v.src = `assets/wins/${id}.${VIDEO_EXT}`;
   v.addEventListener("playing", () => t.classList.add("has-vid"), { once: true });
   t.insertBefore(v, badge); v.play().catch(() => {});
 }
@@ -540,7 +582,7 @@ async function tallLanded(rl) {
 }
 // VS reels and duel winners on the board keep breathing smoke out over their neighbours
 setInterval(() => {
-  if (RM || document.hidden || stage.classList.contains("dropping")) return;
+  if (RM || document.hidden || stage.classList.contains("dropping") || (PERF.lite && Math.random() < .5)) return;
   for (const { tall: t } of reels) {
     if (t.hidden || !t.classList.contains("vsx") || t.classList.contains("small") || t.classList.contains("dueling")) continue;
     const [x, y, w, h] = centerOf(t), side = Math.random() < .5 ? -1 : 1;
@@ -930,7 +972,7 @@ const DUEL_T3 = [[150, 35], [200, 25], [250, 15], [300, 10], [500, 8], [750, 5],
 // Played from the clip (assets/vs-punch.webm) when it has arrived, in turbo too (at the duel's turbo pace); otherwise
 // the quick version.
 // The clip is loaded once after the intro (preloadClip) and plays from its own URL.
-const vsBreakClip = () => clipReady["vs-punch"] && "assets/vs-punch.webm";
+const vsBreakClip = () => clipReady["vs-punch"] && `assets/vs-punch.${VIDEO_EXT}`;
 async function breakOut(tall, vsSym) {
   tall.classList.add("dueling");
   let king = q(tall, ".vx-king"); const br = div("vx-break"), orb = div("vx-orb"), boom = div("vx-boom");
@@ -1025,7 +1067,7 @@ async function reelDuel(d) {
 const FIGHT_ORDER = ["devil", "pirate", "witch", "blue"], fightClips = new Map();
 function loadFight(a, b, w) {
   if (!a || !b || a === b || RM) return Promise.resolve(null);
-  const [x, y] = [a, b].sort((p, q) => FIGHT_ORDER.indexOf(p) - FIGHT_ORDER.indexOf(q)), src = `assets/fights/${x}-${y}-${w}.webm`;
+  const [x, y] = [a, b].sort((p, q) => FIGHT_ORDER.indexOf(p) - FIGHT_ORDER.indexOf(q)), src = `assets/fights/${x}-${y}-${w}.${VIDEO_EXT}`;
   if (!fightClips.has(src)) fightClips.set(src, new Promise(res => {
     const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = src;
     const t = setTimeout(() => res(null), 6000); // not loaded in time: the duel bumps instead
@@ -1185,7 +1227,7 @@ const PORTAL_SWAP = 3.8, PORTAL_PEAK = 4.08, PORTAL_TITLE = 4.6, PORTAL_OUT = 5.
 async function troveEntrance(title, sub, note, swap) {
   if (RM || !clipReady["fs-portal"]) return false;
   const rate = turbo ? PORTAL_TURBO : 1;
-  const v = document.createElement("video"); v.className = "portal"; v.muted = v.playsInline = true; v.preload = "auto"; v.src = "assets/fs-portal.webm";
+  const v = document.createElement("video"); v.className = "portal"; v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fs-portal.${VIDEO_EXT}`;
   const ready = await Promise.race([new Promise(r => { v.oncanplay = () => r(true); v.onerror = () => r(false); }), new Promise(r => setTimeout(() => r(false), 1500))]);
   if (!ready) return false;
   nextSequence();
@@ -2565,7 +2607,8 @@ function GhostKing(host) {
   };
 }
 const hero = GhostKing(document.getElementById("hero"));
-if (RM) hero.still(); else hero.start();
+if (RM || PERF.lite) hero.still(); else hero.start();
+PERF.on(() => hero.still());
 
 // ---------- Living background ----------
 // Everything that moves behind the reels is painted into ONE canvas by one renderer: fog, the painted smoke,
@@ -2763,23 +2806,28 @@ function inlineWorker(code) {
       if (canvasEl.transferControlToOffscreen && window.Worker && window.createImageBitmap && typeof OffscreenCanvas !== "undefined") {
         const code = "const R = (" + RENDERER.toString() + ")();" +
           "const raf = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);" +
-          "let run = true, still = false; function loop(t) { if (run) R.frame(t); if (!still) raf(loop); }" +
-          "self.onmessage = e => { const m = e.data; if (m.type === 'init') { R.init(m.canvas, m.bitmaps, m.glows, m.w, m.h, m.dpr); if (m.still) { still = true; R.frame(1000); R.frame(1016); } else raf(loop); } else if (m.type === 'resize') { R.resize(m.w, m.h, m.dpr); if (still) { R.frame(2000); R.frame(2016); } } else if (m.type === 'vis') run = !m.hidden; };";
+          "let run = true, still = false, half = false, odd = false; function loop(t) { if (run && !(half && (odd = !odd))) R.frame(t); if (!still) raf(loop); }" +
+          "self.onmessage = e => { const m = e.data; if (m.type === 'init') { R.init(m.canvas, m.bitmaps, m.glows, m.w, m.h, m.dpr); if (m.still) { still = true; R.frame(1000); R.frame(1016); } else raf(loop); } else if (m.type === 'resize') { R.resize(m.w, m.h, m.dpr); if (still) { R.frame(2000); R.frame(2016); } } else if (m.type === 'vis') run = !m.hidden; else if (m.type === 'lite') half = true; };";
         const worker = await inlineWorker(code);
         if (worker) {
         const off = canvasEl.transferControlToOffscreen(), r = r0();
-        worker.postMessage({ type: "init", canvas: off, bitmaps, glows: glowMeta, w: r.width, h: r.height, dpr: devicePixelRatio || 1, still: RM }, [off].concat(list.filter(x => x instanceof ImageBitmap)));
-        addEventListener("resize", () => { const r2 = r0(); worker.postMessage({ type: "resize", w: r2.width, h: r2.height, dpr: devicePixelRatio || 1 }); });
+        worker.postMessage({ type: "init", canvas: off, bitmaps, glows: glowMeta, w: r.width, h: r.height, dpr: softDpr(), still: RM }, [off].concat(list.filter(x => x instanceof ImageBitmap)));
+        const resizeW = () => { const r2 = r0(); worker.postMessage({ type: "resize", w: r2.width, h: r2.height, dpr: softDpr() }); };
+        addEventListener("resize", resizeW);
+        // light mode: the fog at 1 device pixel per CSS pixel and every other frame
+        PERF.on(() => { resizeW(); worker.postMessage({ type: "lite" }); });
         document.addEventListener("visibilitychange", () => worker.postMessage({ type: "vis", hidden: document.hidden }));
         return;
         }
       }
     } catch (e) {}
     const R = RENDERER(), r = r0();
-    R.init(canvasEl, bitmaps, glowMeta, r.width, r.height, devicePixelRatio || 1);
-    addEventListener("resize", () => { const r2 = r0(); R.resize(r2.width, r2.height, devicePixelRatio || 1); if (RM) { R.frame(2000); R.frame(2016); } });
+    R.init(canvasEl, bitmaps, glowMeta, r.width, r.height, softDpr());
+    const resizeM = () => { const r2 = r0(); R.resize(r2.width, r2.height, softDpr()); if (RM) { R.frame(2000); R.frame(2016); } };
+    addEventListener("resize", resizeM); PERF.on(resizeM);
     if (RM) { R.frame(1000); R.frame(1016); return; }
-    (function loop(t) { if (!document.hidden) R.frame(t); requestAnimationFrame(loop); })(performance.now());
+    let odd = false;
+    (function loop(t) { if (!document.hidden && !(PERF.lite && (odd = !odd))) R.frame(t); requestAnimationFrame(loop); })(performance.now());
   });
 })();
 
@@ -2844,21 +2892,22 @@ const MOTES = function () {
     if (cv.transferControlToOffscreen && window.Worker && typeof OffscreenCanvas !== "undefined") {
       const code = "const R = (" + MOTES.toString() + ")();" +
         "const raf = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);" +
-        "let run = true, odd = false; function loop(t) { odd = !odd; if (run && odd) R.frame(t); raf(loop); }" +
-        "self.onmessage = e => { const m = e.data; if (m.type === 'init') { R.init(m.canvas, m.w, m.h); raf(loop); } else if (m.type === 'resize') R.resize(m.w, m.h); else if (m.type === 'vis') run = !m.hidden; };";
+        "let run = true, odd = false, off = false; function loop(t) { odd = !odd; if (run && odd && !off) R.frame(t); if (!off) raf(loop); }" +
+        "self.onmessage = e => { const m = e.data; if (m.type === 'init') { R.init(m.canvas, m.w, m.h); raf(loop); } else if (m.type === 'resize') R.resize(m.w, m.h); else if (m.type === 'vis') run = !m.hidden; else if (m.type === 'lite') off = true; };";
       const wk = await inlineWorker(code);
       if (wk) {
       const off = cv.transferControlToOffscreen(), r = r0();
       wk.postMessage({ type: "init", canvas: off, w: r.width, h: r.height }, [off]);
       addEventListener("resize", () => { const r2 = r0(); wk.postMessage({ type: "resize", w: r2.width, h: r2.height }); });
       document.addEventListener("visibilitychange", () => wk.postMessage({ type: "vis", hidden: document.hidden }));
+      PERF.on(() => wk.postMessage({ type: "lite" }));
       return;
       }
     }
   } catch (e) {}
   const R = MOTES(), r = r0(); R.init(cv, r.width, r.height);
   addEventListener("resize", () => { const r2 = r0(); R.resize(r2.width, r2.height); });
-  (function loop(t) { if (!document.hidden) R.frame(t); requestAnimationFrame(loop); })(performance.now());
+  (function loop(t) { if (PERF.lite) return; if (!document.hidden) R.frame(t); requestAnimationFrame(loop); })(performance.now());
 })();
 
 // ---------- Paytable ----------
@@ -3121,7 +3170,7 @@ if (!RM) introDone.then(() => CHARS.forEach(id => RigPlayer.load(`assets/sym-rig
 // hidden video has buffered it, whichever comes first (some browsers buffer only one way).
 const clipReady = {};
 function preloadClip(name) {
-  const url = `assets/${name}.webm`, mark = () => { clipReady[name] = true; };
+  const url = `assets/${name}.${VIDEO_EXT}`, mark = () => { clipReady[name] = true; };
   fetch(url).then(r => r.ok && r.arrayBuffer()).then(b => b && mark()).catch(() => {});
   const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto";
   v.addEventListener("canplaythrough", mark, { once: true }); v.src = url; v.load();
