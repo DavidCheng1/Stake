@@ -90,6 +90,14 @@
   }
  },
  "gold": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.0,
+   "px": 128,
+   "settled": true
+  },
   "win": {
    "cols": 6,
    "fps": 24,
@@ -100,6 +108,14 @@
   }
  },
  "jade": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.0,
+   "px": 128,
+   "settled": true
+  },
   "win": {
    "cols": 6,
    "fps": 24,
