@@ -77,7 +77,9 @@ for phones, a light mode for older phones.
   `audio-src/turnstone-forge/audio.json` (`tools/night_drive_audio.py --src audio-src/turnstone-forge --web
   tilt-temple-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).
 - Covers: `cover/` (`cover-16x9.png`, `cover-16x9-logo.png`, `tile-3x4.png`, `tile-3x4-logo.png`, `media-bg-16x9.png`,
-  `logo.png`).
+  `logo.png`); v2 without logo: `cover-16x9-v2.png` (2752x1536, `prompts/tf-cover2.txt` take 1; `-1080p` and `-alt` take 2),
+  `media-bg-16x9-v2.png` (`prompts/tf-media-bg2.txt` take 1, and `-1080p`).
+- `card.webp`: the intro cards' painted bronze-and-obsidian panel (`prompts/tf-card.txt`, take 2).
 
 Lessons from Ghost Duels' iPhone 12 review apply from the start: H.264 twins of the clips for Apple devices, no VP9
 alpha there (animated WebP or stills instead), and a light mode before release.

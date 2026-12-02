@@ -205,7 +205,7 @@ function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.art.querySele
 
 // ---------- HUD ----------
 const BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
-let betIdx = 2, balance = 1000, busy = false, forceFs = 0, forceWin = false, boostOn = false;
+let betIdx = 2, balance = 1000, busy = false, forceFs = 0, forceWin = false, forceErupt = false, boostOn = false; // force*: tests and recordings
 let autoOn = false, autoLeft = 0, autoChoice = 0, spaceOff = false;
 const bet = () => BETS[betIdx];
 const fs = { on: false, left: 0, total: 0, strikes: 0, kind: "awakens", floor: 0 };
@@ -528,7 +528,7 @@ async function spin(fromAuto = false) {
   sound.play("spin", .7); rumble();
   if (fs.on) coolMarks();
   await newBoard();
-  if (fs.on && Math.random() < .2) await eruption();
+  if (fs.on && (forceErupt || Math.random() < .2)) { forceErupt = false; await eruption(); }
   spinWin = 0;
   const cap = MAX_WIN * bet() - (fs.on ? fs.total : 0);
   let maxed = false;
