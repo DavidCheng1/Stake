@@ -1,47 +1,49 @@
-# Tilt Temple (working title), alpha
+# Turnstone Forge (working title, first "Tilt Temple"), alpha
 
-An original slot for Stake Engine: a volcanic forge temple of bronze and obsidian, a sleeping stone king behind the
-board, and a board that **tilts**. Alpha: everything here may change.
+An original slot for Stake Engine: a volcanic forge of bronze and obsidian, the Forgemaster (a dwarven smith with a
+mechanical arm and a magma hammer) beside a stone board that **turns**. Alpha: everything here may change. The folders
+keep the old name (`tilt-temple`, `tilt-temple-web`) until the name is final.
 
 Play the prototype: `tilt-temple-web/` (any static server, e.g. `python -m http.server` in that folder). Local random
-play only, no RGS, no balanced math; the symbols are SVG placeholders until the painted ones exist.
+play only, no RGS, no balanced math. Test buttons: the round button with the cube (a guaranteed win, to watch the turn)
+and the bonus square (free spins).
 
-## The game (proposal, prototype v0)
+Name ideas: **Turnstone Forge** (in use), Forge Turn, Magma Turn, Gearfall Forge. "Tilt Temple" was dropped (close to
+Relax Gaming's "Temple Tumble"). Check the final name against live titles (review item 253).
 
-- **Board:** 7 x 7, cluster pays: 5 or more of a symbol touching horizontally or vertically pay. Pays grow with the
-  cluster size (5, 6, ... 15+).
-- **The Tilt (signature mechanic):** after every win the winning symbols burst, then the whole temple board turns 90
-  degrees clockwise as one block. Everything falls toward the new floor (each symbol rights itself as it falls) and
-  new symbols drop in from the new top. A win therefore reshuffles the board in a new direction every time.
-- **Tilt multiplier:** each turn in a spin raises the win multiplier: x1, x2, x3, x5, x10 (a full turn = 4 tilts). It
-  resets with the next spin.
-- **Free spins, "The King Wakes":** 3 / 4 / 5+ King's Eye scatters = 8 / 10 / 12 free spins (3+ in the bonus: +5).
-  The king opens his glowing eyes, and the tilt multiplier no longer resets between spins: it keeps climbing for the
-  whole bonus (x1 x2 x3 x5 x10 x15 x20 x30 x50 x100 in the prototype).
-- **Wild:** the Lava Orb, part of any cluster.
+## The game (prototype v1)
 
-Open questions (rethinking the free games was asked for): a full turn (4 tilts in one spin) could give +1 spin or a
-lava burst; the bonus could start with the board already turned (x2); a buy ladder like Night Drive's (free spins,
-a super version starting at x5). The math (RTP 96 %, max win, 3-star metrics) comes after the mechanic feels right.
+- **Board:** 7 x 7, cluster pays: 5 or more of a symbol touching horizontally or vertically pay, more for bigger
+  clusters (5 ... 15+).
+- **The Turn (signature):** after every win the winners burst, then the whole board turns 90 degrees clockwise as one
+  block (lifted, set down hard). Everything falls toward the new floor, righting itself, and new symbols drop in.
+- **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10 (a full turn = 4 turns). The gauge is a
+  forge column with five sockets: x1 at the bottom by the crucible, the glow climbs with every turn.
+- **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
+  Forgemaster strikes and the whole board makes a full turn in one go.
+  - the multiplier never cools: it keeps climbing for the whole bonus (x1 ... x100 in the prototype);
+  - **Molten Wilds:** a wild in a win does not burst, it stays (glowing) and turns and falls with the board for the
+    rest of the spin;
+  - **Forge Strike:** every full turn (4 turns) the Forgemaster swings his hammer: +2 spins and every symbol of one low
+    kind on the board is forged into a wild.
+- **Wild:** the Lava Orb. Scatter: the Forge Eye.
 
-## Look
+Next ideas: a buy ladder (free spins; a super bonus starting at x5), Forge Strike sounds and a board-wide spark burst,
+the math (RTP 96 %, max win, 3-star metrics) once the feel is right.
 
-- Background: `ref/background.jpg` (the user's painting: the forge cave, lava, gears, pillars) as is; later a seamless
-  loop video of it (flowing lava, turning gears, a pulsing glow), Gemini Omni image_to_video, about $0.07 per second.
-- The king: `ref/king-strip.jpg`, two pictures (asleep, awake with glowing cyan eyes), cut out on magenta. He sits at
-  the top edge of the screen (the crown is cut there), the board hides him from the nose down.
-- The board: `ref/scene-with-grid.jpg` is the reference. Its cells are not square (192 x 178 px) and its frame has gears
-  on the sides, which would point up and down after a turn, so the prototype uses its magma cells squared
-  (`assets/cells.webp`) in a code-drawn bronze frame that is the same on all four sides. A painted square frame is
-  prompted in `prompts/tt-board.txt`. The turn itself is done in code (the symbols turn with the board), not as a video.
-- Symbols (`prompts/tt-symbols.txt`): high: the king's crown, a bronze idol mask, a forge hammer on an anvil, a gear
-  medallion with a magma core; low: fire ruby, ice crystal, amethyst, gold nugget, jade shard; scatter: the King's
-  Eye (a bronze disc with his glowing cyan eye); wild: the Lava Orb (lava in a bronze cage). Bold vector-like 2D
-  cartoon, thick dark outlines, magma orange and cyan accents.
+## Look and assets (`tilt-temple-web/assets`)
 
-## Notes
+- `bg.webm` / `bg.mp4`: the user's cave painting filmed as a seamless 6.8 s loop (Gemini Omni,
+  `prompts/tt-bgloop-video.txt`, closed with tools/video/loop.py; the MP4 for Apple devices), `bg.webp` its first frame.
+- `board.webp`: the square board (Gemini, `prompts/tt-board.txt` take 2), squared and centred so the symbols sit in the
+  painted cells after every turn; `board-glow.webp`: its magma cracks cut out as a mask, pulsing and with molten light
+  flowing through them (CSS), turning with the board.
+- `sym/*.webp`: 11 symbols from one sheet (`prompts/tt-symbols.txt` take 2).
+- `forgemaster.webp`, `fm-idle.webm` (loop), `fm-strike.webm` (the Forge Strike, despilled with tools/video/despill.py),
+  `fm-idle.webp` (animated WebP for iPhones): Gemini, `prompts/tt-forgemaster*.txt` (take 5 is the character).
+- `gauge.webp`: the magma gauge (`prompts/tt-mult-totem.txt` take 2); the numbers are HTML in its sockets.
+- Covers and a media background: `cover/` (`prompts/tt-cover.txt`, `tt-tile.txt`, `tt-media-bg.txt`), no logo.
+- The stone king (`ref/king-strip.jpg`) is no longer in the game.
 
-- Originality: everything is our own. The name is close to Relax Gaming's "Temple Tumble"; check before release
-  (review item 253, distinct from live titles).
-- Gemini (AI Studio) credits ran out on 2026-12-02 when the board and symbol sheet were first requested (HTTP 402);
-  the prompts are ready in `prompts/`.
+Lessons from Ghost Duels' iPhone 12 review apply from the start: H.264 twins of the clips for Apple devices, no VP9
+alpha there (animated WebP instead), and a light mode before release.

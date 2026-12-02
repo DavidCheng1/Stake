@@ -1,0 +1,8 @@
+A game interface piece for a volcanic forge slot game: a tall vertical multiplier gauge, front view, centred, filling
+about 90 % of the canvas height: a bronze and black obsidian forge column with five round empty sockets stacked one
+above the other (each socket a polished dark obsidian disc in a thick riveted bronze ring, all five the same size and
+evenly spaced), joined by short bronze pipes with small valves; at the top a bronze cap with a small gear, at the bottom
+a little stone crucible of glowing magma that feeds the column. The sockets are empty and dark (numbers are added later
+in the game). Bold vector-like 2D cartoon game art, thick clean dark outlines, two-tone shading, magma orange glow,
+matching the reference pictures (the frame materials of the first, the symbol style of the second). Not a 3D render.
+No text, no letters, no numbers, no logos.

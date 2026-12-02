@@ -1,0 +1,7 @@
+Animate this picture as a calm looping game background: static camera, 8 seconds, exactly the same picture, layout,
+colours and bold 2D cartoon style throughout, every element stays in its place, so the end matches the start. The
+molten lava pools at the bottom left and bottom right churn and bubble slowly, the stream of lava pouring from the
+spout on the right flows down continuously, the furnace openings glow and flicker gently, the orange cracks in the
+black rocks pulse softly with heat, the bronze gears on the pillars turn slowly and steadily in place, a few small
+glowing embers rise slowly and fade out, a faint heat haze shimmers. The dark middle of the cave stays calm and dark
+(the game board sits there). No camera movement, no zoom, no new objects, no characters, no text.

@@ -1,44 +1,65 @@
 "use strict";
-// Tilt Temple, alpha prototype: a 7x7 temple board with cluster pays (5+ touching) and the Tilt. After every win the
-// winning symbols burst, the whole board turns 90 degrees clockwise as one block, everything falls toward the new floor
-// and new symbols drop in from the new top. Each turn raises the multiplier (x1 x2 x3 x5 x10). Free spins (3+ King's
-// Eyes): the stone king wakes and the multiplier no longer resets between spins. Local random play: no RGS and no
-// balanced math yet. Board and symbols painted with Gemini (tilt-temple/prompts).
+// Turnstone Forge (working title, was Tilt Temple), alpha prototype. A 7x7 forge board with cluster pays (5+ touching) and
+// the Turn: after every win the winners burst, the whole board turns 90 degrees clockwise as one block, everything falls
+// toward the new floor and new symbols drop in; each turn raises the multiplier on the magma gauge (x1 x2 x3 x5 x10).
+// Free spins (3+ Forge Eyes): the multiplier keeps climbing for the whole bonus, Molten Wilds stay on the board for the
+// whole spin, and every full turn (4 turns) brings the Forgemaster's Forge Strike: +2 spins and one low symbol forged
+// into wilds. Local random play: no RGS and no balanced math yet. Art: Gemini (tilt-temple/prompts).
 
 const $ = id => document.getElementById(id);
-const N = 7, CS = 702 / N, PAD = 49; // the cells: 702 px inside 49 px of frame (assets/board.webp at 800 px)
+const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let turbo = false;
 const T = ms => (RM ? .5 : turbo ? .55 : 1) * ms;
 const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
 const money = v => v.toLocaleString("en", { style: "currency", currency: "EUR" });
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// Apple devices decode H.264 in hardware and cannot play VP9 with alpha: they get the MP4 background and the animated
+// WebP of the Forgemaster (the lessons of Ghost Duels' iPhone 12 review)
+const UA = navigator.userAgent;
+const APPLE = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) || (/Safari\//.test(UA) && !/Chrom(e|ium)|Android|Edg\//.test(UA));
 
 // ---------- Stage: 1920x1080 scaled to the window ----------
 const game = $("game");
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); game.style.transform = `translate(-50%, -50%) scale(${s})`; }
 fit(); addEventListener("resize", fit);
 
+// ---------- The living cave and the Forgemaster ----------
+const bgv = $("bgv");
+if (!RM) { bgv.src = `assets/bg.${APPLE ? "mp4" : "webm"}`; bgv.addEventListener("playing", () => bgv.classList.add("on"), { once: true }); bgv.play().catch(() => {}); }
+const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
+if (!RM && APPLE) heroImg.src = "assets/fm-idle.webp";
+else if (!RM) {
+  heroIdle.src = "assets/fm-idle.webm"; heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm";
+  heroIdle.addEventListener("canplay", () => heroIdle.play().then(() => { hero.classList.add("has-vid"); heroIdle.classList.add("on"); }, () => {}), { once: true });
+}
+// the strike: the clip takes over from the idle while it plays (Apple and reduced motion: a bounce)
+function strike() {
+  return new Promise(res => {
+    const bounce = () => { hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
+    if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
+    heroStrike.currentTime = 0;
+    heroStrike.play().then(() => { heroStrike.classList.add("on"); heroIdle.classList.remove("on"); }, bounce);
+    heroStrike.onended = () => { heroIdle.classList.add("on"); heroStrike.classList.remove("on"); };
+    setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
+  });
+}
+
 // ---------- Symbols: weight, pay of a 5-cluster in x bet (pictures: assets/sym/<id>.webp) ----------
 const SYMS = {
-  ruby:  { w: 30, pay: .10, name: "Fire ruby" },
-  ice:   { w: 28, pay: .10, name: "Ice crystal" },
-  amethyst: { w: 26, pay: .15, name: "Amethyst" },
-  gold:  { w: 24, pay: .20, name: "Gold nugget" },
-  jade:  { w: 22, pay: .25, name: "Jade shard" },
-  gear:  { w: 10, pay: .40, name: "Gear medallion" },
-  hammer:{ w: 8,  pay: .50, name: "Forge hammer" },
-  mask:  { w: 6,  pay: .75, name: "Idol mask" },
-  crown: { w: 5,  pay: 1.0, name: "King's crown" },
-  eye:   { w: 1.5, pay: 0, name: "King's Eye (scatter)" },
-  wild:  { w: 3.2, pay: 0, name: "Lava orb (wild)" },
+  ruby:  { w: 30, pay: .10, low: true }, ice: { w: 28, pay: .10, low: true }, amethyst: { w: 26, pay: .15, low: true },
+  gold:  { w: 24, pay: .20, low: true }, jade: { w: 22, pay: .25, low: true },
+  gear:  { w: 10, pay: .40 }, hammer: { w: 8, pay: .50 }, mask: { w: 6, pay: .75 }, crown: { w: 5, pay: 1.0 },
+  eye:   { w: 1.5, pay: 0 }, wild: { w: 3.2, pay: 0 },
 };
-const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0);
+const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0), LOWS = Object.keys(SYMS).filter(k => SYMS[k].low);
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15]; // a cluster of 5, 6, ... 15+ pays this many times its 5-pay
 const BASE_LADDER = [1, 2, 3, 5, 10], FS_LADDER = [1, 2, 3, 5, 10, 15, 20, 30, 50, 100];
 const TOTAL_W = Object.values(SYMS).reduce((a, s) => a + s.w, 0);
 function randomSym() { let x = Math.random() * TOTAL_W; for (const [k, s] of Object.entries(SYMS)) { x -= s.w; if (x < 0) return k; } return "ruby"; }
+Object.keys(SYMS).forEach(id => { new Image().src = `assets/sym/${id}.webp`; });
 
-// ---------- Board state: grid[r][c] = { id, el, art } or null ----------
+// ---------- Board state: grid[r][c] = { id, el, art, img, r, c } or null ----------
 const wrap = $("wrap"), boardEl = $("board"), symsEl = $("syms"), fxEl = $("fx");
 let grid = Array.from({ length: N }, () => Array(N).fill(null)), boardAngle = 0;
 function makeSym(id, r, c, yFrom) {
@@ -46,29 +67,36 @@ function makeSym(id, r, c, yFrom) {
   const art = document.createElement("div"); art.className = "art";
   const img = new Image(); img.src = `assets/sym/${id}.webp`; img.alt = ""; img.draggable = false; art.appendChild(img);
   el.appendChild(art); symsEl.appendChild(el);
-  const s = { id, el, art, r, c }; place(s, r, c, yFrom); return s;
+  const s = { id, el, art, img, r, c }; place(s, r, c, yFrom); return s;
 }
 function place(s, r, c, y = r * CS) { s.r = r; s.c = c; s.el.style.transform = `translate(${c * CS}px, ${y}px)`; }
+function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.img.src = `assets/sym/${id}.webp`; }
 
 // ---------- HUD ----------
 const BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
 let betIdx = 2, balance = 1000, busy = false, forceFs = false, forceWin = false;
 const bet = () => BETS[betIdx];
-const fs = { on: false, left: 0, total: 0 };
+const fs = { on: false, left: 0, total: 0, strikes: 0 };
 let tilts = 0; // turns in this spin (base) or in this bonus (free spins)
 function hud() {
   $("bal").textContent = money(balance); $("bet").textContent = money(bet());
-  $("betMinus").disabled = busy || fs.on || betIdx === 0; $("betPlus").disabled = busy || fs.on || betIdx === BETS.length - 1;
-  $("spin").disabled = busy || fs.on; $("spin").classList.toggle("go", busy); $("forceFs").disabled = $("forceWin").disabled = busy || fs.on;
-  $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left;
+  $("betLine").style.setProperty("--p", betIdx / (BETS.length - 1));
+  const lock = busy || fs.on;
+  $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
+  $("spin").disabled = lock; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = $("tiltBtn").disabled = lock;
+  $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
+  game.classList.toggle("fs-mode", fs.on);
 }
 const say = t => { $("msg").textContent = t; };
 const ladder = () => fs.on ? FS_LADDER : BASE_LADDER;
 const mult = () => { const l = ladder(); return l[Math.min(tilts, l.length - 1)]; };
-function drawLadder() {
-  const l = ladder(), i = Math.min(tilts, l.length - 1), from = fs.on ? Math.max(0, Math.min(i - 2, l.length - 5)) : 0;
-  $("ladder").replaceChildren(...l.slice(from, from + 5).map((m, k) => {
-    const d = document.createElement("div"); d.className = "rung" + (from + k === i ? " on" : "") + (fs.on ? " fs" : ""); d.textContent = "×" + m; return d;
+// the gauge: five sockets from the bottom (x1 by the crucible) up; the reached ones glow, the current one blazes
+const SOCKET_Y = [.7724, .6276, .4829, .3382, .1908]; // centres in the painted gauge, bottom to top
+function drawGauge(bump) {
+  const l = ladder(), i = Math.min(tilts, l.length - 1), from = Math.max(0, Math.min(i - 2, l.length - 5));
+  $("gSockets").replaceChildren(...l.slice(from, from + 5).map((m, k) => {
+    const d = document.createElement("div"); d.className = "sock" + (from + k < i ? " lit" : "") + (from + k === i ? " on" + (bump ? " bump" : "") : "");
+    d.style.top = SOCKET_Y[k] * 100 + "%"; d.textContent = "×" + m; return d;
   }));
 }
 
@@ -94,43 +122,44 @@ function findClusters() {
   return out;
 }
 
-// ---------- Animation pieces ----------
+// ---------- Effects ----------
 const center = (r, c) => [PAD + c * CS + CS / 2, PAD + r * CS + CS / 2];
-function sparks(x, y, n = 10) {
+function sparks(x, y, n = 10, spread = 1) {
   if (RM) return;
   for (let i = 0; i < n; i++) {
     const s = document.createElement("div"); s.className = "spark"; s.style.left = x - 6 + "px"; s.style.top = y - 6 + "px"; fxEl.appendChild(s);
-    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    const a = Math.random() * Math.PI * 2, d = (40 + Math.random() * 70) * spread;
     s.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 30}px) scale(.3)`, opacity: 0 }],
       { duration: T(520 + Math.random() * 300), easing: "cubic-bezier(.2,.7,.4,1)" }).finished.then(() => s.remove());
   }
 }
 function floatText(text, x, y, big) {
-  const f = document.createElement("div"); f.className = "float"; f.textContent = text; f.style.left = x + "px"; f.style.top = y + "px"; if (big) f.style.fontSize = "64px";
+  const f = document.createElement("div"); f.className = "float" + (big ? " big" : ""); f.textContent = text; f.style.left = x + "px"; f.style.top = y + "px";
   fxEl.appendChild(f);
   f.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.1)", offset: .2 }, { opacity: 1, transform: "scale(1)", offset: .75 }, { opacity: 0, transform: "translateY(-40px)" }],
-    { duration: T(1300), easing: "ease-out" }).finished.then(() => f.remove());
+    { duration: T(big ? 1600 : 1300), easing: "ease-out" }).finished.then(() => f.remove());
 }
-function shake(px = 8) {
+function shake(px = 8, dur = 300) {
   if (RM) return;
-  const k = [0, 1, 2, 3, 4, 5].map(i => ({ translate: i === 5 ? "0 0" : `${(Math.random() - .5) * px * 2}px ${(Math.random() - .5) * px * 2}px` }));
-  game.querySelector(".bg").animate(k, { duration: 300 }); wrap.animate(k, { duration: 300 });
+  const k = [0, 1, 2, 3, 4, 5, 6].map(i => ({ translate: i === 6 ? "0 0" : `${(Math.random() - .5) * px * 2}px ${(Math.random() - .5) * px * 2}px` }));
+  [game.querySelector(".bg"), bgv, wrap].forEach(e => e.animate(k, { duration: dur }));
 }
+function flash(strength = .8) { if (!RM) $("flash").animate([{ opacity: strength }, { opacity: 0 }], { duration: T(600), easing: "ease-out" }); }
 
 // the old board drops away, a new one falls in column by column
-async function newBoard(force) {
+async function newBoard() {
   const old = grid.flat().filter(Boolean);
-  old.forEach(s => s.el.animate([{ transform: s.el.style.transform }, { transform: `translate(${s.c * CS}px, ${800 + s.r * 20}px)` }],
+  old.forEach(s => s.el.animate([{ transform: s.el.style.transform }, { transform: `translate(${s.c * CS}px, ${820 + s.r * 20}px)` }],
     { duration: T(380), easing: "cubic-bezier(.5,0,1,.6)", delay: T(s.c * 30) }).finished.then(() => s.el.remove()));
   await sleep(old.length ? 420 : 0);
   grid = Array.from({ length: N }, () => Array(N).fill(null));
   const ids = Array.from({ length: N }, () => Array.from({ length: N }, randomSym));
-  if (forceWin) { const id = PAYING[Math.floor(Math.random() * 5)], r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
-  if (force) { const spots = new Set(); while (spots.size < 3) spots.add(Math.floor(Math.random() * N * N)); spots.forEach(k => { ids[Math.floor(k / N)][k % N] = "eye"; }); }
+  if (forceWin) { const id = pick(LOWS), r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
+  if (forceFs) { const spots = new Set(); while (spots.size < 3) spots.add(Math.floor(Math.random() * N * N)); spots.forEach(k => { ids[Math.floor(k / N)][k % N] = "eye"; }); forceFs = false; }
   const falls = [];
   for (let c = 0; c < N; c++) for (let r = N - 1; r >= 0; r--) {
-    const s = grid[r][c] = makeSym(ids[r][c], r, c, r * CS - 760);
-    falls.push(fall(s, r * CS - 760, r, c * 55 + (N - 1 - r) * 18));
+    const s = grid[r][c] = makeSym(ids[r][c], r, c, r * CS - 780);
+    falls.push(fall(s, r * CS - 780, r, c * 55 + (N - 1 - r) * 18));
   }
   await Promise.all(falls);
 }
@@ -150,7 +179,7 @@ function fall(s, yFrom, r, delay = 0, rot = 0) {
   return a.finished;
 }
 
-// the winners glow, their pay floats up, then they burst in magma
+// the winners glow, their pay floats up, then they burst in magma (in the free spins wilds stay: Molten Wilds)
 async function showWins(clusters, total, m) {
   const cells = new Set();
   clusters.forEach(cl => cl.cells.forEach(([r, c]) => { cells.add(grid[r][c]); }));
@@ -159,9 +188,12 @@ async function showWins(clusters, total, m) {
     const [x, y] = cl.cells.reduce(([a, b], [r, c]) => { const [cx, cy] = center(r, c); return [a + cx / cl.cells.length, b + cy / cl.cells.length]; }, [0, 0]);
     floatText(money(cl.pay * bet() * m), x, y);
   });
+  $("win").textContent = money((fs.on ? fs.total : 0) + spinWin);
   say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
   await sleep(900);
   cells.forEach(s => {
+    s.el.classList.remove("win");
+    if (fs.on && s.id === "wild") { s.el.classList.add("molten"); return; }
     const [x, y] = center(s.r, s.c); sparks(x, y, 7);
     s.el.animate([{ opacity: 1 }, { opacity: 0, filter: "brightness(3)" }], { duration: T(260), fill: "forwards" }).finished.then(() => s.el.remove());
     grid[s.r][s.c] = null;
@@ -170,7 +202,7 @@ async function showWins(clusters, total, m) {
   await sleep(320);
 }
 
-// THE TILT: the whole board turns 90 degrees clockwise as one block (lifted a little while it turns, set down hard)
+// THE TURN: the whole board turns 90 degrees clockwise as one block (lifted a little while it turns, set down hard)
 async function tilt() {
   const dur = T(820);
   const from = boardAngle; boardAngle += 90;
@@ -185,8 +217,8 @@ async function tilt() {
   grid = ng;
   boardEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); as.cancel();
   shake(10);
-  tilts++; drawLadder();
-  if (mult() > 1) floatText("×" + mult(), 400, 400, true);
+  tilts++; drawGauge(true);
+  if (mult() > 1) floatText("×" + mult(), 410, 410, true);
 }
 
 // everything falls toward the new floor and rights itself, new symbols drop in from the new top
@@ -208,32 +240,52 @@ async function settle() {
   await sleep(120);
 }
 
+// FORGE STRIKE (free spins, every full turn): the Forgemaster's hammer lands, +2 spins, and every symbol of one low kind
+// on the board is forged into a wild
+async function forgeStrike() {
+  say("Forge Strike!");
+  await strike();
+  flash(.9); shake(16, 500);
+  const present = LOWS.filter(id => grid.flat().some(s => s?.id === id));
+  const id = present.length ? pick(present) : null;
+  fs.left += 2; fs.strikes++; hud();
+  floatText("+2 SPINS", 410, 300, true);
+  if (id) grid.flat().filter(s => s?.id === id).forEach((s, k) => setTimeout(() => {
+    setId(s, "wild"); s.el.classList.add("forged", "molten"); const [x, y] = center(s.r, s.c); sparks(x, y, 9);
+  }, T(80 * k)));
+  await sleep(1100);
+}
+
 // ---------- A spin ----------
+let spinWin = 0;
 async function spin() {
   if (busy) return;
   if (!fs.on) {
     if (balance < bet()) { say("Not enough balance"); return; }
-    balance -= bet(); tilts = 0; drawLadder();
+    balance -= bet(); tilts = 0; drawGauge();
   }
   busy = true; hud(); say(fs.on ? `Free spin, ${fs.left} left` : "Good luck!");
-  await newBoard(forceFs); forceFs = false;
-  let won = 0;
-  for (;;) {
+  await newBoard();
+  spinWin = 0;
+  let struckAt = fs.on ? tilts : -1;
+  for (let guard = 0; guard < 60; guard++) {
     const cl = findClusters(); if (!cl.length) break;
     const m = mult(), total = cl.reduce((a, x) => a + x.pay, 0) * bet() * m;
-    won += total; $("win").textContent = money(fs.on ? fs.total + won : won);
+    spinWin += total;
     await showWins(cl, total, m);
     await tilt();
     await settle();
+    if (fs.on && tilts % 4 === 0 && tilts !== struckAt) { struckAt = tilts; await forgeStrike(); }
   }
   const eyes = grid.flat().filter(s => s?.id === "eye");
-  if (fs.on) fs.total += won; else balance += won;
-  say(won ? `Win ${money(won)}` : fs.on ? "No win" : "Press Spin");
+  if (fs.on) fs.total += spinWin; else balance += spinWin;
+  $("win").textContent = money(fs.on ? fs.total : spinWin);
+  say(spinWin ? `Win ${money(spinWin)}` : fs.on ? "No win" : "Press Spin");
   if (eyes.length >= 3) {
     eyes.forEach(s => s.el.classList.add("win")); await sleep(1100); eyes.forEach(s => s.el.classList.remove("win"));
     const n = { 3: 8, 4: 10 }[eyes.length] ?? 12;
-    if (fs.on) { fs.left += 5; await overlay("+5 free spins", `${eyes.length} King's Eyes`); }
-    else { await startFs(n); }
+    if (fs.on) { fs.left += 5; hud(); await overlay("+5 Free spins", `${eyes.length} Forge Eyes`); }
+    else await startFs(n);
   }
   busy = false; hud();
   if (fs.on) { if (fs.left > 0) { fs.left--; hud(); await sleep(350); spin(); } else endFs(); }
@@ -242,30 +294,33 @@ function overlay(title, text, btn = "Continue") {
   $("ovTitle").textContent = title; $("ovText").textContent = text; $("ovGo").textContent = btn; $("overlay").hidden = false; $("ovGo").focus();
   return new Promise(res => $("ovGo").addEventListener("click", () => { $("overlay").hidden = true; res(); }, { once: true }));
 }
+// the way in: the Forgemaster strikes and the whole board makes a full turn in one go, then the bonus starts
 async function startFs(n) {
-  $("king").classList.add("awake"); await sleep(900);
-  await overlay("The King Wakes", `${n} free spins. The tilt multiplier keeps climbing for the whole bonus.`, "Start");
-  fs.on = true; fs.left = n; fs.total = 0; tilts = 0; drawLadder(); hud();
+  say("The forge awakens!");
+  const s = strike();
+  await sleep(1400); flash(1); shake(18, 600);
+  if (!RM) await wrap.animate([{ rotate: "0deg", scale: 1 }, { rotate: "200deg", scale: .8, offset: .5 }, { rotate: "372deg", scale: 1.04, offset: .85 }, { rotate: "360deg", scale: 1 }],
+    { duration: T(1500), easing: "cubic-bezier(.5,0,.2,1)" }).finished;
+  await s;
+  await overlay("The Forge Awakens", `${n} free spins. The magma climbs with every turn and never cools; wilds in a win stay molten; every full turn the Forgemaster strikes: +2 spins and a symbol forged into wilds.`, "Start");
+  fs.on = true; fs.left = n; fs.total = 0; fs.strikes = 0; tilts = 0; drawGauge(); hud();
 }
 async function endFs() {
   const total = fs.total; balance += total; fs.on = false; hud();
-  await overlay("Bonus over", `Total win ${money(total)}`);
-  $("king").classList.remove("awake"); tilts = 0; drawLadder(); $("win").textContent = money(total); hud();
+  await overlay("Forge Cooled", `Bonus win ${money(total)}${fs.strikes ? `, ${fs.strikes} Forge Strike${fs.strikes > 1 ? "s" : ""}` : ""}`);
+  tilts = 0; drawGauge(); $("win").textContent = money(total); hud(); say("Press Spin");
 }
 
 // ---------- Controls ----------
-$("spin").addEventListener("click", spin);
+$("spin").addEventListener("click", () => spin());
 $("betMinus").addEventListener("click", () => { if (!busy && betIdx > 0) { betIdx--; hud(); } });
 $("betPlus").addEventListener("click", () => { if (!busy && betIdx < BETS.length - 1) { betIdx++; hud(); } });
 $("turbo").addEventListener("click", () => { turbo = !turbo; $("turbo").setAttribute("aria-pressed", turbo); });
-$("forceWin").addEventListener("click", () => { if (busy || fs.on) return; forceWin = true; spin(); });
-$("forceFs").addEventListener("click", () => { if (busy || fs.on) return; forceFs = true; spin(); });
+$("tiltBtn").addEventListener("click", () => { if (busy || fs.on) return; forceWin = true; spin(); });
+$("bonusBtn").addEventListener("click", () => { if (busy || fs.on) return; forceFs = true; spin(); });
+$("menuBtn").addEventListener("click", () => say("Menu, rules and sound come with the next build"));
 addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat && $("overlay").hidden) { e.preventDefault(); if (!fs.on) spin(); } });
 
 // a first board, already standing
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let id = randomSym(); while (id === "eye") id = randomSym(); grid[r][c] = makeSym(id, r, c); }
-$("king").classList.add("breathe");
-drawLadder(); hud();
-
-// the pictures load with the page, so the first drop never shows empty cells
-Object.keys(SYMS).forEach(id => { new Image().src = `assets/sym/${id}.webp`; });
+drawGauge(); hud();
