@@ -1,0 +1,15 @@
+{
+  "name": "tilt-temple",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tilt Temple – Slot-Prototyp (eine selbstständige HTML-Datei)",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "python tools/test/smoke.py",
+    "rtp": "node tools/sim/rtp.js",
+    "kraken": "python tools/kraken/gen.py && python tools/kraken/render.py && python tools/kraken/psd.py && python tools/kraken/snippet.py && node tools/build.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  }
+}

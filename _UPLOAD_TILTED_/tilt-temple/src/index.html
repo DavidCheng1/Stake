@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt Temple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700&family=Barlow+Condensed:wght@500;600;800&display=swap">
+<style>
+/*STYLES*/
+</style>
+</head>
+<body>
+<!--ART-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="aBase" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#1f7586"/><stop offset="1" stop-color="#062630"/></radialGradient>
+    <radialGradient id="gemHalo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#b8fff6" stop-opacity=".95"/><stop offset=".45" stop-color="#46e6d2" stop-opacity=".5"/><stop offset="1" stop-color="#46e6d2" stop-opacity="0"/></radialGradient>
+    <symbol id="s-anchor" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="45" fill="url(#aBase)" stroke="#071820" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="39.5" fill="none" stroke="url(#gGold)" stroke-width="3"/>
+      <circle cx="50" cy="50" r="33" fill="none" stroke="#46e6d2" stroke-width="1.2" stroke-dasharray="3 5" opacity=".6"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M50 30 V78 M36 38 H64 M23 57 C26 74 39 80 50 80 C61 80 74 74 77 57" stroke="#071820" stroke-width="12"/>
+        <circle cx="50" cy="22.5" r="7" stroke="#071820" stroke-width="10"/>
+        <path d="M50 30 V78 M36 38 H64 M23 57 C26 74 39 80 50 80 C61 80 74 74 77 57" stroke="url(#gGold)" stroke-width="6"/>
+        <circle cx="50" cy="22.5" r="7" stroke="url(#gGold)" stroke-width="4.5"/>
+      </g>
+      <path d="M23 48 L14 63 L30 62 Z M77 48 L86 63 L70 62 Z" fill="url(#gGold)" stroke="#071820" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M48 34 V73" stroke="#fff6c2" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+    </symbol>
+  </defs>
+</svg>
+<h1 class="sr">Tilt Temple</h1>
+<div class="wrap">
+<section class="stage" id="stage" aria-label="Tilt Temple Spielautomat">
+  <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="bgSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#139aa4"/><stop offset=".32" stop-color="#0a6176"/><stop offset=".7" stop-color="#05344a"/><stop offset="1" stop-color="#021a26"/></linearGradient>
+      <linearGradient id="bgRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8fffb" stop-opacity=".38"/><stop offset="1" stop-color="#e8fffb" stop-opacity="0"/></linearGradient>
+      <radialGradient id="bgGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#46e6d2" stop-opacity=".28"/><stop offset="1" stop-color="#46e6d2" stop-opacity="0"/></radialGradient>
+      <linearGradient id="bgFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e6276"/><stop offset="1" stop-color="#0a4659"/></linearGradient>
+      <linearGradient id="bgMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d4c5c"/><stop offset="1" stop-color="#062a37"/></linearGradient>
+      <linearGradient id="bgSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14606a"/><stop offset="1" stop-color="#062a35"/></linearGradient>
+      <linearGradient id="bgKelp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0b5a3c"/><stop offset="1" stop-color="#46c98a"/></linearGradient>
+      <g id="col"><rect x="-26" y="-14" width="52" height="16" rx="3"/><rect x="-20" y="0" width="40" height="300"/><rect x="-28" y="296" width="56" height="18" rx="3"/></g>
+    </defs>
+    <rect width="1600" height="900" fill="url(#bgSea)"/>
+    <ellipse cx="800" cy="430" rx="640" ry="430" fill="url(#bgGlow)"/>
+    <g class="raysW"><g class="rays" fill="url(#bgRay)">
+      <path d="M330 0 H470 L640 900 H390 Z"/><path d="M640 0 H700 L860 900 H740 Z" opacity=".7"/><path d="M930 0 H1060 L1180 900 H930 Z" opacity=".8"/><path d="M1180 0 H1240 L1420 900 H1300 Z" opacity=".6"/><path d="M90 0 H170 L300 900 H160 Z" opacity=".5"/>
+    </g></g>
+    <g fill="url(#bgFar)" opacity=".85">
+      <path d="M20 330 L210 250 L400 330 Z"/><rect x="30" y="330" width="360" height="22"/>
+      <use href="#col" transform="translate(70 366) scale(.9)"/><use href="#col" transform="translate(150 366) scale(.9)"/><use href="#col" transform="translate(250 366) scale(.9)"/><use href="#col" transform="translate(340 366) scale(.9)"/>
+      <path d="M1250 330 C1250 210 1530 210 1530 330 Z"/><rect x="1236" y="330" width="308" height="20"/><path d="M1390 200 L1398 160 L1406 200 Z"/>
+      <use href="#col" transform="translate(1270 366) scale(.9)"/><use href="#col" transform="translate(1350 366) scale(.9)"/><use href="#col" transform="translate(1430 366) scale(.9)"/><use href="#col" transform="translate(1510 366) scale(.9)"/>
+    </g>
+    <g class="fish" fill="#0b4c5e" opacity=".8"><path d="M0 220 C22 206 52 206 70 220 C52 234 22 234 0 220 Z M70 220 L88 208 L86 232 Z"/><path d="M60 250 C76 240 96 240 110 250 C96 260 76 260 60 250 Z M110 250 L124 241 L122 259 Z"/></g>
+    <g class="fish f2" fill="#0b4c5e" opacity=".6"><path d="M0 150 C16 140 38 140 52 150 C38 160 16 160 0 150 Z M52 150 L66 141 L64 159 Z"/></g>
+    <g fill="url(#bgMid)" stroke="#031c25" stroke-width="5" stroke-linejoin="round">
+      <path d="M60 900 V420 L80 404 L98 428 L118 410 L140 430 V900 Z"/><rect x="48" y="880" width="104" height="24"/>
+      <path d="M196 900 V560 L214 548 L236 566 L258 552 V900 Z"/>
+      <path d="M1460 900 V380 L1482 396 L1500 372 L1522 392 L1540 378 V900 Z"/><rect x="1448" y="880" width="104" height="24"/>
+      <path d="M1340 900 V600 L1362 588 L1384 604 L1400 592 V900 Z"/>
+    </g>
+    <g stroke="#0f5a6a" stroke-width="4" opacity=".6"><path d="M80 470 V880 M100 470 V880 M120 470 V880 M1480 440 V880 M1500 440 V880 M1520 440 V880"/></g>
+    <path d="M0 790 C200 760 360 800 560 784 C760 768 900 800 1100 786 C1300 772 1440 800 1600 780 V900 H0 Z" fill="url(#bgSand)"/>
+    <g class="caustic" fill="none" stroke="#7ffcf0" stroke-width="3" opacity=".09">
+      <path d="M0 820 C40 806 80 834 120 820 S200 806 240 820 S320 834 360 820 S440 806 480 820 S560 834 600 820 S680 806 720 820 S800 834 840 820 S920 806 960 820 S1040 834 1080 820 S1160 806 1200 820 S1280 834 1320 820 S1400 806 1440 820 S1520 834 1560 820 S1640 806 1720 820"/>
+      <path d="M-40 856 C0 842 40 870 80 856 S160 842 200 856 S280 870 320 856 S400 842 440 856 S520 870 560 856 S640 842 680 856 S760 870 800 856 S880 842 920 856 S1000 870 1040 856 S1120 842 1160 856 S1240 870 1280 856 S1360 842 1400 856 S1480 870 1520 856 S1600 842 1640 856 S1720 870 1760 856"/>
+    </g>
+    <g stroke-linecap="round" fill="none">
+      <g transform="translate(46 900)"><g class="kelp"><path d="M0 0 C-20 -80 24 -160 0 -240 C-22 -320 18 -380 4 -440" stroke="#03211f" stroke-width="22"/><path d="M0 0 C-20 -80 24 -160 0 -240 C-22 -320 18 -380 4 -440" stroke="url(#bgKelp)" stroke-width="13"/></g></g>
+      <g transform="translate(1196 900)"><g class="kelp" style="animation-delay:-2s"><path d="M0 0 C18 -70 -16 -140 6 -210 C24 -270 -6 -310 8 -340" stroke="#03211f" stroke-width="20"/><path d="M0 0 C18 -70 -16 -140 6 -210 C24 -270 -6 -310 8 -340" stroke="url(#bgKelp)" stroke-width="11"/></g></g>
+      <g transform="translate(1560 900)"><g class="kelp" style="animation-delay:-3.5s"><path d="M0 0 C-16 -90 20 -170 -2 -260 C-20 -330 14 -380 2 -420" stroke="#03211f" stroke-width="22"/><path d="M0 0 C-16 -90 20 -170 -2 -260 C-20 -330 14 -380 2 -420" stroke="url(#bgKelp)" stroke-width="13"/></g></g>
+      <g transform="translate(300 900)"><g class="kelp" style="animation-delay:-1s"><path d="M0 0 C20 -60 -14 -130 4 -190 C20 -240 -4 -280 6 -300" stroke="#03211f" stroke-width="20"/><path d="M0 0 C20 -60 -14 -130 4 -190 C20 -240 -4 -280 6 -300" stroke="url(#bgKelp)" stroke-width="11"/></g></g>
+    </g>
+    <g stroke="#031c25" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M330 880 L330 830 L310 800 M330 830 L352 806 L356 784 M330 852 L300 840" fill="none" stroke="#5a1424" stroke-width="16"/>
+      <path d="M330 880 L330 830 L310 800 M330 830 L352 806 L356 784 M330 852 L300 840" fill="none" stroke="#e2475a" stroke-width="8"/>
+      <path d="M1250 884 L1252 840 L1236 816 M1252 840 L1274 820" fill="none" stroke="#5a1424" stroke-width="16"/>
+      <path d="M1250 884 L1252 840 L1236 816 M1252 840 L1274 820" fill="none" stroke="#ff8a5a" stroke-width="8"/>
+      <ellipse cx="430" cy="872" rx="26" ry="12" fill="#e7c9a0"/><ellipse cx="1150" cy="868" rx="20" ry="10" fill="#f0a8c0"/>
+    </g>
+  </svg>
+  <div class="bgimg"></div>
+  <div class="abyss"></div>
+  <svg class="jelly" id="jelly" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="jHalo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#46e6d2" stop-opacity=".38"/><stop offset="1" stop-color="#46e6d2" stop-opacity="0"/></radialGradient>
+      <radialGradient id="jHaloP" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8fd0" stop-opacity=".34"/><stop offset="1" stop-color="#ff8fd0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="jBell" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#eafffb"/><stop offset=".5" stop-color="#5ef0dc" stop-opacity=".85"/><stop offset="1" stop-color="#1a8fa3" stop-opacity=".45"/></radialGradient>
+      <radialGradient id="jBellP" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff0fa"/><stop offset=".5" stop-color="#ff8fd0" stop-opacity=".85"/><stop offset="1" stop-color="#9a3a8f" stop-opacity=".45"/></radialGradient>
+      <g id="jfA"><circle r="70" fill="url(#jHalo)"/><path d="M-16 2 C-20 22 -10 34 -16 56 M-5 2 C-9 26 0 40 -6 64 M6 2 C2 24 12 38 6 60 M16 2 C20 20 12 34 18 52" stroke="#9ff7ff" stroke-width="2.4" fill="none" opacity=".75" stroke-linecap="round"/><path d="M-27 2 C-27 -36 27 -36 27 2 C18 -3 9 5 0 1 C-9 5 -18 -3 -27 2 Z" fill="url(#jBell)" stroke="#c8fffb" stroke-width="2"/></g>
+      <g id="jfB"><circle r="70" fill="url(#jHaloP)"/><path d="M-16 2 C-20 22 -10 34 -16 56 M-5 2 C-9 26 0 40 -6 64 M6 2 C2 24 12 38 6 60 M16 2 C20 20 12 34 18 52" stroke="#ffc6ea" stroke-width="2.4" fill="none" opacity=".75" stroke-linecap="round"/><path d="M-27 2 C-27 -36 27 -36 27 2 C18 -3 9 5 0 1 C-9 5 -18 -3 -27 2 Z" fill="url(#jBellP)" stroke="#ffe0f4" stroke-width="2"/></g>
+    </defs>
+    <g transform="translate(140 260) scale(1.1)"><g class="jf"><use href="#jfA"/></g></g>
+    <g transform="translate(1470 200) scale(.8)"><g class="jf" style="animation-delay:-3s"><use href="#jfB"/></g></g>
+    <g transform="translate(1390 640) scale(1.2)"><g class="jf" style="animation-delay:-1.5s"><use href="#jfA"/></g></g>
+    <g transform="translate(250 700) scale(.7)"><g class="jf" style="animation-delay:-5s"><use href="#jfB"/></g></g>
+    <g transform="translate(560 120) scale(.55)"><g class="jf" style="animation-delay:-2.2s"><use href="#jfA"/></g></g>
+    <g transform="translate(1080 90) scale(.5)"><g class="jf" style="animation-delay:-4.1s"><use href="#jfA"/></g></g>
+  </svg>
+  <canvas id="amb"></canvas>
+
+  <div class="hud">
+    <div class="left">
+      <div class="logo" role="img" aria-label="Tilt Temple">
+        <svg viewBox="0 0 420 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="lgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".5" stop-color="#f4c24a"/><stop offset="1" stop-color="#b06f18"/></linearGradient>
+            <linearGradient id="lgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8fffb"/><stop offset="1" stop-color="#46e6d2"/></linearGradient>
+          </defs>
+          <path d="M20 150 C80 128 140 172 210 150 S340 128 400 150" fill="none" stroke="#46e6d2" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+          <g font-family="'Cinzel Decorative','Cinzel',Georgia,serif" font-weight="900" font-size="112" fill="url(#lgG)" stroke="#071820" stroke-width="12" stroke-linejoin="round" paint-order="stroke">
+            <text x="92" y="122" text-anchor="middle" transform="rotate(-4 92 90)">T</text>
+            <text x="166" y="122" text-anchor="middle" transform="rotate(6 166 90)">I</text>
+            <text x="234" y="122" text-anchor="middle" transform="rotate(15 234 90)">L</text>
+            <text x="322" y="124" text-anchor="middle" transform="rotate(26 322 90)">T</text>
+          </g>
+          <text x="210" y="196" text-anchor="middle" font-family="'Cinzel','Cinzel Decorative',Georgia,serif" font-weight="700" font-size="54" letter-spacing="8" fill="url(#lgF)" stroke="#071820" stroke-width="9" stroke-linejoin="round" paint-order="stroke">TEMPLE</text>
+          <g fill="none" stroke="#dcfff8" stroke-width="3" opacity=".8"><circle cx="384" cy="44" r="8"/><circle cx="402" cy="20" r="5"/><circle cx="30" cy="60" r="6"/></g>
+        </svg>
+      </div>
+      <!--KRAKEN-->
+      <div class="medal"><span class="mult" id="mult">×1</span><span class="lbl">Multiplikator</span></div>
+      <button class="buy" id="buyBtn" type="button"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#s-anchor"/></svg><span>Bonus kaufen</span></button>
+      <div class="fsbox" id="fsbox" hidden>
+        <div><span>Freispiele</span><b id="fsleft">10</b></div>
+        <div><span>Anker</span><b id="fsanc">0</b></div>
+        <span class="tot" id="fswin">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="board" id="board">
+      <svg class="shrine" viewBox="-9 -23 118 129" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="shStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b9299"/><stop offset=".6" stop-color="#3a5d66"/><stop offset="1" stop-color="#22404a"/></linearGradient>
+          <linearGradient id="shCol" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22414a"/><stop offset=".45" stop-color="#6a9198"/><stop offset="1" stop-color="#2a4850"/></linearGradient>
+          <radialGradient id="shEye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d8fffa"/><stop offset=".35" stop-color="#46e6d2" stop-opacity=".8"/><stop offset="1" stop-color="#46e6d2" stop-opacity="0"/></radialGradient>
+          <g id="shPillar">
+            <rect x="-7.6" y="9" width="6.4" height="88" fill="url(#shCol)" stroke="#071820" stroke-width=".5"/>
+            <path d="M-6 11 V95 M-4.4 11 V95 M-2.8 11 V95" stroke="#173039" stroke-width=".35" opacity=".7"/>
+            <path d="M-8.8 5.4 H0 V9.2 H-8.8 Z" fill="url(#gGold)" stroke="#071820" stroke-width=".5"/>
+            <circle cx="-8" cy="7.3" r="1.3" fill="url(#gGold)" stroke="#071820" stroke-width=".4"/>
+            <rect x="-8.8" y="95.6" width="8.4" height="4.4" fill="#2e4f57" stroke="#071820" stroke-width=".5"/>
+          </g>
+        </defs>
+        <!-- the sleeping god behind the altar -->
+        <path d="M13 9 V-6 C13 -13 27 -16.5 50 -16.5 C73 -16.5 87 -13 87 -6 V9 Z" fill="url(#shStone)" stroke="#071820" stroke-width=".8"/>
+        <path d="M20 -9 L23 -6.5 L22 -3.5 M80 -10 L77.5 -7 L79 -4" stroke="#163038" stroke-width=".4" fill="none"/>
+        <g fill="#cfe3d8" opacity=".5"><circle cx="18" cy="-4" r=".7"/><circle cx="19.4" cy="-5.2" r=".45"/><circle cx="83" cy="-2" r=".6"/></g>
+        <path d="M24 -5.6 Q36 -10.4 46.5 -5.8 M53.5 -5.8 Q64 -10.4 76 -5.6" stroke="#071820" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M27.5 -2.6 Q36 -7 44.5 -2.6 Q36 1.2 27.5 -2.6 Z M55.5 -2.6 Q64 -7 72.5 -2.6 Q64 1.2 55.5 -2.6 Z" fill="#04161d" stroke="#071820" stroke-width=".6"/>
+        <g class="eyes"><circle cx="36" cy="-2.8" r="6.5" fill="url(#shEye)"/><circle cx="64" cy="-2.8" r="6.5" fill="url(#shEye)"/><circle cx="36" cy="-2.8" r="1.4" fill="#e6fffb"/><circle cx="64" cy="-2.8" r="1.4" fill="#e6fffb"/></g>
+        <path d="M17 -16.5 L20.5 -21.5 L24 -16.5 Z M29 -16.5 L33 -22.6 L37 -16.5 Z M63 -16.5 L67 -22.6 L71 -16.5 Z M76 -16.5 L79.5 -21.5 L83 -16.5 Z" fill="url(#gGold)" stroke="#071820" stroke-width=".6" stroke-linejoin="round"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M50 -15 V-22.6 M45 -22 V-19 Q50 -16.6 55 -19 V-22" stroke="#071820" stroke-width="2.4"/>
+          <path d="M50 -15 V-22.6 M45 -22 V-19 Q50 -16.6 55 -19 V-22" stroke="url(#gGold)" stroke-width="1.2"/>
+        </g>
+        <path d="M11.5 -11.6 H88.5 L86.5 -16.8 H13.5 Z" fill="url(#gGold)" stroke="#071820" stroke-width=".7"/>
+        <g stroke="#071820" stroke-width=".4"><circle cx="30" cy="-14.2" r="1.3" fill="url(#gVortex)"/><circle cx="50" cy="-14.2" r="1.6" fill="url(#gVortex)"/><circle cx="70" cy="-14.2" r="1.3" fill="url(#gVortex)"/></g>
+        <!-- columns -->
+        <use href="#shPillar"/><use href="#shPillar" transform="translate(100 0) scale(-1 1)"/>
+        <g fill="none" stroke-linecap="round"><path d="M-1.5 98 C-9 88 0 80 -7 70 C-11 64 -4 58 -8 50" stroke="#071820" stroke-width="1.7"/><path d="M-1.5 98 C-9 88 0 80 -7 70 C-11 64 -4 58 -8 50" stroke="#46c98a" stroke-width=".9"/>
+          <path d="M101.5 98 L101.5 93 L99.6 90.6 M101.5 93 L104 91" stroke="#071820" stroke-width="2"/><path d="M101.5 98 L101.5 93 L99.6 90.6 M101.5 93 L104 91" stroke="#ff5a6e" stroke-width="1.1"/></g>
+        <!-- altar steps -->
+        <path d="M-5 99.8 H105 V102.6 H-5 Z" fill="#3e636b" stroke="#071820" stroke-width=".5"/>
+        <path d="M-9 102.6 H109 V106 H-9 Z" fill="#284750" stroke="#071820" stroke-width=".5"/>
+        <path d="M-4.6 100.3 H104.6 M-8.6 103.1 H108.6" stroke="#9fd0d6" stroke-width=".35" opacity=".45"/>
+      </svg>
+      <div class="whirl" id="whirl"></div>
+      <div class="slab" id="slab"><div class="grid" id="grid"></div></div>
+      <div class="sweep"><i id="sweep"></i></div>
+      <div class="anchors"><div class="agrid" id="agrid"></div></div>
+      <div class="frame">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="fStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#557a82"/><stop offset=".5" stop-color="#2f4d56"/><stop offset="1" stop-color="#17313a"/></linearGradient></defs>
+          <path fill-rule="evenodd" d="M4 0 H96 Q100 0 100 4 V96 Q100 100 96 100 H4 Q0 100 0 96 V4 Q0 0 4 0 Z M6.6 6.6 V93.4 H93.4 V6.6 Z" fill="url(#fStone)" stroke="#071820" stroke-width=".6"/>
+          <g fill="none" stroke="#0b1e25" stroke-width=".35" opacity=".75"><path d="M18 0.6 L20 3 L19 6"/><path d="M70 100 L72 97 L71 94"/><path d="M0.6 30 L3 32 L6 31"/><path d="M100 64 L97 66 L94 65"/><path d="M40 0.4 L41 2.5"/><path d="M99.6 22 L97.5 23"/></g>
+          <path d="M3 3 H97" stroke="#9fd0d6" stroke-width=".5" opacity=".35"/>
+          <rect x="5.4" y="5.4" width="89.2" height="89.2" fill="none" stroke="#071820" stroke-width="1.7"/>
+          <rect x="5.4" y="5.4" width="89.2" height="89.2" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+          <g fill="#cfe3d8" opacity=".55"><circle cx="9" cy="98" r=".8"/><circle cx="11" cy="97.6" r=".5"/><circle cx="97.8" cy="12" r=".7"/><circle cx="2.2" cy="70" r=".6"/><circle cx="2" cy="72" r=".4"/><circle cx="60" cy="2.2" r=".5"/></g>
+          <g stroke="#071820" stroke-width=".5">
+            <path d="M40 -.8 H60 L57.5 6 H42.5 Z" fill="url(#gGold)"/><circle cx="50" cy="2.7" r="2.1" fill="url(#gVortex)"/>
+            <path d="M43 100.8 H57 L55 95 H45 Z" fill="url(#gGold)"/>
+          </g>
+          <g fill="none" stroke-linecap="round"><path d="M88 0 C87 4 90 6 88 10 C86 13 89 15 88 17" stroke="#071820" stroke-width="1.6"/><path d="M88 0 C87 4 90 6 88 10 C86 13 89 15 88 17" stroke="#46c98a" stroke-width=".9"/>
+            <path d="M92 0 C93 3 91 5 92.5 8" stroke="#071820" stroke-width="1.4"/><path d="M92 0 C93 3 91 5 92.5 8" stroke="#46c98a" stroke-width=".7"/></g>
+          <!-- four tilt gems: light clockwise, one per tilt -->
+          <g class="gem"><circle class="gh" cx="3.6" cy="3.6" r="7" fill="url(#gemHalo)"/><circle cx="3.6" cy="3.6" r="3.2" fill="url(#gGold)" stroke="#071820" stroke-width=".5"/><circle class="gc" cx="3.6" cy="3.6" r="1.8" stroke="#071820" stroke-width=".4"/></g>
+          <g class="gem"><circle class="gh" cx="96.4" cy="3.6" r="7" fill="url(#gemHalo)"/><circle cx="96.4" cy="3.6" r="3.2" fill="url(#gGold)" stroke="#071820" stroke-width=".5"/><circle class="gc" cx="96.4" cy="3.6" r="1.8" stroke="#071820" stroke-width=".4"/></g>
+          <g class="gem"><circle class="gh" cx="96.4" cy="96.4" r="7" fill="url(#gemHalo)"/><circle cx="96.4" cy="96.4" r="3.2" fill="url(#gGold)" stroke="#071820" stroke-width=".5"/><circle class="gc" cx="96.4" cy="96.4" r="1.8" stroke="#071820" stroke-width=".4"/></g>
+          <g class="gem"><circle class="gh" cx="3.6" cy="96.4" r="7" fill="url(#gemHalo)"/><circle cx="3.6" cy="96.4" r="3.2" fill="url(#gGold)" stroke="#071820" stroke-width=".5"/><circle class="gc" cx="3.6" cy="96.4" r="1.8" stroke="#071820" stroke-width=".4"/></g>
+        </svg>
+      </div>
+      <div class="floats" id="floats"></div>
+    </div>
+
+    <div class="right">
+      <div class="panel"><span class="lbl">Gewinn</span><span class="win" id="win" aria-live="polite">0,00 €</span></div>
+      <div class="msg" id="msg" aria-live="polite">Drück auf Drehen oder die Leertaste</div>
+      <button class="spin" id="spin" type="button" aria-label="Drehen">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#071820" stroke-width="13" stroke-linecap="round"><path d="M78 40 A30 30 0 0 0 24 34"/><path d="M22 60 A30 30 0 0 0 76 66"/></g><g fill="none" stroke="#e8fffb" stroke-width="7" stroke-linecap="round"><path d="M78 40 A30 30 0 0 0 24 34"/><path d="M22 60 A30 30 0 0 0 76 66"/></g><path d="M14 22 L32 40 L10 44 Z M86 78 L68 60 L90 56 Z" fill="#e8fffb" stroke="#071820" stroke-width="4" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="betrow"><button class="rb" id="betMinus" type="button" aria-label="Einsatz verringern">−</button><b id="bet">1,00 €</b><button class="rb" id="betPlus" type="button" aria-label="Einsatz erhöhen">+</button></div>
+      <div class="rowp"><button class="pill" id="auto" type="button" aria-pressed="false">Auto</button><button class="pill" id="turbo" type="button" aria-pressed="false">Turbo</button><button class="pill" id="snd" type="button" aria-pressed="true">Ton</button></div>
+      <div class="bal">Guthaben <b id="bal">1.000,00 €</b></div>
+    </div>
+  </div>
+  <canvas id="fx"></canvas>
+  <div class="shop" id="shop" role="dialog" aria-modal="true" aria-labelledby="shopT" hidden>
+    <div class="shopIn">
+      <h2 id="shopT">Bonus kaufen</h2>
+      <div class="offers">
+        <button class="offer" id="buyN" type="button"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#s-tide"/></svg><b>Anker-Freispiele</b><span>10 Freispiele, der erste Anker ist garantiert</span><em id="priceN">178,00 €</em><small>178× Einsatz</small></button>
+        <button class="offer sup" id="buyS" type="button"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#s-anchor"/></svg><b>Super-Bonus</b><span>10 Freispiele, Start mit 2 Ankern und Multiplikator ×3</span><em id="priceS">250,00 €</em><small>250× Einsatz</small></button>
+      </div>
+      <button class="pill" id="shopX" type="button">Abbrechen</button>
+    </div>
+  </div>
+  <div class="bigwin" id="bigwin" role="status" aria-live="polite" hidden><h2 id="bwT">Großer Gewinn</h2><b id="bwV">0,00 €</b><p id="bwS"></p><span class="skip">Tippen zum Überspringen</span></div>
+  <div class="banner" id="banner" hidden><h2 id="bTitle"></h2><p id="bSub"></p></div>
+</section>
+<div class="tests"><span>Testen:</span><button type="button" id="tCascade">Kaskade mit Kippen</button><button type="button" id="tBonus">Freispiele mit Ankern auslösen</button><button type="button" id="tBig">Big Win ansehen</button></div>
+</div>
+
+<section class="band" aria-labelledby="ptTitle">
+  <h2 id="ptTitle">Gewinntabelle</h2>
+  <p>Werte als Vielfaches des Einsatzes, für Gruppen ab 5 gleichen Symbolen, die sich oben, unten, links oder rechts berühren. Jedes Kippen erhöht den Multiplikator, der auf alle folgenden Gewinne des Spins wirkt.</p>
+  <div class="scroll"><table><thead><tr><th>Symbol</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9–10</th><th>11–13</th><th>14+</th></tr></thead><tbody id="pt"></tbody></table></div>
+  <div class="rules">
+    <div class="rule star"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#s-anchor"/></svg><div><h3>Anker der Tiefe</h3><p>Im ersten Freispiel sinkt garantiert ein goldener Anker auf die Platte, danach mit etwas Glück weitere (bis zu 4). <b>Anker drehen sich nicht mit:</b> Die Platte kippt unter ihnen weg, die Symbole fließen um sie herum, und was gegen einen Anker gedreht wird, zerschellt. Jeder Anker startet bei <b>×2</b> und wächst mit jeder vollen Umdrehung um <b>+1</b>. Eine Gruppe, die einen Anker berührt, wird zusätzlich mit seinem Wert multipliziert. Berührt sie mehrere Anker, zählen deren Werte zusammen.</p></div></div>
+    <div class="rule"><h3>Bonus kaufen</h3><p>Die Anker-Freispiele kosten <b>178× Einsatz</b>. Der <b>Super-Bonus für 250×</b> startet mit 2 Ankern und Multiplikator ×3. Beide Preise sind so gewählt, dass die Auszahlungsquote bei etwa 96 % bleibt.</p></div>
+    <div class="rule"><h3>Der Tempel kippt</h3><p>Nach jedem Gewinn zerfallen die Gewinnsymbole, die Steinplatte dreht sich um <b>90° im Uhrzeigersinn</b> und alles fällt in die neue Richtung nach. Die vier Edelsteine am Rahmen zählen die Drehungen.</p></div>
+    <div class="rule"><h3>Multiplikator</h3><p>Jedes Kippen erhöht den Multiplikator um <b>+1</b>. Er gilt für alle weiteren Gewinne dieses Spins und beginnt im Hauptspiel bei jedem Spin wieder bei ×1.</p></div>
+    <div class="rule"><h3>Gezeitensteine</h3><p><b>3, 4 oder 5+</b> Gezeitensteine irgendwo auf der Platte bringen <b>10, 12 oder 15 Freispiele</b>. In den Freispielen geben 3 weitere <b>+5 Spins</b>.</p></div>
+    <div class="rule"><h3>Freispiele</h3><p>Der Gott erwacht und der Multiplikator <b>bleibt bestehen</b>. Jeder Freispiel-Spin beginnt mit einem Kippen. Jede volle Umdrehung gibt <b>+1 Freispiel</b> und lässt alle Anker wachsen.</p></div>
+  </div>
+  <p class="note">Mathematik laut Simulation über 15 Millionen Spins: Auszahlungsquote etwa 96 %, Gewinn in etwa jedem vierten Spin, Freispiele etwa alle 540 Spins mit durchschnittlich rund 180× Einsatz (gekauft 3 Steine: rund 171×, Super-Bonus: rund 240×), Maximalgewinn 10.000× Einsatz. Prototyp mit Spielgeld.</p>
+</section>
+
+<script>
+/*GAME*/
+</script>
+</body>
+</html>

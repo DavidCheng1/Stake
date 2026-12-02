@@ -1,0 +1,34 @@
+KRAKENKÖNIG – Rig-Paket für Rigby2D
+===================================
+
+Inhalt
+- Kraken_Rig.psd        Ebenen-PSD (2048×2048), jede Ebene ist ein eigenes Teil, Namen siehe unten
+- kraken_poster.png     Fertiges Bild mit Hintergrund (2048×2048)
+- parts/*.png           Dieselben Teile als einzelne PNGs, alle im selben 2048er-Raster (passen deckungsgleich übereinander)
+- kraken.svg            Vektor-Quelle (beliebig skalierbar)
+
+Ebenen von hinten nach vorne
+  background
+  tentacle_back_l, tentacle_back_r        (dunklere hintere Tentakel)
+  tentacle_c, tentacle_l_2, tentacle_r_1, tentacle_l_1
+  tentacle_raised                          (winkender Tentakel oben links)
+  coin, tentacle_coin                      (Münze liegt auf der Tentakelspitze)
+  head, blush
+  eye_white_l, eye_white_r, pupil_l, pupil_r
+  eyelid_l, eyelid_r                       (obere Lider – zum Blinzeln nach unten skalieren)
+  brow_l, brow_r, mouth, crown
+
+Vorschlag für das Skelett
+  root
+   └ body (Mitte Kopfunterkante, ca. x 1024 / y 1110 im 2048er-Raster)
+      ├ head ─ crown, brow_l, brow_r, eye_l (eye_white_l, pupil_l, eyelid_l), eye_r (…), mouth, blush
+      ├ coin (am Ende von tentacle_coin)
+      └ je Tentakel eine Kette aus 4–5 Knochen von der Wurzel zur Spitze
+        (die Tentakel als Mesh gewichten, dann biegen sie sich weich)
+
+Animations-Ideen
+  idle      Tentakel wellen versetzt, Kopf wippt leicht, Krone kippelt
+  blink     eyelid_* kurz über das ganze Auge skalieren
+  wink      nur eyelid_l
+  coin_flip Münze hochwerfen und mit tentacle_coin auffangen
+  big_win   Augen groß (Lider hoch), Mund weit, alle Tentakel jubeln nach oben

@@ -1,0 +1,34 @@
+{
+    "modes": [
+        {
+            "name": "base",
+            "cost": 1.0,
+            "events": "books_base.jsonl.zst",
+            "weights": "lookUpTable_base_0.csv"
+        },
+        {
+            "name": "boost",
+            "cost": 2.0,
+            "events": "books_boost.jsonl.zst",
+            "weights": "lookUpTable_boost_0.csv"
+        },
+        {
+            "name": "awakens",
+            "cost": 150.0,
+            "events": "books_awakens.jsonl.zst",
+            "weights": "lookUpTable_awakens_0.csv"
+        },
+        {
+            "name": "molten",
+            "cost": 350.0,
+            "events": "books_molten.jsonl.zst",
+            "weights": "lookUpTable_molten_0.csv"
+        },
+        {
+            "name": "whitehot",
+            "cost": 850.0,
+            "events": "books_whitehot.jsonl.zst",
+            "weights": "lookUpTable_whitehot_0.csv"
+        }
+    ]
+}

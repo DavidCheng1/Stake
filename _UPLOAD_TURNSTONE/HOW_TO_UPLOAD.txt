@@ -1,0 +1,22 @@
+Turnstone Forge - files for the Stake Engine dashboard (built 2026-12-03 from branch ghost-duels)
+
+1_math       Upload all 11 files as the math version: index.json plus a books file (.jsonl.zst)
+             and a lookup table (.csv) for each mode.
+
+2_frontend   Upload the contents of this folder as the frontend version (index.html at the top).
+
+3_cover-art  The 16:9 cover. Add the 3:4 game tile next to it.
+
+Modes (cost, RTP, max win):
+  base             1x   RTP  96.00%   max win    10,000x
+  boost            2x   RTP  96.00%   max win    10,000x
+  awakens        150x   RTP  96.00%   max win    10,000x
+  molten         350x   RTP  96.00%   max win    10,000x
+  whitehot       850x   RTP  96.00%   max win    10,000x
+
+After uploading: play once with a real session - spin, win, boosts, every bonus buy, reload mid-round, a replay
+link, social mode.
+
+The big math files are stored with Git LFS, so "git pull" downloads them on any computer with Git LFS (Git for
+Windows includes it). Rebuild with the stake-release skill or tools/release/package.py. Every new math version adds
+about 0.5 GB to the repo's LFS storage, which counts against the repo owner's GitHub quota.

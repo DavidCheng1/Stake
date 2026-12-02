@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Turnstone Forge (alpha)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- the studio intro, which is also the loading screen (loader.js, from Night Drive) -->
+  <div class="loader" id="loader">
+    <div class="ld-studio">
+      <i class="ld-glow"></i>
+      <img src="assets/studio-logo.webp" alt="Maestro Studios" draggable="false">
+      <i class="ld-shine"></i>
+      <i class="ld-spark s1"></i><i class="ld-spark s2"></i><i class="ld-spark s3"></i><i class="ld-spark s4"></i>
+      <div class="ld-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="ld-fill"></i></div>
+    </div>
+  </div>
+  <script src="loader.js"></script>
+  <div class="game" id="game">
+    <!-- the forge cave: a filmed seamless loop over its first frame; embers rise, the heat glows up in the free spins -->
+    <img class="bg" src="assets/bg.webp" alt="" draggable="false">
+    <video class="bgv" id="bgv" muted loop playsinline aria-hidden="true"></video>
+    <i class="heat" aria-hidden="true"></i>
+    <div class="embers" id="embers" aria-hidden="true"></div>
+
+    <!-- top left: the logo, a filmed loop over its still (Apple: an animated WebP; no clip: light flows through its cracks) -->
+    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"><video id="logoVid" muted loop playsinline aria-hidden="true"></video><i class="logo-flow"></i><i class="logo-shine"></i></h1>
+
+    <!-- left of the board: the magma gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
+    <div class="gauge" id="gauge" aria-label="Turn multiplier">
+      <img src="assets/gauge.webp" alt="" draggable="false">
+      <div class="g-sockets" id="gSockets"></div>
+    </div>
+    <!-- free spins: spins left, the four turns to the next Forge Strike, the bonus win -->
+    <div class="fs-box" id="fsBox" hidden>
+      <small>Free spins</small><b id="fsLeft">0</b>
+      <div class="fs-pips" id="fsPips" aria-label="Turns to the next Forge Strike"><i></i><i></i><i></i><i></i></div>
+      <small class="fs-cap">Forge Strike</small>
+      <small class="fs-tot">Bonus win <span id="fsTot">€0.00</span></small>
+    </div>
+    <!-- Chance x3 is on: its price per spin and a switch -->
+    <div class="boost-tag" id="boostTag" hidden><b>Chance ×3 on</b><span><span id="boostCost"></span> per spin</span><button id="boostOff">Turn off</button></div>
+
+    <!-- the board: picture, glowing magma cracks, the ignite light, symbols and Heat Marks turn as one block -->
+    <div class="wrap" id="wrap">
+      <i class="b-shadow" id="bShadow"></i>
+      <div class="board" id="board"><i class="b-glow"></i><i class="b-flow"></i><video class="b-ignite" id="ignite" muted playsinline preload="auto" aria-hidden="true"></video></div>
+      <div class="syms" id="syms"></div>
+      <div class="marks" id="marks"></div>
+      <div class="fx" id="fx"></div>
+    </div>
+    <div class="msg" id="msg">Press Spin</div>
+
+    <!-- the Forgemaster on his forge dais: a filmed idle loop over his still, a strike clip for the Forge Strike -->
+    <img class="dais" src="assets/dais.webp" alt="" draggable="false">
+    <i class="dais-glow" aria-hidden="true"></i>
+    <div class="hero" id="hero" aria-hidden="true">
+      <img src="assets/forgemaster.webp" alt="" draggable="false">
+      <video id="heroIdle" muted loop playsinline></video>
+      <video id="heroStrike" muted playsinline></video>
+    </div>
+
+    <!-- the dashboard (laid out like Night Drive's): bonus square, the bar, the lava spin button, autoplay and turbo -->
+    <div class="dash">
+      <button class="bonus-btn" id="bonusBtn" aria-label="Buy bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"><span class="bonus-ribbon">Buy bonus</span></button>
+      <div class="dash-bar">
+        <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
+        <div class="stat bal"><small>Balance</small><span id="bal">€1,000.00</span></div>
+        <div class="stat win"><small>Win</small><span id="win">€0.00</span></div>
+        <div class="stat bet"><small>Bet</small><span id="bet">€1.00</span><i class="bet-track"><i class="bet-line" id="betLine"></i></i></div>
+        <div class="bet-arrows">
+          <button id="betPlus" aria-label="Raise bet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5 12 8l7.5 7.5"/></svg></button>
+          <button id="betMinus" aria-label="Lower bet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5 12 16l7.5-7.5"/></svg></button>
+        </div>
+      </div>
+      <button class="spin" id="spin" aria-label="Spin"><span class="spin-bg"><video id="spinLava" muted loop playsinline aria-hidden="true"></video></span><svg viewBox="0 0 100 100" aria-hidden="true"><g class="spin-ico"><path id="spinArrow" d="M35.21 81.72 A35 35 0 0 1 25.25 25.25 L20.30 20.30 L45.96 21.28 L38.69 38.69 L33.74 33.74 A23 23 0 0 0 40.28 70.85 Z"/><use href="#spinArrow" transform="rotate(180 50 50)"/></g></svg></button>
+      <div class="side-btns">
+        <button class="rbtn auto" id="autoBtn" aria-label="Autoplay" aria-pressed="false" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.2 10.7h-2.3A6.3 6.3 0 1 1 12 5.7c1.8 0 3.3.7 4.5 1.8L13.4 10.6h7.1V3.5l-2.4 2.4A8.4 8.4 0 0 0 12 3.5Z"/><path d="M10 8.6v6.8l5.4-3.4Z"/></svg><span class="auto-left" id="autoLeft" hidden></span></button>
+        <button class="rbtn" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
+      </div>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button class="m-row" id="infoBtn"><i class="m-ico">i</i>Game info</button>
+      <label class="m-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v10.6A3.5 3.5 0 1 0 11 17V7h6V3H9Z"/></svg><span class="vh">Music volume</span><input type="range" id="musicVol" min="0" max="100" value="70"></label>
+      <label class="m-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><span class="vh">Effects volume</span><input type="range" id="sfxVol" min="0" max="100" value="80"></label>
+      <button class="m-row" id="muteBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><span id="muteText">Sound on</span></button>
+    </div>
+    <div class="auto-menu" id="autoMenu" role="dialog" aria-label="Choose autoplay" hidden>
+      <h3>Autoplay</h3>
+      <p>Number of spins</p>
+      <div class="am-grid"><button data-n="10">10</button><button data-n="25">25</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="250">250</button><button data-n="500">500</button><button data-n="1000">1000</button><button data-n="Infinity">∞</button></div>
+      <div class="am-foot"><button id="amStart" class="am-start" disabled>Start</button><button id="amClose" class="am-close" aria-label="Close">×</button></div>
+    </div>
+
+    <!-- the bonus menu: three bonuses for a price and the Chance x3 switch -->
+    <div class="dlg" id="bonusDlg" hidden role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
+      <div class="bonus-in">
+        <button class="close" id="bonusClose" aria-label="Close">×</button>
+        <h2 id="bonusTitle">Buy bonus</h2>
+        <div class="offers">
+          <div class="offer awakens">
+            <img class="offer-art" src="assets/offer-awakens.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">8 free spins</span>
+            <div class="offer-body"><h3>The Forge Awakens</h3><p>3 Forge Eyes land: 8 free spins with every feature.</p>
+              <div class="price" id="cost-awakens"></div><button class="go" data-buy="awakens">Get</button></div>
+          </div>
+          <div class="offer molten">
+            <img class="offer-art" src="assets/offer-molten.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">Every cell ×2+</span>
+            <div class="offer-body"><h3>Molten Forge</h3><p>4 Forge Eyes: 10 free spins, every cell at least ×2.</p>
+              <div class="price" id="cost-molten"></div><button class="go" data-buy="molten">Get</button></div>
+          </div>
+          <div class="offer whitehot">
+            <img class="offer-art" src="assets/offer-whitehot.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">Gauge from ×5</span>
+            <div class="offer-body"><h3>White-Hot Forge</h3><p>5 Forge Eyes: 12 free spins, every cell ×2+, the gauge starts at ×5.</p>
+              <div class="price" id="cost-whitehot"></div><button class="go" data-buy="whitehot">Get</button></div>
+          </div>
+          <div class="offer boost">
+            <img class="offer-art" src="assets/offer-boost.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">×3 chance</span>
+            <div class="offer-body"><h3>Chance ×3</h3><p>Forge Eyes land 3× as often: the free spins start more often.</p>
+              <div class="price"><span id="cost-boost"></span><small>per spin</small></div><button class="go" id="boostToggle" aria-pressed="false">Turn on</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- every bonus is confirmed first, with its cost -->
+    <div class="dlg confirm" id="confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">
+      <div class="confirm-in"><h3 id="cfTitle"></h3><p id="cfText"></p><div class="cf-cost" id="cfCost"></div>
+        <div class="cf-btns"><button class="cf-no" id="cfNo">Cancel</button><button class="cf-yes" id="cfYes">Confirm</button></div></div>
+    </div>
+
+    <!-- game info: rules, pay table, modes, controls -->
+    <div class="dlg" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="dlg-in">
+        <button class="close" id="infoClose" aria-label="Close">×</button>
+        <h2 id="infoTitle">Turnstone Forge</h2>
+        <div class="rules">
+          <section><h3>Cluster pays</h3><p>Groups of <b>5 or more</b> matching symbols that touch horizontally or vertically pay. Bigger groups pay more (see the pay table). The <b>Lava Orb</b> is wild: it joins any group. Groups of several symbols each pay.</p></section>
+          <section><h3>The Turn</h3><p>After every win the winning symbols burn away and the <b>whole board turns a quarter turn clockwise</b>. Everything falls toward the new floor and new symbols drop in. Every turn in a spin raises the <b>magma gauge</b>: <b>×1, ×2, ×3, ×5, ×10</b>; the multiplier applies to every win.</p></section>
+          <section><h3>The Forge Awakens</h3><p><b>3, 4 or 5+ Forge Eyes</b> start <b>8, 10 or 12 free spins</b>; 3+ Forge Eyes in the free spins give <b>+5 spins</b>. The gauge <b>never cools</b>: it climbs a step every two turns for the whole bonus (×1, ×2, ×3, ×4, ×5, ×6, ×8, up to ×10).</p></section>
+          <section><h3>Bonus features</h3><p><b>Molten Wilds</b>: a wild in a win stays for one more win. <b>Heat Marks</b>: every cell that bursts glows hotter, ×2 up to ×5; a group pays times the hottest mark under it; the marks turn with the board and cool a step each free spin. <b>Forge Strike</b>: every full turn (4 turns) +1 spin and up to 3 symbols of one kind forged into wilds. <b>Eruption</b>: now and then lava orbs rain onto the board as wilds.</p></section>
+          <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>The Forge Awakens</b> for <b id="rc-awakens"></b>× the bet (8 free spins), <b>Molten Forge</b> for <b id="rc-molten"></b>× the bet (10 free spins, every cell at least ×2), <b>White-Hot Forge</b> for <b id="rc-whitehot"></b>× the bet (12 free spins, every cell at least ×2, the gauge starts at ×5), and <b>Chance ×3</b>: while it is on, Forge Eyes land 3× as often and every spin costs <b id="rc-boost"></b>× the bet. Each one shows its cost and asks you to confirm.</p></section>
+          <section><h3>Maximum win</h3><p>A round pays at most <b>10,000×</b> the bet; it ends when the maximum win is reached.</p></section>
+          <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode.</p>
+            <table class="modes" id="modesTable"><thead><tr><th>Mode</th><th>Cost</th><th>RTP</th><th>Max win</th></tr></thead><tbody></tbody></table></section>
+          <section class="wide"><h3>Pay table at your bet</h3><p>Pays for a group of 5, 7, 10 and 15 or more of a symbol (6 pays 1.5×, 8 2.5×, 9 3×, 11 5×, 12 6×, 13 8×, 14 10× the 5-pay).</p></section>
+        </div>
+        <div class="paytable" id="paytable"></div>
+        <div class="rules"><section class="wide"><h3>Controls</h3><p><b>Spin</b> (the lava button with two arrows, or the space bar) plays one round. The arrows <b>˅ ˄</b> next to the bet lower and raise it. <b>Autoplay</b> (the round button with the circular arrow): choose a number of spins and press Start; press it again or the space bar to stop. <b>Turbo</b> (the lightning bolt): faster animations, same results. <b>Buy bonus</b> (the square left of the bar): the bonus menu. <b>Menu</b> (three lines): game info, music and effects volume, sound on or off. A tap on a win screen skips it.</p></section></div>
+        <p class="small">Malfunction voids all wins and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser.</p>
+      </div>
+    </div>
+
+    <!-- free spins: their name and spins slam in over the board while it ignites and turns (no box, no button) -->
+    <div class="fs-banner" id="fsBanner" hidden aria-live="polite"><h2 id="fbTitle"></h2><p id="fbSub"></p></div>
+    <!-- win screens: the tier's filmed title (Big, Mega, Epic, Legendary, Max), the amount counting up, coins bursting -->
+    <div class="bigwin" id="bigwin" hidden><i class="rays"></i><div class="bw-fx" id="bwFx"></div>
+      <div class="bw-in"><div class="bw-title" id="bwTitle" role="heading" aria-level="2"><img id="bwImg" alt=""><video id="bwVid" muted loop playsinline aria-hidden="true"></video></div>
+        <div class="bw-amt" id="bwAmt"></div><div class="bw-sub" id="bwSub"></div><p class="bw-skip">Tap to skip</p></div></div>
+
+    <!-- the intro: the logo, three cards, a tap to start (it also unlocks the sound) -->
+    <div class="intro" id="intro" role="dialog" aria-label="Turnstone Forge features">
+      <img class="intro-logo" src="assets/logo.webp" alt="Turnstone Forge">
+      <div class="cards">
+        <div class="card"><h3>The Turn</h3><div class="pic turn-pic"><img src="assets/board.webp" alt=""></div>
+          <p>Every win burns away and the whole board turns. Each turn raises the multiplier: ×1 ×2 ×3 ×5 ×10.</p></div>
+        <div class="card"><h3>Free Spins</h3><div class="pic eyes"><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""></div>
+          <p>3, 4 or 5 Forge Eyes: The Forge Awakens, 8, 10 or 12 free spins with Heat Marks, Forge Strikes and Eruptions.</p></div>
+        <div class="card"><h3>Max Win</h3><div class="pic maxwin"><b>10,000×</b><span>the bet</span></div>
+          <p>Win up to 10,000× the bet in one round.</p></div>
+      </div>
+      <p class="intro-go">Press anywhere to continue</p>
+    </div>
+    <!-- replay: the round (mode, base bet, cost multiplier, total bet cost, payout multiplier, total win), then play it -->
+    <div class="dlg confirm" id="replayDlg" hidden role="dialog" aria-modal="true" aria-labelledby="replayTitle">
+      <div class="confirm-in rp-card"><h3 id="replayTitle">Replay</h3><dl class="rp-info" id="replayInfo"></dl>
+        <p class="rp-note">A replay of an earlier round: your balance stays as it is.</p><div class="cf-btns"><button class="cf-yes" id="replayGo">Start replay</button></div></div>
+    </div>
+    <!-- a launch that cannot reach the RGS stops here -->
+    <div class="dlg confirm" id="errDlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="errTitle" aria-describedby="errText">
+      <div class="confirm-in"><h3 id="errTitle">Connection problem</h3><p id="errText"></p><div class="cf-btns"><button class="cf-yes" id="errReload">Reload</button></div></div>
+    </div>
+    <div class="flash" id="flash" aria-hidden="true"></div>
+  </div>
+  <script src="rgs.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
