@@ -3,10 +3,10 @@
 // winning symbols burst, the whole board turns 90 degrees clockwise as one block, everything falls toward the new floor
 // and new symbols drop in from the new top. Each turn raises the multiplier (x1 x2 x3 x5 x10). Free spins (3+ King's
 // Eyes): the stone king wakes and the multiplier no longer resets between spins. Local random play: no RGS and no
-// balanced math yet; the symbols are placeholders drawn in SVG until the painted ones exist.
+// balanced math yet. Board and symbols painted with Gemini (tilt-temple/prompts).
 
 const $ = id => document.getElementById(id);
-const N = 7, CS = 720 / N;
+const N = 7, CS = 702 / N, PAD = 49; // the cells: 702 px inside 49 px of frame (assets/board.webp at 800 px)
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let turbo = false;
 const T = ms => (RM ? .5 : turbo ? .55 : 1) * ms;
@@ -18,21 +18,19 @@ const game = $("game");
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); game.style.transform = `translate(-50%, -50%) scale(${s})`; }
 fit(); addEventListener("resize", fit);
 
-// ---------- Symbols (placeholders): weight, pay of a 5-cluster in x bet, the picture ----------
-const O = 'stroke="#160b06" stroke-width="4" stroke-linejoin="round"';
-const gearPts = (() => { const p = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = i % 2 ? 34 : 44; p.push(`${(50 + Math.cos(a) * r).toFixed(1)},${(50 + Math.sin(a) * r).toFixed(1)}`); } return p.join(" "); })();
+// ---------- Symbols: weight, pay of a 5-cluster in x bet (pictures: assets/sym/<id>.webp) ----------
 const SYMS = {
-  ruby:  { w: 30, pay: .10, name: "Fire ruby", svg: `<polygon points="35,10 65,10 88,33 88,67 65,90 35,90 12,67 12,33" fill="url(#gRuby)" ${O}/><polygon points="40,28 60,28 72,40 72,60 60,72 40,72 28,60 28,40" fill="#ffd27a" opacity=".55"/><path d="M35 10L40 28M65 10L60 28M88 33L72 40M88 67L72 60M65 90L60 72M35 90L40 72M12 67L28 60M12 33L28 40" stroke="#7a1a06" stroke-width="2"/>` },
-  ice:   { w: 28, pay: .10, name: "Ice crystal", svg: `<polygon points="50,4 80,38 50,96 20,38" fill="url(#gIce)" ${O}/><path d="M20 38H80M50 4L40 38L50 96L60 38Z" fill="none" stroke="#0b4f6c" stroke-width="2"/><polygon points="50,10 58,36 42,36" fill="#fff" opacity=".6"/>` },
-  amethyst: { w: 26, pay: .15, name: "Amethyst", svg: `<polygon points="22,92 22,46 34,30 46,46 46,92" fill="url(#gAme)" ${O}/><polygon points="54,92 54,40 66,24 78,40 78,92" fill="url(#gAme)" ${O}/><polygon points="36,94 36,30 50,8 64,30 64,94" fill="url(#gAme)" ${O}/><path d="M50 8V94" stroke="#f6dcff" stroke-width="3" opacity=".6"/>` },
-  gold:  { w: 24, pay: .20, name: "Gold nugget", svg: `<path d="M18 62C10 44 22 26 40 24C52 12 74 18 80 34C94 42 90 66 76 74C66 88 40 90 30 80C20 78 18 70 18 62Z" fill="url(#gGold)" ${O}/><path d="M34 40C40 34 50 34 54 40M60 58C66 54 72 56 74 60" stroke="#fff8d0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>` },
-  jade:  { w: 22, pay: .25, name: "Jade shard", svg: `<polygon points="30,8 74,18 88,58 54,94 16,72" fill="url(#gJade)" ${O}/><path d="M30 8L50 50L88 58M50 50L54 94M50 50L16 72" stroke="#0b4a23" stroke-width="2" fill="none"/><polygon points="34,16 56,22 46,40" fill="#fff" opacity=".45"/>` },
-  gear:  { w: 10, pay: .40, name: "Gear medallion", svg: `<polygon points="${gearPts}" fill="url(#gBronze)" ${O}/><circle cx="50" cy="50" r="22" fill="#2a1a12" ${O}/><circle cx="50" cy="50" r="15" fill="url(#gMagma)"/>` },
-  hammer:{ w: 8,  pay: .50, name: "Forge hammer", svg: `<path d="M14 78H86L80 70H62L66 58H34L38 70H20Z" fill="url(#gObs)" ${O}/><rect x="46" y="22" width="9" height="52" rx="3" transform="rotate(-38 50 48)" fill="#8a5a2a" ${O}/><rect x="22" y="12" width="40" height="22" rx="4" transform="rotate(-38 42 23)" fill="url(#gBronze)" ${O}/><circle cx="70" cy="56" r="5" fill="#ffb02e"/><circle cx="78" cy="48" r="3" fill="#ffd27a"/>` },
-  mask:  { w: 6,  pay: .75, name: "Idol mask", svg: `<path d="M20 22C20 10 80 10 80 22V58C80 80 62 94 50 94C38 94 20 80 20 58Z" fill="url(#gBronze)" ${O}/><path d="M30 44L44 40L42 50L30 50ZM70 44L56 40L58 50L70 50Z" fill="#ff8a1a" stroke="#160b06" stroke-width="3"/><path d="M40 72H60M50 56V66" stroke="#160b06" stroke-width="4" stroke-linecap="round"/><path d="M28 22H72" stroke="#6e4216" stroke-width="4"/>` },
-  crown: { w: 5,  pay: 1.0, name: "King's crown", svg: `<path d="M12 80L16 34L34 54L50 20L66 54L84 34L88 80Z" fill="url(#gBronze)" ${O}/><rect x="12" y="74" width="76" height="14" rx="3" fill="url(#gObs)" ${O}/><polygon points="50,40 58,52 50,64 42,52" fill="url(#gEye)" stroke="#160b06" stroke-width="3"/><circle cx="16" cy="32" r="5" fill="url(#gBronze)" ${O}/><circle cx="50" cy="18" r="5" fill="url(#gBronze)" ${O}/><circle cx="84" cy="32" r="5" fill="url(#gBronze)" ${O}/>` },
-  eye:   { w: 1.5, pay: 0, name: "King's Eye (scatter)", svg: `<circle cx="50" cy="50" r="44" fill="url(#gBronze)" ${O}/><circle cx="50" cy="50" r="34" fill="url(#gObs)" stroke="#160b06" stroke-width="3"/><path d="M18 50C30 32 70 32 82 50C70 68 30 68 18 50Z" fill="url(#gEye)" stroke="#160b06" stroke-width="3"/><ellipse cx="50" cy="50" rx="6" ry="12" fill="#06303a"/>` },
-  wild:  { w: 3.2, pay: 0, name: "Lava orb (wild)", svg: `<circle cx="50" cy="52" r="34" fill="url(#gMagma)" ${O}/><path d="M50 18V86M16 52H84M26 28C40 40 60 40 74 28M26 76C40 64 60 64 74 76" stroke="#8a5a2a" stroke-width="6" fill="none"/><path d="M50 18V86M16 52H84" stroke="#f6d58e" stroke-width="2" fill="none"/><path d="M40 86C40 94 46 96 46 90" fill="#ff7a1a" stroke="#160b06" stroke-width="2"/>` },
+  ruby:  { w: 30, pay: .10, name: "Fire ruby" },
+  ice:   { w: 28, pay: .10, name: "Ice crystal" },
+  amethyst: { w: 26, pay: .15, name: "Amethyst" },
+  gold:  { w: 24, pay: .20, name: "Gold nugget" },
+  jade:  { w: 22, pay: .25, name: "Jade shard" },
+  gear:  { w: 10, pay: .40, name: "Gear medallion" },
+  hammer:{ w: 8,  pay: .50, name: "Forge hammer" },
+  mask:  { w: 6,  pay: .75, name: "Idol mask" },
+  crown: { w: 5,  pay: 1.0, name: "King's crown" },
+  eye:   { w: 1.5, pay: 0, name: "King's Eye (scatter)" },
+  wild:  { w: 3.2, pay: 0, name: "Lava orb (wild)" },
 };
 const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0);
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15]; // a cluster of 5, 6, ... 15+ pays this many times its 5-pay
@@ -46,7 +44,7 @@ let grid = Array.from({ length: N }, () => Array(N).fill(null)), boardAngle = 0;
 function makeSym(id, r, c, yFrom) {
   const el = document.createElement("div"); el.className = "sym " + id;
   const art = document.createElement("div"); art.className = "art";
-  art.innerHTML = `<svg viewBox="0 0 100 100">${SYMS[id].svg}</svg>`;
+  const img = new Image(); img.src = `assets/sym/${id}.webp`; img.alt = ""; img.draggable = false; art.appendChild(img);
   el.appendChild(art); symsEl.appendChild(el);
   const s = { id, el, art, r, c }; place(s, r, c, yFrom); return s;
 }
@@ -97,7 +95,7 @@ function findClusters() {
 }
 
 // ---------- Animation pieces ----------
-const center = (r, c) => [40 + c * CS + CS / 2, 40 + r * CS + CS / 2];
+const center = (r, c) => [PAD + c * CS + CS / 2, PAD + r * CS + CS / 2];
 function sparks(x, y, n = 10) {
   if (RM) return;
   for (let i = 0; i < n; i++) {
@@ -268,3 +266,6 @@ addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat && $("ove
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let id = randomSym(); while (id === "eye") id = randomSym(); grid[r][c] = makeSym(id, r, c); }
 $("king").classList.add("breathe");
 drawLadder(); hud();
+
+// the pictures load with the page, so the first drop never shows empty cells
+Object.keys(SYMS).forEach(id => { new Image().src = `assets/sym/${id}.webp`; });
