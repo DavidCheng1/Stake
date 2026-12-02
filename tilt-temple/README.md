@@ -62,7 +62,7 @@ for phones, a light mode for older phones.
 - `logo.webp` (`prompts/tt-logo.txt`, take 1); `logo-loop.webm` its filmed idle loop (`prompts/tf-logo-loop-video.txt`,
   keyed with `tools/video/alpha.py`), `logo-loop.webp` the animated WebP for Apple devices; `logo-glow.webp` its cracks as a
   mask (the light flowing through them when no clip plays).
-- `bg.webm` / `bg.mp4`: the user's cave painting filmed as a seamless loop, 48 fps (`tools/video/loop.py --fps 48`).
+- `bg.webm` / `bg.mp4`: the user's cave painting filmed again (`prompts/tf-bg2-video.txt`, 8 s of slow, even motion, take 2) and looped with a 2.5 s crossfade, 48 fps (`tools/video/loop.py --fade 2.5 --fps 48`): the old 1 s crossfade showed as a correction.
 - `board.webp` and `board-glow.webp`; `ignite.webm` / `.mp4`: the board catching fire (`prompts/tf-board-ignite-video.txt`),
   kept as the light it adds on black and screen-blended over the board, so it needs no alpha and plays on Apple too.
 - `burn.webp`: a filmed flame burst (`prompts/tf-flame-burst-video.txt`, keyed by its brightness) as an 18-frame sheet;
