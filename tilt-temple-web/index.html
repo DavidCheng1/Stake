@@ -2,11 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Turnstone Forge (alpha)</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- the studio intro, which is also the loading screen (loader.js, from Night Drive) -->
+  <div class="loader" id="loader">
+    <div class="ld-studio">
+      <i class="ld-glow"></i>
+      <img src="assets/studio-logo.webp" alt="Maestro Studios" draggable="false">
+      <i class="ld-shine"></i>
+      <i class="ld-spark s1"></i><i class="ld-spark s2"></i><i class="ld-spark s3"></i><i class="ld-spark s4"></i>
+      <div class="ld-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="ld-fill"></i></div>
+    </div>
+  </div>
+  <script src="loader.js"></script>
   <div class="game" id="game">
     <!-- the forge cave: a filmed seamless loop over its first frame; embers rise, the heat glows up in the free spins -->
     <img class="bg" src="assets/bg.webp" alt="" draggable="false">
@@ -144,12 +155,12 @@
       </div>
     </div>
 
-    <!-- free spins intro and retrigger -->
-    <div class="overlay" id="overlay" hidden><i class="rays"></i><div class="ov-in"><h2 id="ovTitle"></h2><p id="ovText"></p><div class="ov-feats" id="ovFeats"></div><button class="ov-go" id="ovGo">Continue</button></div></div>
+    <!-- free spins: their name and spins slam in over the board while it ignites and turns (no box, no button) -->
+    <div class="fs-banner" id="fsBanner" hidden aria-live="polite"><h2 id="fbTitle"></h2><p id="fbSub"></p></div>
     <!-- win screens: the tier's filmed title (Big, Mega, Epic, Legendary, Max), the amount counting up, coins bursting -->
     <div class="bigwin" id="bigwin" hidden><i class="rays"></i><div class="bw-fx" id="bwFx"></div>
       <div class="bw-in"><div class="bw-title" id="bwTitle" role="heading" aria-level="2"><img id="bwImg" alt=""><video id="bwVid" muted loop playsinline aria-hidden="true"></video></div>
-        <div class="bw-plate"><div class="bw-amt" id="bwAmt"></div><div class="bw-sub" id="bwSub"></div></div><p class="bw-skip">Tap to skip</p></div></div>
+        <div class="bw-amt" id="bwAmt"></div><div class="bw-sub" id="bwSub"></div><p class="bw-skip">Tap to skip</p></div></div>
 
     <!-- the intro: the logo, three cards, a tap to start (it also unlocks the sound) -->
     <div class="intro" id="intro" role="dialog" aria-label="Turnstone Forge features">
@@ -166,6 +177,7 @@
     </div>
     <div class="flash" id="flash" aria-hidden="true"></div>
   </div>
+  <script src="rgs.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

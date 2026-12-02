@@ -13,9 +13,12 @@ const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let turbo = false;
-const T = ms => (RM ? .5 : turbo ? .55 : 1) * ms;
+// the game runs 1.3x its designed speed; turbo about 2.2x
+const T = ms => (RM ? .5 : turbo ? .45 : 1 / 1.3) * ms;
 const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
-const money = v => v.toLocaleString("en", { style: "currency", currency: "EUR" });
+const money = v => RGS.formatMoney(v), balanceText = v => RGS.formatBalance(v);
+// a big amount in the win font: the currency symbol in its own span (Luckiest Guy has no currency signs)
+const bigMoney = v => money(v).replace(/^([^\d\s.,-]+)|([^\d\s.,-]+)$/g, m => `<span class="cur">${m}</span>`);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Apple devices decode H.264 in hardware and cannot play VP9 with alpha: they get MP4s, animated WebPs and stills
@@ -105,6 +108,7 @@ liveClip($("logoVid"), APPLE ? "" : "assets/logo-loop.webm");
 if (APPLE && !RM) { const im = new Image(); im.onload = () => { $("logo").querySelector("img").src = im.src; $("logo").classList.add("has-anim"); }; im.src = "assets/logo-loop.webp"; }
 liveClip($("spinLava"), `assets/lava.${VEXT}`);
 if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
+const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 if (!RM && APPLE) heroImg.src = "assets/fm-idle.webp";
 else if (!RM) {
@@ -202,13 +206,13 @@ function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.art.querySele
 // ---------- HUD ----------
 const BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
 let betIdx = 2, balance = 1000, busy = false, forceFs = 0, forceWin = false, boostOn = false;
-let autoOn = false, autoLeft = 0, autoChoice = 0;
+let autoOn = false, autoLeft = 0, autoChoice = 0, spaceOff = false;
 const bet = () => BETS[betIdx];
 const fs = { on: false, left: 0, total: 0, strikes: 0, kind: "awakens", floor: 0 };
 let tilts = 0; // turns in this spin (base) or in this bonus (free spins)
 const spinCost = () => bet() * (boostOn ? MODES.BOOST.cost : 1);
 function hud() {
-  $("bal").textContent = money(balance); $("bet").textContent = money(bet());
+  $("bal").textContent = balanceText(balance); $("bet").textContent = money(bet());
   $("betLine").style.setProperty("--p", betIdx / (BETS.length - 1));
   const lock = busy || fs.on || autoOn;
   $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
@@ -218,7 +222,7 @@ function hud() {
   drawPips();
   if (fs.on) game.classList.add("fs-mode");
 }
-const say = t => { $("msg").textContent = t; };
+const say = t => { $("msg").textContent = RGS.socialText(t); };
 const ladder = () => fs.on ? FS_LADDER : BASE_LADDER;
 const mult = () => { const l = ladder(); return l[Math.min(tilts, l.length - 1)]; };
 // the gauge: five glass windows from the bottom (x1 by the crucible) up; the reached ones glow, the current one is molten
@@ -339,17 +343,17 @@ function ignite() {
 }
 
 // ---------- Burning away: a winning symbol catches fire (a filmed flame burst over it) and burns to embers ----------
-const burnSheet = new Image(); let burnOk = false;
-burnSheet.onload = () => { burnOk = true; }; burnSheet.src = "assets/burn.webp";
+// (the flame sheet: 30 frames in one row, stepped by moving the picture, so nothing is repainted while it burns)
 function burn(s) {
-  const [x, y] = center(s.r, s.c);
+  const dur = T(680);
   if (!RM && burnOk) {
-    const f = document.createElement("div"); f.className = "flame"; f.style.left = x + "px"; f.style.top = y + "px"; fxEl.appendChild(f);
-    f.style.animationDuration = T(720) + "ms"; setTimeout(() => f.remove(), T(760));
+    const f = document.createElement("div"); f.className = "flame"; f.style.left = PAD + s.c * CS + "px"; f.style.top = PAD + s.r * CS + "px";
+    const im = burnImg.cloneNode(); f.appendChild(im); fxEl.appendChild(f);
+    im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: dur, easing: "steps(30, jump-none)", fill: "forwards" });
+    f.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: dur }).finished.then(() => f.remove());
   }
-  sparks(x, y, 5);
-  s.el.classList.add("burning"); s.art.style.animationDuration = T(560) + "ms";
-  setTimeout(() => s.el.remove(), T(560));
+  s.el.classList.add("burning"); s.el.style.setProperty("--bd", T(500) + "ms");
+  setTimeout(() => s.el.remove(), T(500));
 }
 
 // the old board drops away, a new one falls in column by column (each column lands with a thud)
@@ -416,8 +420,7 @@ async function showWins(clusters, total, m) {
     burn(s);
     grid[s.r][s.c] = null;
   });
-  shake(4);
-  await sleep(520);
+  await sleep(560);
 }
 
 // THE TURN: the whole board winds up, turns 90 degrees clockwise as one block (lifted while it turns, its shadow
@@ -523,7 +526,7 @@ async function spin(fromAuto = false) {
   sound.init();
   busy = true; hud(); say(fs.on ? `Free spin, ${fs.left} left` : "Good luck!");
   sound.play("spin", .7); rumble();
-  if (fs.on) { coolMarks(); ignite(); }
+  if (fs.on) coolMarks();
   await newBoard();
   if (fs.on && Math.random() < .2) await eruption();
   spinWin = 0;
@@ -551,7 +554,7 @@ async function spin(fromAuto = false) {
   if (eyes.length >= 3) {
     eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
     const n = { 3: 8, 4: 10 }[eyes.length] ?? 12;
-    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await overlay("+5 Free spins", `${eyes.length} Forge Eyes`); }
+    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await fsBanner("+5 Free spins", `${eyes.length} Forge Eyes`); }
     else await startFs(n, pendingBuy || "awakens");
   }
   pendingBuy = null;
@@ -560,19 +563,12 @@ async function spin(fromAuto = false) {
 }
 
 // ---------- Screens ----------
-// the free spins intro and the retrigger: Continue (or Space) goes on; it goes on by itself after a while
-function overlay(title, text, btn = "Continue", feats) {
-  $("ovTitle").textContent = title; $("ovText").textContent = text; $("ovGo").textContent = btn;
-  $("ovFeats").replaceChildren(...(feats || []).map(([icon, name, txt], i) => {
-    const d = document.createElement("div"); d.className = "feat"; d.style.animationDelay = .35 + i * .12 + "s";
-    d.innerHTML = `<i class="fi ${icon}"></i><b>${name}</b><span>${txt}</span>`; return d;
-  }));
-  $("overlay").hidden = false; $("ovGo").focus();
-  return new Promise(res => {
-    const done = () => { clearTimeout(t); $("ovGo").removeEventListener("click", done); $("overlay").hidden = true; click(); res(); };
-    const t = setTimeout(done, autoOn ? 4000 : 15000);
-    $("ovGo").addEventListener("click", done);
-  });
+// the free spins' name and spins (or a retrigger's +5) slam in over the board, hold, and fly away; no box, no button
+function fsBanner(title, sub, hold = 2200) {
+  const b = $("fsBanner");
+  $("fbTitle").textContent = RGS.socialText(title); $("fbSub").textContent = RGS.socialText(sub);
+  b.hidden = false; b.classList.remove("out", "in"); void b.offsetWidth; b.classList.add("in");
+  return new Promise(res => setTimeout(() => { b.classList.add("out"); setTimeout(() => { b.hidden = true; res(); }, T(400)); }, T(hold)));
 }
 
 // win screens: the tier's filmed title (Big 15x, Mega 40x, Epic 100x, Legendary 400x, Max at the max win), the amount
@@ -605,6 +601,7 @@ function winScreen(amount, title, sub = "", maxed = false) {
     sound.duck(true); sound.play("bigwin", .9); const stopCount = sound.loop("count", .35);
     const setTier = k => {
       setTierArt(steps[k].cls, steps[k].name); el.dataset.tier = steps[k].cls;
+      aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("pop");
       tEl.classList.remove("slam"); void tEl.offsetWidth; tEl.classList.add("slam");
       if (!RM) { shake(k ? 16 : 10, 420); flash(k ? .8 : .5); burst(14 + k * 8); }
       if (k) { strike(); sound.play("tierup", .9); }
@@ -621,12 +618,12 @@ function winScreen(amount, title, sub = "", maxed = false) {
     };
     const finish = () => {
       if (done) return; done = true; i = steps.length - 1; stopCount();
-      aEl.textContent = money(amount); aEl.classList.add("final");
+      aEl.innerHTML = bigMoney(amount); aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("final");
       closeT = setTimeout(close, autoOn ? 1800 : T(3200));
     };
     const close = () => {
       if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
-      el.classList.add("out"); setTimeout(() => { el.hidden = true; aEl.classList.remove("final"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null; res(); }, 380);
+      el.classList.add("out"); setTimeout(() => { el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null; res(); }, 380);
     };
     el.onclick = () => { if (!done) { if (i < steps.length - 1) { i = steps.length - 1; setTier(i); } finish(); } else close(); };
     setTier(0);
@@ -634,7 +631,7 @@ function winScreen(amount, title, sub = "", maxed = false) {
     const tick = now => {
       if (done) return;
       const p = Math.min(1, (now - t0) / seg), e = 1 - Math.pow(1 - p, 2.4);
-      aEl.textContent = money(from + (ends[i] - from) * e);
+      aEl.innerHTML = bigMoney(RGS.roundMoney(from + (ends[i] - from) * e));
       if (p >= 1) { if (i + 1 < steps.length) { from = ends[i]; i++; t0 = now; setTier(i); } else return finish(); }
       requestAnimationFrame(tick);
     };
@@ -654,17 +651,12 @@ async function startFs(n, kind = "awakens") {
   const s = strike();
   await sleep(1400); flash(1); shake(18, 600); pulseLogo();
   game.classList.add("fs-mode");
+  // the board catches fire and makes a full turn while the bonus's name and its spins slam in over it
+  ignite();
+  const banner = fsBanner(name, `${n} free spins`, 2600);
   if (!RM) await wrap.animate([{ rotate: "0deg", scale: 1 }, { rotate: "200deg", scale: .8, offset: .5 }, { rotate: "372deg", scale: 1.04, offset: .85 }, { rotate: "360deg", scale: 1 }],
     { duration: T(1500), easing: "cubic-bezier(.5,0,.2,1)" }).finished;
-  await s;
-  const feats = [
-    ["f-gauge", "Ever-hot gauge", gauge0 ? "Starts at ×5, climbs with every turn and never cools" : "The multiplier climbs with every turn and never cools"],
-    ["f-wild", "Molten Wilds", "A wild in a win stays molten for one more win"],
-    ["f-heat", "Heat Marks", floor ? "Every cell starts at ×2 and heats up to ×5 with every burst" : "Every burst heats its cell up to ×5; the marks turn with the board"],
-    ["f-strike", "Forge Strike", "Every full turn: +2 spins and up to 5 symbols forged into wilds"],
-    ["f-erupt", "Eruption", "Now and then lava orbs rain onto the board as wilds"],
-  ];
-  await overlay(name, `${n} free spins`, "Start", feats);
+  await s; await banner;
   fs.on = true; fs.left = n; fs.total = 0; fs.strikes = 0; fs.kind = kind; fs.floor = floor; tilts = gauge0; clearMarks();
   if (floor) for (let k = 0; k < N * N; k++) setMark(k, floor, true);
   drawGauge(); hud();
@@ -688,7 +680,7 @@ const MODES = {
 let pendingBuy = null;
 const bonusDlg = $("bonusDlg");
 function openBonus() {
-  for (const b of bonusDlg.querySelectorAll("[data-buy]")) { const k = b.dataset.buy, short = balance < MODES[k].cost * bet(); b.disabled = short; b.textContent = short ? "Not enough balance" : "Get"; }
+  for (const b of bonusDlg.querySelectorAll("[data-buy]")) { const k = b.dataset.buy, short = balance < MODES[k].cost * bet(); b.disabled = short; b.textContent = RGS.socialText(short ? "Not enough balance" : "Get"); }
   ["awakens", "molten", "whitehot"].forEach(k => { $("cost-" + k).textContent = money(MODES[k].cost * bet()); });
   $("cost-boost").textContent = money(MODES.BOOST.cost * bet());
   $("boostToggle").setAttribute("aria-pressed", boostOn); $("boostToggle").textContent = boostOn ? "Turn off" : "Turn on";
@@ -696,7 +688,7 @@ function openBonus() {
 }
 const closeBonus = () => { bonusDlg.hidden = true; };
 function ask(title, text, cost, yes = "Confirm") {
-  const dlg = $("confirm"); $("cfTitle").textContent = title; $("cfText").textContent = text; $("cfCost").textContent = cost; $("cfYes").textContent = yes; dlg.hidden = false;
+  const T_ = RGS.socialText, dlg = $("confirm"); $("cfTitle").textContent = T_(title); $("cfText").textContent = T_(text); $("cfCost").textContent = cost; $("cfYes").textContent = T_(yes); dlg.hidden = false;
   setTimeout(() => $("cfNo").focus(), 30);
   return new Promise(res => {
     const done = v => { dlg.hidden = true; $("cfYes").onclick = $("cfNo").onclick = dlg.onclick = null; click(); res(v); };
@@ -738,7 +730,7 @@ function paytable() {
   }));
   $("modesTable").tBodies[0].replaceChildren(...[MODES.BASE, MODES.BOOST, MODES.awakens, MODES.molten, MODES.whitehot].map(m => {
     const tr = document.createElement("tr");
-    [m.name, `${m.cost}× the bet`, "set with the math", `${MAX_WIN.toLocaleString("en")}×`].forEach(t => { tr.insertCell().textContent = t; });
+    [m.name, `${m.cost}× ${RGS.socialText("the bet")}`, "set with the math", `${MAX_WIN.toLocaleString(RGS.lang)}×`].forEach(t => { tr.insertCell().textContent = t; });
     return tr;
   }));
   ["awakens", "molten", "whitehot"].forEach(k => { $("rc-" + k).textContent = MODES[k].cost; }); $("rc-boost").textContent = MODES.BOOST.cost;
@@ -810,14 +802,46 @@ addEventListener("keydown", e => {
   if (e.code === "KeyB" && !busy && !fs.on && !autoOn && !introOpen) { forceFs = 3; balance += spinCost(); spin(); return; }
   if (e.code !== "Space") return;
   e.preventDefault();
+  if (spaceOff) return;
   if (introOpen) return closeIntro();
   if (!$("bigwin").hidden) return $("bigwin").click();
-  if (!$("overlay").hidden) return $("ovGo").click();
   if (autoOn) return stopAuto("Autoplay stopped");
   if ([$("confirm"), bonusDlg, $("info"), autoMenu, menu].some(d => !d.hidden)) return;
   if (!fs.on) spin();
 });
 
+// idle: every few seconds a ripple of heat runs diagonally over the resting board, each symbol hops a little as it passes
+setInterval(() => {
+  if (document.hidden || busy || autoOn || fs.on || RM || introOpen) return;
+  grid.flat().forEach(s => {
+    if (!s || s.el.classList.contains("animating")) return;
+    s.art.animate([{ transform: "none" }, { transform: "translateY(-6%) scale(1.07)", offset: .45 }, { transform: "none" }],
+      { duration: 560, delay: (s.r + s.c) * 65, easing: "ease-in-out" });
+  });
+  boardEl.querySelector(".b-glow").animate([{ opacity: .1 }, { opacity: .8 }, { opacity: .1 }], { duration: 1400, easing: "ease-in-out" });
+}, 7000);
+
+// ---------- Stake Engine: social wording (Stake.us), jurisdiction switches. Play still runs locally: the RGS calls
+// (authenticate, play, end-round, replay; rgs.js from Night Drive) come in with the math. ----------
+function applyJurisdiction(j = {}) {
+  if (j.disabledAutoplay) autoBtn.hidden = true;
+  if (j.disabledTurbo) { turbo = false; $("turbo").hidden = true; }
+  if (j.disabledBuyFeature) { $("bonusBtn").hidden = true; setBoost(false); }
+  if (j.disabledSpacebar) spaceOff = true;
+}
+if (RGS.social) {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) n.nodeValue = RGS.socialText(n.nodeValue);
+  document.querySelectorAll("[aria-label]").forEach(el => el.setAttribute("aria-label", RGS.socialText(el.getAttribute("aria-label"))));
+  document.title = RGS.socialText(document.title);
+}
+applyJurisdiction(RGS.jurisdiction);
+
 // a first board, already standing
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let id = randomSym(); while (id === "eye") id = randomSym(); grid[r][c] = makeSym(id, r, c); }
-drawGauge(); hud();
+drawGauge(); hud(); $("win").textContent = money(0);
+// the loader waits for the first screen's pictures and the fonts
+LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
+  ...Object.keys(SYMS).map(symUrl)]);
+LOADER.onGesture(() => sound.init());
+LOADER.ready();

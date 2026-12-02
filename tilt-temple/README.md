@@ -11,18 +11,20 @@ free spins at no cost; the Buy bonus menu works with the play balance.
 "Tilt Temple" was dropped (close to Relax Gaming's "Temple Tumble"). Other name ideas: Forge Turn, Magma Turn, Gearfall
 Forge. Check the final name against live titles (review item 253).
 
-## The game (prototype v3)
+## The game (prototype v4)
 
 - **Board:** 7 x 7, cluster pays: 5 or more of a symbol touching horizontally or vertically pay, more for bigger
   clusters (5 ... 15+). Wilds join any cluster.
 - **The Turn (signature):** after every win the winners catch fire and burn away, then the whole board winds up, turns
   90 degrees clockwise as one block (lifted, its shadow dropping away) and is set down hard. Everything falls toward the
-  new floor, righting itself, and new symbols drop in. Every new spin the board trembles as the old symbols drop away.
+  new floor, righting itself, and new symbols drop in. Every new spin the board trembles as the old symbols drop away;
+  at rest a ripple of heat runs over the board now and then and the symbols come alive (their filmed idles). The game
+  runs 1.3x its designed speed (turbo about 2.2x).
 - **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10 (the numbers sit in its glass windows).
 - **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
-  Forgemaster strikes, the forge heats up (the cave glows hotter, more embers, his dais and aura burn) and the whole
-  board makes a full turn; an intro shows the five features. Every free spin the board ignites (filmed fire races round
-  its frame, the cracks blaze).
+  Forgemaster strikes, the forge heats up (the cave glows hotter, more embers, his dais and aura burn), the board catches
+  fire (a filmed ring of fire races round its frame) and makes a full turn while the bonus's name and its spins slam in
+  over it; no box, no button. The features are explained in the game info.
   - **Ever-hot gauge:** the multiplier never cools, it climbs for the whole bonus (x1 ... x25 in the prototype);
   - **Molten Wilds:** a wild in a win does not burst, it stays molten for one more win;
   - **Heat Marks:** every cell that bursts glows hotter (x2, x3, x4, x5); a cluster pays times the hottest mark under
@@ -38,13 +40,22 @@ Forge. Check the final name against live titles (review item 253).
   sound on/off), **game info** (rules, pay table at the current bet, modes, controls), an **intro** (it starts the sound).
 - **Max win:** 10,000x the bet (the round stops there).
 - **Win screens:** Big (15x), Mega (40x), Epic (100x), Legendary (400x), Max: painted titles filmed with AI Studio (the
-  painted still with a glow on Apple devices), the amount counting up on the plate, each tier slammed in with the hammer
-  and an anvil sound, molten coins bursting. The bonus total uses the same screen.
+  painted still with a glow on Apple devices), the amount counting up below them in Luckiest Guy (no box), popping at each
+  tier, each tier slammed in with the hammer and an anvil sound, molten coins bursting. The bonus total uses it too.
+- **Cascades:** a winning symbol comes alive (its filmed win), then catches fire inside its cell (a 30-frame filmed
+  flame burst, stepped by transform so nothing repaints) and crumbles away.
 - **Symbols:** lows are five turnstones (rune stones: fire, frost, violet, gold, jade, each its own shape); highs the
   sword on the anvil, the mechanical gauntlet, the molten crown, the lava salamander; the Lava Orb wild, the Forge Eye
   scatter. Each has a filmed idle and win animation (sprite sheets, `tools/sprites/symanim.py --game tf`).
 
-Next: the math (RTP 96 %, prices, 3-star metrics), RGS, a portrait layout for phones, a light mode for older phones.
+**Stake Engine, done so far** (as with Ghost Duels and Night Drive): the studio loading screen (`loader.js`), `rgs.js`
+(money in the session's currency and language, `?currency=`; the social casino wording with `?social=true`; the
+jurisdiction switches for autoplay, turbo, buy bonus and the space bar), every control and mode explained in the game
+info with its cost, the disclaimer, autoplay with a confirmation step, every bonus confirmed with its cost, one sound
+output with a mute, no scrolling or zoom at any size, nothing loaded from other hosts.
+**Still to do:** the math (RTP 96 % per mode, the prices, 3-star metrics), then the RGS calls (authenticate, play,
+end-round, resume, replay, bet levels: `rgs.js` has them), `tools/review` with a profile for the game, a portrait layout
+for phones, a light mode for older phones.
 
 ## Look, sound and assets (`tilt-temple-web/assets`)
 

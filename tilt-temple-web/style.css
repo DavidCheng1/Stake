@@ -4,10 +4,12 @@
 @font-face { font-family: "Montserrat"; src: url(assets/fonts/Montserrat-latin-ext.woff2) format("woff2"); font-weight: 100 900; font-display: block; unicode-range: U+0100-02FF, U+20A0-20C4; }
 @font-face { font-family: "Exo 2"; src: url(assets/fonts/Exo2-Italic-latin.woff2) format("woff2"); font-style: italic; font-weight: 100 900; font-display: block; unicode-range: U+0000-00FF, U+20AC, U+00D7; }
 @font-face { font-family: "Exo 2"; src: url(assets/fonts/Exo2-Italic-latin-ext.woff2) format("woff2"); font-style: italic; font-weight: 100 900; font-display: block; unicode-range: U+0100-02FF, U+20A0-20C4; }
+@font-face { font-family: "Luckiest Guy"; src: url(assets/fonts/LuckiestGuy-latin.woff2) format("woff2"); font-display: block; unicode-range: U+0000-00FF, U+20AC, U+2212, U+2014; }
+@font-face { font-family: "Luckiest Guy"; src: url(assets/fonts/LuckiestGuy-latin-ext.woff2) format("woff2"); font-display: block; unicode-range: U+0100-02FF, U+20A0-20AB, U+20AD-20C4; }
 /* the board is 820 px: its painted frame bands 50.225 px (98/1600), the 7 x 7 cells 719.55 px (102.793 px each) */
-:root { --magma: 255 122 26; --gold: 255 196 70; --num: "Montserrat", system-ui, sans-serif; --big: "Exo 2", "Montserrat", system-ui, sans-serif; --cs: 102.793px; }
+:root { --win: "Luckiest Guy", "Exo 2", system-ui, sans-serif; --magma: 255 122 26; --gold: 255 196 70; --num: "Montserrat", system-ui, sans-serif; --big: "Exo 2", "Montserrat", system-ui, sans-serif; --cs: 102.793px; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; color: #f6e6cf; font-family: var(--num); user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #0d0710; color: #f6e6cf; font-family: var(--num); user-select: none; -webkit-user-select: none; }
 .game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #120a10; }
 .bg, .bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bgv { opacity: 0; transition: opacity .6s, filter 1.2s; } .bgv.on { opacity: 1; }
@@ -132,12 +134,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; col
 @keyframes winGlow { to { transform: scale(1.15); opacity: .7; } }
 .sym.animating { z-index: 3; }
 /* burning away: the symbol flares, chars and crumbles while a filmed flame burst (a sprite sheet) plays over it */
-.sym.burning .art { animation: burnAway .56s ease-in forwards; }
-@keyframes burnAway { 25% { filter: brightness(2.6) saturate(1.4); transform: scale(1.08); } 60% { filter: brightness(.6) sepia(1) saturate(4) hue-rotate(-25deg); opacity: .9; transform: scale(.94); }
-  100% { filter: brightness(.2) sepia(1); opacity: 0; transform: scale(.7) translateY(10px); } }
-.flame { position: absolute; width: 190px; height: 190px; margin: -125px 0 0 -95px; pointer-events: none; z-index: 2;
-  background: url(assets/burn.webp) 0 0 / 1800% 100% no-repeat; animation: flameRun .72s steps(18, jump-none) forwards; }
-@keyframes flameRun { to { background-position: 100% 0; } }
+.sym.burning .art { animation: burnAway var(--bd, .5s) ease-in forwards; }
+@keyframes burnAway { 22% { transform: scale(1.08); } 100% { opacity: 0; transform: scale(.62) translateY(8px); } }
+.sym.burning .art::after { content: ""; position: absolute; inset: -6%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 236 170 / .95), rgb(255 130 30 / .7) 45%, transparent 70%); opacity: 0; animation: burnFlare var(--bd, .5s) ease-out forwards; }
+@keyframes burnFlare { 25% { opacity: 1; } 100% { opacity: 0; } }
+/* the flame burst stays inside its cell: a 30-frame sheet stepped by transform (no repaint), soft at the cell's edges */
+.flame { position: absolute; width: var(--cs); height: var(--cs); overflow: hidden; pointer-events: none; z-index: 2; border-radius: 12px;
+  -webkit-mask: radial-gradient(closest-side, #000 78%, transparent); mask: radial-gradient(closest-side, #000 78%, transparent); }
+.flame img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
 /* the board ignites at each free spin: filmed light screen-blended over it, the cracks blaze */
 .b-ignite { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .b-ignite.on { opacity: 1; }
@@ -291,29 +296,33 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; col
 .bw-fx { position: absolute; left: 50%; top: 52%; width: 0; height: 0; pointer-events: none; z-index: 1; }
 .coin { position: absolute; left: 0; top: 0; width: 90px; height: 90px; filter: drop-shadow(0 0 10px rgb(var(--gold) / .8)); }
 .bw-in { position: relative; z-index: 2; display: grid; justify-items: center; margin-top: -40px; }
-.bw-title { position: relative; width: 1000px; height: 420px; display: grid; place-items: center; margin-bottom: -60px; z-index: 2; }
+.bw-title { position: relative; width: 1000px; height: 420px; display: grid; place-items: center; margin-bottom: -14px; z-index: 2; }
 .bw-title img { max-width: 780px; max-height: 340px; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .6)); }
 /* a painted title without its clip (Apple devices, or before the clip loads) glows and breathes */
 .bw-title img { animation: titleBreathe 1.3s ease-in-out infinite alternate; }
 @keyframes titleBreathe { to { transform: scale(1.04); filter: drop-shadow(0 10px 18px rgb(0 0 0 / .6)) drop-shadow(0 0 24px rgb(var(--magma) / .8)) brightness(1.12); } }
-.bw-title video { position: absolute; left: 0; top: -71px; width: 1000px; height: 562px; opacity: 0; pointer-events: none; }
+.bw-title video { position: absolute; left: 0; top: -71px; width: 1000px; height: 562px; opacity: 0; pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 74%, transparent); mask: radial-gradient(closest-side, #000 74%, transparent); }
 .bw-title video.on { opacity: 1; } .bw-title:has(video.on) img { opacity: 0; }
 .bw-title.text img { display: none; }
 .bw-title.text::after { content: attr(data-t); font: italic 900 120px/1 var(--big); text-transform: uppercase; white-space: nowrap; color: #fff4c8;
   -webkit-text-stroke: 3px #4a1402; paint-order: stroke fill; text-shadow: 0 6px 0 #4a1402, 0 0 30px rgb(var(--magma)); }
 .bw-title.slam { animation: bwSlam .6s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes bwSlam { from { transform: scale(2.4) rotate(-4deg); opacity: 0; } 40% { opacity: 1; } }
-.bw-plate { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 820px; padding: 70px 80px 34px; border-radius: 30px; text-align: center;
-  background: linear-gradient(#3a1a10, #140806); box-shadow: 0 0 0 4px #1a0e08, 0 0 0 10px #c48a3a, 0 0 0 14px #1a0e08, 0 0 110px rgb(var(--magma) / .7); animation: ovIn .55s cubic-bezier(.2, .9, .3, 1.3); }
-.bw-plate::before { content: ""; position: absolute; inset: -14px; border-radius: 40px; pointer-events: none; animation: plateGlow 1.1s ease-in-out infinite alternate; }
-@keyframes plateGlow { to { box-shadow: 0 0 40px 6px rgb(var(--magma) / .8), 0 0 0 4px rgb(255 230 160 / .7); } }
-.bigwin[data-tier="legendary"] .bw-plate { box-shadow: 0 0 0 4px #062030, 0 0 0 10px #4ac8e8, 0 0 0 14px #062030, 0 0 110px rgb(80 220 255 / .6); }
+
 .bigwin[data-tier="epic"] .rays, .bigwin[data-tier="legendary"] .rays, .bigwin[data-tier="max"] .rays { animation-duration: 9s; }
 .bigwin[data-tier="legendary"] .rays { background: repeating-conic-gradient(from 0deg, rgb(120 230 255 / .18) 0 7deg, transparent 7deg 18deg); }
-.bw-amt { font: italic 900 110px/1.05 var(--big); color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 30px rgb(var(--magma)), 0 6px 0 #5a1a02; }
-.bw-amt.final { animation: amtFinal .5s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes amtFinal { from { transform: scale(1.25); filter: brightness(1.6); } }
-.bw-sub { font: 800 26px/1.2 var(--num); text-transform: uppercase; letter-spacing: .1em; color: #ffcf8a; }
+.bw-amt { position: relative; margin-top: -10px; font: 168px/1 var(--win); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; color: #ffe9a0;
+  -webkit-text-stroke: 12px #3a1004; paint-order: stroke fill; text-shadow: 0 10px 0 #3a1004, 0 0 40px rgb(var(--magma) / .9), 0 0 90px rgb(255 90 0 / .55);
+  animation: amtBreathe 1.1s ease-in-out infinite alternate; }
+@keyframes amtBreathe { to { transform: scale(1.035); color: #fff6d0; } }
+.bw-amt.pop { animation: amtPop .5s cubic-bezier(.3, 1.7, .5, 1), amtBreathe 1.1s .5s ease-in-out infinite alternate; }
+@keyframes amtPop { from { transform: scale(1.4); color: #fff; } }
+.bw-amt.final { animation: amtFinal .6s cubic-bezier(.3, 1.7, .5, 1), amtBreathe 1.1s .6s ease-in-out infinite alternate; }
+@keyframes amtFinal { 0% { transform: scale(1.5); color: #fff; } 60% { transform: scale(.94); } }
+.bw-amt .cur { font: 900 .78em/1 var(--num); margin: 0 .06em; -webkit-text-stroke-width: 10px; vertical-align: .08em; }
+.bigwin[data-tier="legendary"] .bw-amt { color: #e0faff; -webkit-text-stroke-color: #062a3a; text-shadow: 0 10px 0 #062a3a, 0 0 40px rgb(80 220 255 / .9), 0 0 90px rgb(80 220 255 / .5); }
+.bw-sub { margin-top: 6px; font: 800 26px/1.2 var(--num); text-shadow: 0 2px 4px #000; text-transform: uppercase; letter-spacing: .1em; color: #ffcf8a; }
 .bw-sub:empty { display: none; }
 .bw-skip { margin: 18px 0 0; font: 700 20px var(--num); text-transform: uppercase; letter-spacing: .14em; color: #f6e6cf; opacity: .55; }
 
@@ -444,3 +453,63 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; col
 .maxwin span { font: 800 24px var(--num); text-transform: uppercase; letter-spacing: .2em; color: #ffb24a; }
 .intro-go { margin: 26px 0 0; font: italic 900 34px var(--big); text-transform: uppercase; letter-spacing: .06em; color: #fff4c8; text-shadow: 0 0 16px rgb(var(--magma)), 0 3px 0 #000; animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .45; } }
+
+/* the free spins' banner: the bonus's name and its spins slam in over the board while it ignites, then fly away */
+.fs-banner { position: absolute; left: 520px; top: 34px; width: 820px; height: 820px; z-index: 12; display: grid; place-content: center; justify-items: center; gap: 6px;
+  pointer-events: none; text-align: center; }
+.fs-banner[hidden] { display: none; }
+.fs-banner::before { content: ""; position: absolute; inset: 22% -8%; z-index: -1; background: radial-gradient(closest-side, rgb(20 6 2 / .78), rgb(20 6 2 / .45) 60%, transparent); }
+.fs-banner h2 { margin: 0; font: 104px/1 var(--win); text-transform: uppercase; color: #ffe9a0; -webkit-text-stroke: 10px #3a1004; paint-order: stroke fill;
+  text-shadow: 0 8px 0 #3a1004, 0 0 40px rgb(var(--magma)); }
+.fs-banner p { margin: 0; font: 78px/1 var(--win); text-transform: uppercase; color: #fff; -webkit-text-stroke: 8px #3a1004; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #3a1004, 0 0 30px rgb(255 160 40); }
+.fs-banner.in h2 { animation: bannerSlam .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fs-banner.in p { animation: bannerSlam .55s .22s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fs-banner.out { animation: bannerOut .4s ease-in forwards; }
+@keyframes bannerSlam { from { transform: scale(2.6); opacity: 0; } 50% { opacity: 1; } }
+@keyframes bannerOut { to { transform: scale(.7) translateY(-40px); opacity: 0; } }
+
+/* Studio intro, which is also the loading screen (loader.js fills the line and fades it out). The timing lives here, so it
+   runs smoothly while game.js starts: 0.1 s the studio logo rises out of the dark on a soft white back light, then drifts
+   slowly closer; 1.05 s a glint crosses it and its stars twinkle; 1.2 s a thin progress line fades in under it.
+   Neutral white light, so it suits every game. loader.js lets it leave from 2.4 s on (minDone). */
+.loader { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; background: #000; cursor: default;
+  transition: opacity .8s cubic-bezier(.4, 0, .2, 1); }
+.loader.out { opacity: 0; pointer-events: none; }
+.loader i { display: block; }
+.ld-studio { position: relative; width: min(84vw, 66vh); aspect-ratio: 1283 / 1046; opacity: 0; transition: scale .8s cubic-bezier(.4, 0, .2, 1);
+  animation: ldStudioIn .85s .1s cubic-bezier(.16, 1, .3, 1) both, ldDrift 7s .95s ease-out forwards; }
+.loader.out .ld-studio { scale: 1.05; }
+.ld-studio img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; filter: drop-shadow(0 0 1px rgb(255 255 255 / .45)); }
+.ld-glow { position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .2), rgb(255 255 255 / .07) 45%, transparent 72%);
+  animation: ldGlowIn .9s .2s ease-out both, ldGlowPulse 3.4s 1.1s ease-in-out infinite; }
+/* a glint, masked to the logo's shape: invisible on the white, a pale sheen across the black ink */
+.ld-shine { position: absolute; inset: 0; overflow: hidden;
+  -webkit-mask: url(assets/studio-logo.webp) 0 0 / 100% 100% no-repeat; mask: url(assets/studio-logo.webp) 0 0 / 100% 100% no-repeat; }
+.ld-shine::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: -55%; width: 40%; rotate: 16deg;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55) 50%, transparent); animation: ldShine .95s 1.05s cubic-bezier(.45, 0, .25, 1) both; }
+.ld-spark { position: absolute; width: var(--s); aspect-ratio: 1; translate: -50% -50%; scale: 0; filter: drop-shadow(0 0 .4vmin rgb(255 255 255 / .9)); animation: ldSpark .75s var(--d) ease-out 2 both; }
+.ld-spark::before { content: ""; position: absolute; inset: 0; background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.ld-spark.s1 { left: 9.9%; top: 25.5%; --s: 8%; --d: 1.15s; }
+.ld-spark.s2 { left: 5.4%; top: 30.9%; --s: 5%; --d: 1.4s; }
+.ld-spark.s3 { left: 94.1%; top: 76.5%; --s: 6%; --d: 1.3s; }
+.ld-spark.s4 { left: 90.1%; top: 85.8%; --s: 8.5%; --d: 1.55s; }
+/* progress: a hairline under the logo, filled by loader.js */
+.ld-bar { position: absolute; left: 30%; right: 30%; top: 108%; height: max(2px, .35vmin); border-radius: 99px; overflow: hidden; background: rgb(255 255 255 / .12);
+  animation: ldBarIn .5s 1.2s ease-out both; }
+.ld-fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+  background: rgb(255 255 255 / .85); box-shadow: 0 0 .8vmin rgb(255 255 255 / .6); }
+@keyframes ldStudioIn { from { opacity: 0; transform: translateY(4%) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes ldDrift { from { transform: none; } to { transform: scale(1.03); } }
+@keyframes ldGlowIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes ldGlowPulse { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: .7; transform: scale(1.05); } }
+@keyframes ldShine { from { translate: 0; } to { translate: 420%; } }
+@keyframes ldSpark { 0% { scale: 0; rotate: -60deg; opacity: 0; } 35% { scale: 1.2; opacity: 1; } 100% { scale: 0; rotate: 60deg; opacity: 0; } }
+@keyframes ldBarIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ld-studio { animation: ldBarIn .6s .1s both; }
+  .ld-glow { animation: ldBarIn .6s .1s both; }
+  .ld-shine, .ld-spark { display: none; }
+  .loader.out .ld-studio { scale: 1; }
+}
