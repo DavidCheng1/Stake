@@ -1,0 +1,6 @@
+Animate this game logo as a seamless idle loop, static camera, 4 seconds. The logo stays exactly as drawn: the words
+TURNSTONE FORGE, the diamond stone and the hammer keep their exact shape, size and place, nothing moves, bends or
+changes. Only light moves: glowing magma pulses and flows slowly through the cracks in the letters, the stone and the
+hammer; the small flames at the edges flicker; a few embers drift up; a soft glint slides across the bronze letters
+once. It ends exactly as it starts. The background stays perfectly flat pure magenta the whole time, no other
+objects, no other text.

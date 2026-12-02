@@ -1,0 +1,5 @@
+Animate this square slot game board, static camera, 4 seconds. The board stays exactly as drawn, same shape, size and
+place: it does not move, turn or bend. It ignites: a ring of fire races once around the bronze frame, the glowing
+magma cracks between the cells flare up brightly in a wave from the centre outward, embers burst up, then the glow
+settles back to how it started. The background stays perfectly flat pure magenta the whole time, no other objects,
+no text.

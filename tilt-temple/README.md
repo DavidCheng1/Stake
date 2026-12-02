@@ -5,23 +5,24 @@ mechanical arm and a magma hammer) on his forge dais beside a stone board that *
 change. The folders keep the old name (`tilt-temple`, `tilt-temple-web`).
 
 Play the prototype: `tilt-temple-web/` (any static server, e.g. `python -m http.server` in that folder). Local random
-play only, no RGS, no balanced math. Test buttons: the round button with the cube (a guaranteed win, to watch the turn)
-and the bonus square (free spins).
+play only (balance 1,000 EUR), no RGS, no balanced math. Test keys: **W** a guaranteed win (to watch the turn), **B**
+free spins at no cost; the Buy bonus menu works with the play balance.
 
 "Tilt Temple" was dropped (close to Relax Gaming's "Temple Tumble"). Other name ideas: Forge Turn, Magma Turn, Gearfall
 Forge. Check the final name against live titles (review item 253).
 
-## The game (prototype v2)
+## The game (prototype v3)
 
 - **Board:** 7 x 7, cluster pays: 5 or more of a symbol touching horizontally or vertically pay, more for bigger
   clusters (5 ... 15+). Wilds join any cluster.
-- **The Turn (signature):** after every win the winners burst, then the whole board winds up, turns 90 degrees clockwise
-  as one block (lifted, its shadow dropping away) and is set down hard. Everything falls toward the new floor, righting
-  itself, and new symbols drop in.
-- **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10.
+- **The Turn (signature):** after every win the winners catch fire and burn away, then the whole board winds up, turns
+  90 degrees clockwise as one block (lifted, its shadow dropping away) and is set down hard. Everything falls toward the
+  new floor, righting itself, and new symbols drop in. Every new spin the board trembles as the old symbols drop away.
+- **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10 (the numbers sit in its glass windows).
 - **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
   Forgemaster strikes, the forge heats up (the cave glows hotter, more embers, his dais and aura burn) and the whole
-  board makes a full turn; an intro shows the five features.
+  board makes a full turn; an intro shows the five features. Every free spin the board ignites (filmed fire races round
+  its frame, the cracks blaze).
   - **Ever-hot gauge:** the multiplier never cools, it climbs for the whole bonus (x1 ... x25 in the prototype);
   - **Molten Wilds:** a wild in a win does not burst, it stays molten for one more win;
   - **Heat Marks:** every cell that bursts glows hotter (x2, x3, x4, x5); a cluster pays times the hottest mark under
@@ -29,32 +30,43 @@ Forge. Check the final name against live titles (review item 253).
   - **Forge Strike:** every full turn (4 turns, shown by four pips) the Forgemaster swings his hammer: a shockwave,
     +2 spins and up to 5 symbols of one low kind hammered into wilds;
   - **Eruption:** now and then (1 in 5 free spins) the cave erupts and 2 to 4 lava orbs rain onto the board as wilds.
+- **Buy bonus** (the square left of the bar, like Night Drive and Ghost Duels; each confirmed with its cost):
+  The Forge Awakens 100x (3 Forge Eyes, 8 spins), Molten Forge 250x (4 eyes, 10 spins, every cell at least x2 for the
+  whole bonus), White-Hot Forge 500x (5 eyes, 12 spins, every cell x2+, the gauge starts at x5), Chance x3 (Forge Eyes
+  3x as often, 2x the bet per spin). **The prices are placeholders until the math.**
+- **Autoplay** (10, 25, 50, 100, 250, 500, 1000, endless), **turbo**, **menu** (game info, music and effects volume,
+  sound on/off), **game info** (rules, pay table at the current bet, modes, controls), an **intro** (it starts the sound).
 - **Max win:** 10,000x the bet (the round stops there).
-- **Win screens:** Big (15x), Mega (40x), Epic (100x), Legendary (400x): the amount counts up, each tier slams in with
-  the hammer, molten coins burst out; a click skips. The bonus total uses the same screen.
+- **Win screens:** Big (15x), Mega (40x), Epic (100x), Legendary (400x), Max: painted titles filmed with AI Studio (the
+  painted still with a glow on Apple devices), the amount counting up on the plate, each tier slammed in with the hammer
+  and an anvil sound, molten coins bursting. The bonus total uses the same screen.
 - **Symbols:** lows are five turnstones (rune stones: fire, frost, violet, gold, jade, each its own shape); highs the
   sword on the anvil, the mechanical gauntlet, the molten crown, the lava salamander; the Lava Orb wild, the Forge Eye
-  scatter.
+  scatter. Each has a filmed idle and win animation (sprite sheets, `tools/sprites/symanim.py --game tf`).
 
-Next: a buy ladder (free spins; a super bonus starting at a higher gauge), sounds, the math (RTP 96 %, 3-star metrics)
-once the feel is right, a portrait layout for phones.
+Next: the math (RTP 96 %, prices, 3-star metrics), RGS, a portrait layout for phones, a light mode for older phones.
 
-## Look and assets (`tilt-temple-web/assets`)
+## Look, sound and assets (`tilt-temple-web/assets`)
 
-- `logo.webp` (`prompts/tt-logo.txt`, take 1) and `logo-glow.webp`, its magma cracks cut out as a mask: molten light
-  flows through them, a shine passes over the bronze, it flares with every turn.
-- `bg.webm` / `bg.mp4`: the user's cave painting filmed as a seamless loop, 48 fps (in-betweens drawn by ffmpeg's
-  motion-compensated interpolation: `tools/video/loop.py --fps 48`), `bg.webp` its first frame.
-- `board.webp` and `board-glow.webp` (its cracks as a mask, pulsing and with light flowing through, moved as a layer so
-  the turn stays smooth; the board's shadow sits on a plate that does not turn).
-- `sym/*.webp` (`prompts/tt-symbol-ideas.txt` is a prompt for a chat model to brainstorm more symbol ideas): `prompts/tt-syms-high.txt` (salamander, crown, anvil from take 1; gauntlet, eye from take 2) and
-  `prompts/tt-syms-low.txt` (take 1); the wild from the first sheet (`prompts/tt-symbols.txt`).
-- `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp` (animated WebP for iPhones): Gemini,
-  `prompts/tt-forgemaster*.txt`, keyed with `tools/video/alpha.py --fps 48 --choke 2 --despill` (48 fps; the matte
-  pulled in 2 px and the edge colours spread outwards, which removed the dark green rim around him).
-- `dais.webp`: his forge dais (`prompts/tt-pedestal.txt`, take 2).
-- `gauge.webp`: the magma gauge (`prompts/tt-mult-totem.txt`); the numbers are HTML in its sockets.
-- Covers and a media background: `cover/`: `cover-16x9.png` (`prompts/tt-cover.txt`, repainted with the new symbols, take 1) and `cover-16x9-logo.png`, `tile-3x4.png` and `tile-3x4-logo.png` (`tt-tile.txt`), `media-bg-16x9.png` (`tt-media-bg.txt`), `logo.png` (the full-size logo).
+- `logo.webp` (`prompts/tt-logo.txt`, take 1); `logo-loop.webm` its filmed idle loop (`prompts/tf-logo-loop-video.txt`,
+  keyed with `tools/video/alpha.py`), `logo-loop.webp` the animated WebP for Apple devices; `logo-glow.webp` its cracks as a
+  mask (the light flowing through them when no clip plays).
+- `bg.webm` / `bg.mp4`: the user's cave painting filmed as a seamless loop, 48 fps (`tools/video/loop.py --fps 48`).
+- `board.webp` and `board-glow.webp`; `ignite.webm` / `.mp4`: the board catching fire (`prompts/tf-board-ignite-video.txt`),
+  kept as the light it adds on black and screen-blended over the board, so it needs no alpha and plays on Apple too.
+- `burn.webp`: a filmed flame burst (`prompts/tf-flame-burst-video.txt`, keyed by its brightness) as an 18-frame sheet;
+  it plays over every symbol that burns away.
+- `lava.webm` / `.mp4`: flowing lava inside the spin button (`prompts/tf-lava-video.txt`).
+- `sym/*.webp` (`prompts/tt-syms-high.txt`, `tt-syms-low.txt`; `tt-symbol-ideas.txt` is a prompt to brainstorm more);
+  high-resolution stills in `tilt-temple/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
+- `win/*.webp` the painted win titles (`prompts/tf-win-*.txt`), `win/*.webm` their filmed loops (`tf-win-video.txt`).
+- `offer-*.webp`: the bonus cards (`prompts/tf-offer-*.txt`).
+- `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp`; `dais.webp`; `gauge.webp`.
+- Sound: `sfx/*.mp3` (21 effects) and `music-base.mp3`, `music-fs.mp3` (seamless loops) from ElevenLabs, as set out in
+  `audio-src/turnstone-forge/audio.json` (`tools/night_drive_audio.py --src audio-src/turnstone-forge --web
+  tilt-temple-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).
+- Covers: `cover/` (`cover-16x9.png`, `cover-16x9-logo.png`, `tile-3x4.png`, `tile-3x4-logo.png`, `media-bg-16x9.png`,
+  `logo.png`).
 
 Lessons from Ghost Duels' iPhone 12 review apply from the start: H.264 twins of the clips for Apple devices, no VP9
-alpha there (animated WebP instead), and a light mode before release.
+alpha there (animated WebP or stills instead), and a light mode before release.

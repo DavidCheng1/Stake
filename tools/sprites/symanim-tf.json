@@ -1,0 +1,73 @@
+{
+ "_about": "Symbol animations for Turnstone Forge (tools/sprites/symanim.py --game tf): what each symbol is, its backdrop, its idle loop and its win. Style: bold vector-like 2D cartoon, thick dark outlines, magma orange with cyan accents. Fire-heavy symbols on magenta (green would turn their flames lime), the violet stone on green.",
+ "symbols": {
+  "salamander": {
+   "bg": "magenta",
+   "what": "a fierce little cartoon lava salamander curled in a coil, obsidian-black scales with glowing magma cracks, flames on its back",
+   "idle": "It blinks its yellow eyes, flicks its tongue, the flames on its back flicker and the magma cracks glow softly.",
+   "win": "It rears up and roars, the flames on its back flare up high, its magma cracks blaze bright and embers burst around it."
+  },
+  "crown": {
+   "bg": "magenta",
+   "what": "a cartoon royal crown fresh from the forge, gleaming gold with white-hot molten edges and a big red gem",
+   "idle": "A drip of molten gold runs slowly down, a glint slides across the gold, the red gem glows softly.",
+   "win": "The crown bounces up and spins half a turn, the red gem flashes brightly, molten gold sparks and a golden glow burst around it.",
+   "warm": true
+  },
+  "gauntlet": {
+   "bg": "magenta",
+   "what": "a cartoon mechanical bronze gauntlet clenched into a fist, riveted plates, pistons and a glowing orange core",
+   "idle": "The orange core pulses with light, a small puff of steam escapes from a piston.",
+   "win": "The fist punches forward toward us, the core blazes bright orange, steam and sparks burst from the pistons."
+  },
+  "anvil": {
+   "bg": "magenta",
+   "what": "a cartoon white-hot glowing sword blade lying across a black iron anvil",
+   "idle": "The sword blade glows and dims softly, a few small sparks drift up.",
+   "win": "An unseen hammer strikes the blade: a bright flash and a big burst of sparks flies off the anvil, the blade glows white-hot."
+  },
+  "eye": {
+   "bg": "magenta",
+   "what": "a large glowing cyan cartoon eye with a slit pupil in a heavy bronze gear ring with flames around it",
+   "idle": "The eye looks left and right, the slit pupil narrows, the flames around the ring flicker.",
+   "win": "The eye opens wide, the bronze gear ring turns, cyan light blazes out and the flames around the ring roar up."
+  },
+  "wild": {
+   "bg": "magenta",
+   "what": "a cartoon glowing orb of liquid lava held in a bronze cage, dripping magma",
+   "idle": "The lava inside bubbles and churns slowly, a drop of magma drips from the bottom.",
+   "win": "The lava orb flares up blazing bright, bubbles burst, the bronze cage glows hot and drops of magma splash outward."
+  },
+  "fire": {
+   "bg": "magenta",
+   "what": "a triangular cartoon rune stone of red-hot obsidian cracked with glowing magma, a glowing orange spiral rune, bronze corner caps",
+   "idle": "The magma cracks pulse softly, the spiral rune glows brighter and dimmer.",
+   "win": "The rune blazes bright orange, the magma cracks flare and little flames lick up from the stone."
+  },
+  "frost": {
+   "bg": "magenta",
+   "what": "a diamond-shaped cartoon rune stone of frosty pale-blue crystal rock with a glowing icy cyan rune and bronze clasps",
+   "idle": "A glint slides across the frosty crystal, the cyan rune glows softly.",
+   "win": "The icy cyan rune flashes bright, frost sparkles and small ice crystals burst out around the stone."
+  },
+  "violet": {
+   "bg": "green",
+   "what": "a hexagonal cartoon rune stone of deep violet amethyst rock with a glowing bright violet rune and bronze clasps",
+   "idle": "The violet rune pulses softly, a glint slides over the amethyst.",
+   "win": "The violet rune blazes bright, violet sparks and a ring of violet light burst out around the stone."
+  },
+  "gold": {
+   "bg": "magenta",
+   "what": "a round cartoon rune stone disc of gleaming gold ore like a heavy coin, a glowing spiral rune, a riveted bronze rim",
+   "idle": "A glint slides across the gold, the spiral rune glows softly.",
+   "win": "The coin flips around once and lands facing us, the spiral rune blazes, golden sparkles burst around it.",
+   "warm": true
+  },
+  "jade": {
+   "bg": "magenta",
+   "what": "a square cartoon rune stone of polished green jade with rounded corners, a glowing emerald rune and bronze corner caps",
+   "idle": "The emerald rune pulses softly, a glint slides across the jade.",
+   "win": "The emerald rune blazes bright, green sparkles and a glow burst out around the stone."
+  }
+ }
+}

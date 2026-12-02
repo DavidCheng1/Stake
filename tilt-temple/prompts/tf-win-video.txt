@@ -1,0 +1,5 @@
+Animate this slot game win title as a seamless loop, static camera, 4 seconds. The words and their letters stay
+exactly as drawn: same spelling, shape, size and place, nothing moves, bends or changes. Only fire and light move:
+the flames around the letters dance and flicker, the glowing cracks in the letters pulse with molten light, sparks and
+embers fly up, a bright glint slides across the letters once. It ends exactly as it starts. The background stays
+perfectly flat pure magenta the whole time, no other objects, no other text.

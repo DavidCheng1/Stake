@@ -1,13 +1,15 @@
 r"""Night Drive sounds from ElevenLabs: sound effects (sound generation) and music (Music API), as set out in
 audio-src/night-drive/audio.json.
 
-    math-sdk\env\Scripts\python.exe tools\night_drive_audio.py [name ...] [--takes N]
+    math-sdk\env\Scripts\python.exe tools\night_drive_audio.py [name ...] [--takes N] [--finish]
+        [--src audio-src/<game>] [--web <game-web>/assets]
 
 Every take is kept in audio-src/night-drive/takes/<name>/take-NN.mp3. Music: the first take is copied to
 night-drive-web/assets/<name>.mp3 unless the file is there already. Sound effects: --finish picks the best take of
 each (not clipped, the least harsh: the smallest share of energy above 5 kHz) and finishes it into
 night-drive-web/assets/sfx/<name>.mp3: highs above 5 kHz softened (-6 dB per octave), a 5 ms fade in and a 60 ms
 fade out (no clicks), peaks at -4 dBFS. Uses the ELEVENLABS_API_KEY like tools/elevenlabs_sfx.py.
+--src and --web point it at another game (Turnstone Forge: --src audio-src/turnstone-forge --web tilt-temple-web/assets).
 """
 
 import json
@@ -79,7 +81,13 @@ def finish(name):
 
 
 def main():
+    global HERE, WEB
     a = sys.argv[1:]
+    for flag in ("--src", "--web"):
+        if flag in a:
+            i = a.index(flag); path = os.path.join(ROOT, a[i + 1]); del a[i:i + 2]
+            if flag == "--src": HERE = path
+            else: WEB = path
     if "--finish" in a:
         a.remove("--finish")
         spec = json.load(open(os.path.join(HERE, "audio.json"), encoding="utf-8"))
