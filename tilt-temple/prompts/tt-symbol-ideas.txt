@@ -1,0 +1,15 @@
+I am designing an original online slot game called "Turnstone Forge": a volcanic dwarven forge of bronze, obsidian and
+magma. The hero is the Forgemaster, a stout dwarf blacksmith with a braided copper-red beard, goggles, a leather apron
+and a mechanical bronze arm with a glowing core, who swings a magma-cracked hammer. The game board is a square 7x7
+stone slab that turns 90 degrees after every win (everything falls toward the new floor). Free spins: the forge heats
+up, cells that burst glow hotter (Heat Marks), the Forgemaster's hammer forges symbols into wilds, lava orbs rain down.
+
+Give me 15 fresh ideas for slot symbols that fit this world, in three groups:
+- 5 low-value symbols (they appear most; they must read instantly at 100 pixels and differ clearly in shape AND colour);
+- 5 high-value symbols (characters, creatures or legendary forged objects with personality, not plain gems);
+- 5 special symbols (wild, scatter, a multiplier symbol, a symbol that reacts to the board turning, one surprise).
+For each: a name, a one-line look (silhouette, colour, material, one detail that makes it memorable) and why it fits
+the forge and the turning board. Avoid generic gems, card ranks and anything from an existing game, film or brand.
+Then pick the strongest set of 11 (5 low, 4 high, wild, scatter) and write one image prompt for a symbol sheet:
+bold vector-like 2D cartoon slot game art, thick clean dark outlines, rich two-tone shading, magma orange with cyan
+accents, every symbol front facing on a flat pure magenta background, no text.

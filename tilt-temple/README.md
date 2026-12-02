@@ -47,14 +47,14 @@ once the feel is right, a portrait layout for phones.
   motion-compensated interpolation: `tools/video/loop.py --fps 48`), `bg.webp` its first frame.
 - `board.webp` and `board-glow.webp` (its cracks as a mask, pulsing and with light flowing through, moved as a layer so
   the turn stays smooth; the board's shadow sits on a plate that does not turn).
-- `sym/*.webp`: `prompts/tt-syms-high.txt` (salamander, crown, anvil from take 1; gauntlet, eye from take 2) and
+- `sym/*.webp` (`prompts/tt-symbol-ideas.txt` is a prompt for a chat model to brainstorm more symbol ideas): `prompts/tt-syms-high.txt` (salamander, crown, anvil from take 1; gauntlet, eye from take 2) and
   `prompts/tt-syms-low.txt` (take 1); the wild from the first sheet (`prompts/tt-symbols.txt`).
 - `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp` (animated WebP for iPhones): Gemini,
   `prompts/tt-forgemaster*.txt`, keyed with `tools/video/alpha.py --fps 48 --choke 2 --despill` (48 fps; the matte
   pulled in 2 px and the edge colours spread outwards, which removed the dark green rim around him).
 - `dais.webp`: his forge dais (`prompts/tt-pedestal.txt`, take 2).
 - `gauge.webp`: the magma gauge (`prompts/tt-mult-totem.txt`); the numbers are HTML in its sockets.
-- Covers and a media background: `cover/` (`prompts/tt-cover.txt`, `tt-tile.txt`, `tt-media-bg.txt`).
+- Covers and a media background: `cover/`: `cover-16x9.png` (`prompts/tt-cover.txt`, repainted with the new symbols, take 1) and `cover-16x9-logo.png`, `tile-3x4.png` and `tile-3x4-logo.png` (`tt-tile.txt`), `media-bg-16x9.png` (`tt-media-bg.txt`), `logo.png` (the full-size logo).
 
 Lessons from Ghost Duels' iPhone 12 review apply from the start: H.264 twins of the clips for Apple devices, no VP9
 alpha there (animated WebP instead), and a light mode before release.
