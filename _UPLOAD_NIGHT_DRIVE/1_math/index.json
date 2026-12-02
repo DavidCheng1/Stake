@@ -23,6 +23,18 @@
             "cost": 235.0,
             "events": "books_super.jsonl.zst",
             "weights": "lookUpTable_super_0.csv"
+        },
+        {
+            "name": "long",
+            "cost": 135.0,
+            "events": "books_long.jsonl.zst",
+            "weights": "lookUpTable_long_0.csv"
+        },
+        {
+            "name": "grand",
+            "cost": 188.0,
+            "events": "books_grand.jsonl.zst",
+            "weights": "lookUpTable_grand_0.csv"
         }
     ]
 }

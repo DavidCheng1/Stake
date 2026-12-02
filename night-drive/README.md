@@ -53,8 +53,10 @@ synthwave. Status: concept art, round 2 (November 2026). No math, no frontend ye
 The first version for the Stake Engine dashboard (see `_UPLOAD_NIGHT_DRIVE/HOW_TO_UPLOAD.txt`):
 - **Math** `math-sdk/games/night_drive` (the prototype's math ported: ways with car multipliers, the 0.10× minimum
   win, wins in 0.1× steps, Drive-By, The Chase with moving cars and Nitro). Release layer from
-  `templates/stake-3star`: base 1×, Chance ×3 (`boost`) 2×, The Chase (`chase`) 76×, Super Chase (`super`) 235×,
-  every mode 96.00 %, 50,000× cap. 400k base, 200k Chance ×3, 40k per buy (0.37 GB of books). Run from math-sdk:
+  `templates/stake-3star`: base 1×, Chance ×3 (`boost`) 2×, The Chase (`chase`, 3 sunsets, 10 free spins) 76×,
+  Long Chase (`long`, 4 sunsets, 15 free spins) 135×, Grand Chase (`grand`, 5 sunsets, 20 free spins) 188×, Super
+  Chase (`super`) 235×, every mode 96.00 %, 50,000× cap. 3, 4 or 5 sunsets start 10, 15 or 20 free spins. The base
+  game's feel is pinned in `release.py` (`bonus_hr` 375 / 125, `base_hr` 4.4 / 3.4). 400k base, 200k Chance ×3, 40k per buy (0.37 GB of books). Run from math-sdk:
   `env\Scripts\python.exe games\night_drive\run.py` (needs cargo for the optimizer).
 - **Frontend** `night-drive-web`: plays the RGS's books (rgs.js from Ghost Duels), the Maestro Studios loader
   (loader.js), bet levels from authenticate (the 0.10 minimum bet is set on the Engine dashboard), resume of an open

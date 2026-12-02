@@ -93,7 +93,7 @@
       <div class="am-foot"><button id="amStart" class="am-start" disabled>Start</button><button id="amClose" class="am-close" aria-label="Close">×</button></div>
     </div>
 
-    <!-- the bonus menu: two bonuses for a price, and the Chance ×3 switch -->
+    <!-- the bonus menu: four bonuses for a price (The Chase with 3, 4 or 5 sunsets, Super Chase), and the Chance ×3 switch -->
     <div class="dlg" id="bonusDlg" hidden role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
       <div class="bonus-in">
         <button class="close" id="bonusClose" aria-label="Close">×</button>
@@ -106,6 +106,24 @@
               <h3>The Chase</h3><p>Starts 10 free spins right away.</p>
               <div class="price" id="costChase"></div>
               <button class="go" data-buy="chase">Get</button>
+            </div>
+          </div>
+          <div class="offer long">
+            <img class="offer-art" src="assets/offer-long.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">15 free spins</span>
+            <div class="offer-body">
+              <h3>Long Chase</h3><p>4 sunsets: starts 15 free spins right away.</p>
+              <div class="price" id="costLong"></div>
+              <button class="go" data-buy="long">Get</button>
+            </div>
+          </div>
+          <div class="offer grand">
+            <img class="offer-art" src="assets/offer-grand.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <span class="offer-tag">20 free spins</span>
+            <div class="offer-body">
+              <h3>Grand Chase</h3><p>5 sunsets: starts 20 free spins right away.</p>
+              <div class="price" id="costGrand"></div>
+              <button class="go" data-buy="grand">Get</button>
             </div>
           </div>
           <div class="offer super">
@@ -149,7 +167,7 @@
           <section><h3>Drive-By</h3><p>Now and then a car speeds across a row and leaves 2 to 4 wild cars behind.</p></section>
           <section><h3>The Chase</h3><p><b>3, 4 or 5 sunsets</b> anywhere start 10, 15 or 20 free spins. A reel holds at most one sunset. Every car that lands stays and drives one reel to the left before each spin. A car that drives off the board gives <b>+1 spin</b> (Nitro). Sunsets don't land during The Chase, so there are no re-triggers.</p></section>
           <section><h3>Ways</h3><p>Wins pay for 3, 4 or 5 matching symbols on neighbouring reels from the left, in any row (3125 ways). Values below are per way at your bet; ways add up, cars multiply. <b>Every win pays at least 0.10× the bet</b>, and each win is rounded to the nearest 0.10× the bet.</p></section>
-          <section><h3>Bonus</h3><p>The <b>Bonus</b> button opens: <b>The Chase</b> for <b id="rcChase"></b>× the bet (10 free spins), <b>Super Chase</b> for <b id="rcSuper"></b>× the bet (10 free spins, every car ×3 or more), and <b>Chance ×3</b>: while it is on, The Chase starts about 3× as often and every spin costs <b id="rcBoost"></b>× the bet. Each one shows its cost and asks you to confirm.</p></section>
+          <section><h3>Bonus</h3><p>The <b>Bonus</b> button opens: <b>The Chase</b> for <b id="rcChase"></b>× the bet (3 sunsets: 10 free spins), <b>Long Chase</b> for <b id="rcLong"></b>× the bet (4 sunsets: 15 free spins), <b>Grand Chase</b> for <b id="rcGrand"></b>× the bet (5 sunsets: 20 free spins), <b>Super Chase</b> for <b id="rcSuper"></b>× the bet (10 free spins, every car ×3 or more), and <b>Chance ×3</b>: while it is on, The Chase starts about 3× as often and every spin costs <b id="rcBoost"></b>× the bet. Each one shows its cost and asks you to confirm.</p></section>
           <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode; a round ends when the maximum win is reached.</p>
             <table class="modes" id="modesTable"><thead><tr><th>Mode</th><th>Cost</th><th>RTP</th><th>Max win</th></tr></thead><tbody></tbody></table></section>
           <section class="wide"><h3>Controls</h3><p><b>Spin</b> (the big white button with two arrows, or the space bar) plays one round. The arrows <b>˅ ˄</b> next to the bet lower and raise the bet; the line under it shows where the bet sits between the lowest and the highest. <b>Autoplay</b> (the round button with a circular arrow and a play sign): choose a number of spins and press Start; press it again or the space bar to stop. <b>Turbo</b> (the round button with a lightning bolt): faster animations, same results. While Chance ×3 is on, its tag on the left shows the price per spin and <b>Turn off</b> switches it off. <b>Bonus</b> (the square with the studio logo, left of the bar): the bonus menu. <b>Menu</b> (three lines): game info, music and effects volume, and sound on or off for every sound. A tap during a win or a message skips it.</p></section>

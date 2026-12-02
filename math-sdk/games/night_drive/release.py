@@ -55,6 +55,9 @@ LADDER = {
     "boost": {"cost": 2.0, "kind": "spin", "bonus_share": 0.60, "bonus_hr": 125, "base_hr": 3.4},
     "chase": {"cost": 76.0, "kind": "buy", "zero_rate": None},
     "super": {"cost": 235.0, "kind": "buy", "zero_rate": None},
+    # Long Chase (4 sunsets: 15 free spins) and Grand Chase (5 sunsets: 20 free spins); prices: natural averages 129.9x and 180.8x at 96%
+    "long": {"cost": 135.0, "kind": "buy", "zero_rate": None},
+    "grand": {"cost": 188.0, "kind": "buy", "zero_rate": None},
 }
 
 # criteria: share of the simulated books (not of the final odds; the optimizer sets those)

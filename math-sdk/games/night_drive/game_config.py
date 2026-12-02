@@ -79,7 +79,8 @@ class GameConfig(Config):
         cond = {"reel_weights": {self.basegame_type: {}, self.freegame_type: {}},
                 "boost": name == "boost", "super": name == "super"}
         if mode["kind"] == "buy":
-            cond["scatter_triggers"] = {3: 1}  # a bought Chase: 10 free spins
+            # a bought Chase lands with 3 sunsets (10 free spins), a Long Chase with 4 (15), a Grand Chase with 5 (20)
+            cond["scatter_triggers"] = {"long": {4: 1}, "grand": {5: 1}}.get(name, {3: 1})
         elif criteria in ("wincap", "freegame"):
             cond["scatter_triggers"] = dict(self.natural_scatters)
         if criteria == "wincap":

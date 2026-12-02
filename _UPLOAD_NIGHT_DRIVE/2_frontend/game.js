@@ -9,6 +9,8 @@ const MODES = [
   { name: "Chance ×3", mode: "BOOST", cost: 2, rtp: 96.00, maxWin: 50000 },
   { name: "The Chase", mode: "CHASE", cost: 76, rtp: 96.00, maxWin: 50000 },
   { name: "Super Chase", mode: "SUPER", cost: 235, rtp: 96.00, maxWin: 50000 },
+  { name: "Long Chase", mode: "LONG", cost: 135, rtp: 96.00, maxWin: 50000 },
+  { name: "Grand Chase", mode: "GRAND", cost: 188, rtp: 96.00, maxWin: 50000 },
 ];
 const modeOf = m => MODES.find(x => x.mode === String(m).toUpperCase()) || MODES[0];
 // book symbol names -> art; display names
@@ -206,8 +208,10 @@ const spinCost = () => bet() * modeOf(boostOn ? "BOOST" : "BASE").cost;
 function updateHud() {
   $("bal").textContent = RGS.replay ? "–" : RGS.formatBalance(balance); $("bet").textContent = money(bet()); // replays have no wallet
   $("costChase").textContent = money(modeOf("CHASE").cost * bet()); $("costSuper").textContent = money(modeOf("SUPER").cost * bet()); $("costBoost").textContent = money(modeOf("BOOST").cost * bet());
+  $("costLong").textContent = money(modeOf("LONG").cost * bet()); $("costGrand").textContent = money(modeOf("GRAND").cost * bet());
   $("boostCost").textContent = money(spinCost()); $("boostTag").hidden = !boostOn;
   $("rcChase").textContent = modeOf("CHASE").cost; $("rcSuper").textContent = modeOf("SUPER").cost; $("rcBoost").textContent = modeOf("BOOST").cost;
+  $("rcLong").textContent = modeOf("LONG").cost; $("rcGrand").textContent = modeOf("GRAND").cost;
   $("betTrack").style.setProperty("--p", BETS.length > 1 ? betIdx / (BETS.length - 1) : 0);
   const lock = busy || autoOn || loading || RGS.replay; $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
 }
@@ -491,7 +495,7 @@ async function spin(fromAuto = false) {
 }
 async function buy(kind) {
   if (busy || autoOn) return;
-  await play(kind === "super" ? "SUPER" : "CHASE");
+  await play(BUYS[kind] ? kind.toUpperCase() : "CHASE");
 }
 // a book cell -> a board cell
 const toGrid = b => b.map(col => col.map(s => s.name === "W" ? { id: "wild", m: s.m, car: s.car } : { id: SYM[s.name] }));
@@ -766,7 +770,14 @@ function ask(title, text, cost, yes = "Confirm") {
   });
 }
 
-// ---------- The bonus menu: The Chase, Super Chase (a price each) and the Chance ×3 switch ----------
+// ---------- The bonus menu: The Chase (3 sunsets), Long Chase (4), Grand Chase (5), Super Chase (a price each) and the
+// Chance ×3 switch; BUYS: each buy's title and what its confirmation says ----------
+const BUYS = {
+  chase: ["The Chase", "10 free spins. Start it for"],
+  long: ["Long Chase", "4 sunsets: 15 free spins. Start it for"],
+  grand: ["Grand Chase", "5 sunsets: 20 free spins. Start it for"],
+  super: ["Super Chase", "10 free spins, every car ×3 or more. Start it for"],
+};
 const bonusDlg = $("bonusDlg");
 function openBonus() {
   for (const b of bonusDlg.querySelectorAll("[data-buy]")) { const short = balance < modeOf(b.dataset.buy).cost * bet(); b.disabled = short; b.textContent = short ? "Not enough balance" : "Get"; }
@@ -780,7 +791,7 @@ bonusDlg.addEventListener("click", e => { if (e.target === bonusDlg) closeBonus(
 for (const b of bonusDlg.querySelectorAll("[data-buy]")) b.addEventListener("click", async () => {
   const kind = b.dataset.buy, cost = modeOf(kind).cost * bet(); sound.play("click", .5);
   if (busy || autoOn || balance < cost) return;
-  const ok = await ask(kind === "super" ? "Super Chase" : "The Chase", kind === "super" ? "10 free spins, every car ×3 or more. Start it for" : "10 free spins. Start it for", money(cost));
+  const ok = await ask(...BUYS[kind], money(cost));
   if (!ok) return;
   closeBonus(); buy(kind);
 });
@@ -919,7 +930,7 @@ if (RGS.social) {
   document.title = RGS.socialText(document.title);
 }
 // the loader waits for the first screen's pictures, the fonts and the RGS
-LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/logo-neon.webp", "assets/studio-ink.webp", "assets/offer-chase.webp", "assets/offer-super.webp", "assets/offer-boost.webp", "assets/grid.webp", "assets/boss.webp", "assets/card.webp", "assets/mult.webp",
+LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/logo-neon.webp", "assets/studio-ink.webp", "assets/offer-chase.webp", "assets/offer-super.webp", "assets/offer-long.webp", "assets/offer-grand.webp", "assets/offer-boost.webp", "assets/grid.webp", "assets/boss.webp", "assets/card.webp", "assets/mult.webp",
   ...PAYING.map(id => `assets/sym/${id}.webp`), "assets/sym/wild.webp", "assets/sym/scatter.webp"]);
 LOADER.onGesture(() => sound.init());
 boot();

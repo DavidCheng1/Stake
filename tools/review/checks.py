@@ -163,10 +163,12 @@ def basic(r):
 @group("invalid")
 def invalid(r):
     with r.browser("invalid") as b:
-        b.open(r.url(rgs_url="example.com"), 8)
-        if r.p.get("dismissIntro"):
-            b.click(r.p["dismissIntro"])
-        b.pump(2)
+        # rgs_url=example.com makes the game call the real https://example.com, which can take several seconds to fail
+        # on a slow network: wait for the error (up to 25 s) instead of a fixed time; some games show it after the intro
+        shown = f"(() => {{ const d = document.querySelector({json.dumps(r.sel['error'])}); return !!d && !d.hidden; }})()"
+        b.open(r.url(rgs_url="example.com"), 2)
+        if not b.wait_for(shown, 25, .25) and r.p.get("dismissIntro"):
+            b.click(r.p["dismissIntro"]); b.wait_for(shown, 10, .25)
         err = b.ev(f"(() => {{ const d = document.querySelector({json.dumps(r.sel['error'])}); return d && !d.hidden ? document.querySelector({json.dumps(r.sel['errorText'])}).textContent : null; }})()")
         r.add(274, "Fails correctly with an invalid rgs_url", bool(err), f"error shown: {err!r}")
 
