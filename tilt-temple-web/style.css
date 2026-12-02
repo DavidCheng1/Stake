@@ -124,6 +124,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; col
 .sym-anim { position: absolute; pointer-events: none; z-index: 2; }
 .sym.animating .art img { visibility: hidden; }
 .sym.win.animating .art { animation: none; }
+/* the gauntlet has no filmed animation (the video model refuses its picture): in a win it flexes and its core flares */
+.sym.gauntlet.win .art { animation: gauntletFlex .42s ease-in-out infinite alternate; }
+@keyframes gauntletFlex { 0% { transform: rotate(-7deg) scale(1.02); filter: brightness(1.1); } 100% { transform: rotate(6deg) scale(1.16); filter: brightness(1.45) drop-shadow(0 0 14px rgb(var(--magma))); } }
 .sym.win::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, rgb(255 200 90 / .55), rgb(var(--magma) / .25) 50%, transparent 70%);
   animation: winGlow .5s ease-in-out infinite alternate; }
 @keyframes winGlow { to { transform: scale(1.15); opacity: .7; } }

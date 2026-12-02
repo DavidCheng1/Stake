@@ -1,5 +1,5 @@
 {
- "_about": "Symbol animations for Turnstone Forge (tools/sprites/symanim.py --game tf): what each symbol is, its backdrop, its idle loop and its win. Style: bold vector-like 2D cartoon, thick dark outlines, magma orange with cyan accents. Fire-heavy symbols on magenta (green would turn their flames lime), the violet stone on green.",
+ "_about": "Symbol animations for Turnstone Forge (tools/sprites/symanim.py --game tf): what each symbol is, its backdrop, its idle loop and its win. Style: bold vector-like 2D cartoon, thick dark outlines, magma orange with cyan accents. Fire-heavy symbols on magenta (green would turn their flames lime), the violet stone on green. The gauntlet is left out: the video model refuses its picture (a clenched fist), whatever the prompt; it gets a CSS glow instead.",
  "symbols": {
   "salamander": {
    "bg": "magenta",
@@ -13,12 +13,6 @@
    "idle": "A drip of molten gold runs slowly down, a glint slides across the gold, the red gem glows softly.",
    "win": "The crown bounces up and spins half a turn, the red gem flashes brightly, molten gold sparks and a golden glow burst around it.",
    "warm": true
-  },
-  "gauntlet": {
-   "bg": "magenta",
-   "what": "a cartoon mechanical bronze gauntlet clenched into a fist, riveted plates, pistons and a glowing orange core",
-   "idle": "The orange core pulses with light, a small puff of steam escapes from a piston.",
-   "win": "The fist punches forward toward us, the core blazes bright orange, steam and sparks burst from the pistons."
   },
   "anvil": {
    "bg": "magenta",
