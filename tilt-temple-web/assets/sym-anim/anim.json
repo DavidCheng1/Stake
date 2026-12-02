@@ -49,6 +49,16 @@
    "settled": true
   }
  },
+ "gold": {
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.45,
+   "px": 243,
+   "settled": true
+  }
+ },
  "salamander": {
   "win": {
    "cols": 6,
