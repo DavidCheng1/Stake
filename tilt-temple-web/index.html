@@ -8,29 +8,41 @@
 </head>
 <body>
   <div class="game" id="game">
-    <!-- the forge cave: a filmed seamless loop over its first frame -->
+    <!-- the forge cave: a filmed seamless loop over its first frame; embers rise, the heat glows up in the free spins -->
     <img class="bg" src="assets/bg.webp" alt="" draggable="false">
     <video class="bgv" id="bgv" muted loop playsinline aria-hidden="true"></video>
+    <i class="heat" aria-hidden="true"></i>
+    <div class="embers" id="embers" aria-hidden="true"></div>
 
-    <!-- top left: the title (a painted logo comes later) -->
-    <h1 class="title"><span>Turnstone</span><span>Forge</span></h1>
+    <!-- top left: the logo (molten light flows through its cracks, a shine passes over the bronze) -->
+    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"><i class="logo-flow"></i><i class="logo-shine"></i></h1>
 
     <!-- left of the board: the magma gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
     <div class="gauge" id="gauge" aria-label="Turn multiplier">
       <img src="assets/gauge.webp" alt="" draggable="false">
       <div class="g-sockets" id="gSockets"></div>
     </div>
-    <div class="fs-box" id="fsBox" hidden><small>Free spins</small><b id="fsLeft">0</b><small class="fs-tot">Bonus win <span id="fsTot">€0.00</span></small></div>
+    <!-- free spins: spins left, the four turns to the next Forge Strike, the bonus win -->
+    <div class="fs-box" id="fsBox" hidden>
+      <small>Free spins</small><b id="fsLeft">0</b>
+      <div class="fs-pips" id="fsPips" aria-label="Turns to the next Forge Strike"><i></i><i></i><i></i><i></i></div>
+      <small class="fs-cap">Forge Strike</small>
+      <small class="fs-tot">Bonus win <span id="fsTot">€0.00</span></small>
+    </div>
 
-    <!-- the board: picture, glowing magma cracks and symbols turn as one block -->
+    <!-- the board: picture, glowing magma cracks, symbols and Heat Marks turn as one block -->
     <div class="wrap" id="wrap">
+      <i class="b-shadow" id="bShadow"></i>
       <div class="board" id="board"><i class="b-glow"></i><i class="b-flow"></i></div>
       <div class="syms" id="syms"></div>
+      <div class="marks" id="marks"></div>
       <div class="fx" id="fx"></div>
     </div>
     <div class="msg" id="msg">Press Spin</div>
 
-    <!-- the Forgemaster: a filmed idle loop over his still, a strike clip for the Forge Strike -->
+    <!-- the Forgemaster on his forge dais: a filmed idle loop over his still, a strike clip for the Forge Strike -->
+    <img class="dais" src="assets/dais.webp" alt="" draggable="false">
+    <i class="dais-glow" aria-hidden="true"></i>
     <div class="hero" id="hero" aria-hidden="true">
       <img src="assets/forgemaster.webp" alt="" draggable="false">
       <video id="heroIdle" muted loop playsinline></video>
@@ -57,7 +69,11 @@
       </div>
     </div>
 
-    <div class="overlay" id="overlay" hidden><div class="ov-in"><h2 id="ovTitle"></h2><p id="ovText"></p><button class="ov-go" id="ovGo">Continue</button></div></div>
+    <!-- free spins intro and retrigger -->
+    <div class="overlay" id="overlay" hidden><i class="rays"></i><div class="ov-in"><h2 id="ovTitle"></h2><p id="ovText"></p><div class="ov-feats" id="ovFeats"></div><button class="ov-go" id="ovGo">Continue</button></div></div>
+    <!-- win screens: Big, Mega, Epic, Legendary (and the bonus total); the amount counts up, each tier slams in -->
+    <div class="bigwin" id="bigwin" hidden><i class="rays"></i><div class="bw-fx" id="bwFx"></div>
+      <div class="bw-in"><div class="bw-title" id="bwTitle"></div><div class="bw-amt" id="bwAmt"></div><div class="bw-sub" id="bwSub"></div></div></div>
     <div class="flash" id="flash" aria-hidden="true"></div>
   </div>
   <script src="game.js"></script>

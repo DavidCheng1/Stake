@@ -2,12 +2,17 @@
 alpha channel: a character that stands over the game's background (Night Drive's main character).
 
     python tools/video/alpha.py <clip.mp4> <out.webm> [--size 551x980] [--loop 0.8] [--trim 0.15] [--crf 30] [--still out.webp]
+        [--fps 48] [--choke 2] [--despill]
 
 Every frame is keyed like the symbol animations (tools/sprites/symanim.py key(): the backdrop colour is unmixed, so
 soft edges keep their own colour), scaled to --size and encoded with ffmpeg as VP9 with alpha (yuva420p), every frame
 at an even rate. --loop closes the clip into a seamless loop: its last LOOP seconds are crossfaded into its first ones.
 --trim drops seconds at the end (models often stall there). --still writes the first frame, keyed, as WebP.
 Browsers without VP9 alpha (Safari) show the still instead (the page keeps it under the video).
+--fps draws in-between frames first (ffmpeg minterpolate, motion compensated, on the clip as filmed, backdrop and all):
+the models film at 24 fps, which looks choppy next to a 60 fps page. --choke pulls the matte in by that many pixels of
+the clip (the soft edge of the key is a dark rim of backdrop and compression around the character's own outline).
+--despill pulls green down to red everywhere (a character without green: fire keyed off green turns lime otherwise).
 """
 
 import argparse
@@ -25,6 +30,24 @@ from loop import ffmpeg  # noqa: E402
 import symanim  # noqa: E402
 
 
+def bleed(im):
+    """The colours of the edge spread into the fully transparent pixels around it. VP9 codes colour and alpha apart and
+    smears colour a few pixels (half-size chroma, blocks): with black around the character, that black would show as a
+    dark rim on its edge."""
+    import cv2
+    arr = np.asarray(im).astype(np.float32)
+    a = arr[..., 3:] / 255
+    fill = arr[..., :3].copy()
+    for sigma in (2, 6, 18):  # near pixels take the near edge's colour, far ones a wider average
+        num = cv2.GaussianBlur(arr[..., :3] * a, (0, 0), sigma)
+        den = cv2.GaussianBlur(a[..., 0], (0, 0), sigma)[..., None]
+        est = num / np.maximum(den, 1e-4)
+        hole = (a[..., 0] == 0) & (fill.sum(-1) == 0) & (den[..., 0] > 1e-3)
+        fill[hole] = est[hole]
+    arr[..., :3] = np.where(a > 0, arr[..., :3], fill)
+    return Image.fromarray(np.clip(arr + .5, 0, 255).astype(np.uint8), "RGBA")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("clip")
@@ -34,9 +57,22 @@ def main():
     p.add_argument("--trim", type=float, default=0.15)
     p.add_argument("--crf", type=int, default=30)
     p.add_argument("--still")
+    p.add_argument("--fps", type=float, default=0, help="interpolate to this frame rate first (e.g. 48)")
+    p.add_argument("--choke", type=int, default=0, help="pull the matte in by this many clip pixels")
+    p.add_argument("--despill", action="store_true", help="green never above red (characters without green)")
     a = p.parse_args()
     W, H = (int(v) for v in a.size.split("x"))
     import cv2
+    import tempfile
+    if a.fps:
+        tmp = os.path.join(tempfile.mkdtemp(prefix="alpha-"), "interp.mp4")
+        subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", "-i", a.clip, "-an", "-vf",
+                        f"minterpolate=fps={a.fps:g}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+                        "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-pix_fmt", "yuv444p", tmp], check=True)
+        a.clip = tmp
+    kern = None
+    if a.choke:
+        kern = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * a.choke + 1, 2 * a.choke + 1))
     cap = cv2.VideoCapture(a.clip); fps = round(cap.get(cv2.CAP_PROP_FPS) or 24); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     keep = max(2, n - round(a.trim * fps)) if a.trim else n
     out = []  # keyed and scaled frames, 8-bit RGBA, one at a time (full-size float frames would need gigabytes)
@@ -45,7 +81,13 @@ def main():
         if not ok:
             break
         rgb = cv2.cvtColor(f, cv2.COLOR_BGR2RGB).astype(np.float32)
-        out.append(Image.fromarray(symanim.key(rgb), "RGBA").resize((W, H), Image.LANCZOS))
+        kf = symanim.key(rgb)
+        if kern is not None:  # the matte pulled in: the dark rim of the key goes, the character's own outline stays
+            kf[..., 3] = cv2.erode(kf[..., 3], kern)
+            kf[kf[..., 3] == 0, :3] = 0
+        if a.despill:
+            kf[..., 1] = np.minimum(kf[..., 1], kf[..., 0])
+        out.append(Image.fromarray(kf, "RGBA").resize((W, H), Image.LANCZOS))
     if a.loop:
         k = round(a.loop * fps)
         body = out[:len(out) - k]
@@ -59,6 +101,7 @@ def main():
         out = body
     if a.still:
         out[0].save(a.still, quality=90, method=6)
+    out = [bleed(im) for im in out]
     enc = subprocess.Popen([ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
                             "-s", f"{W}x{H}", "-framerate", str(fps), "-i", "-", "-an", "-c:v", "libvpx-vp9",
                             "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-crf", str(a.crf), "-b:v", "0", "-row-mt", "1",
