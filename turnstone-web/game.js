@@ -38,7 +38,7 @@ const sound = (() => {
   try { const s = JSON.parse(localStorage.getItem("turnstoneForge.sound") || "{}"); muted = !!s.muted; if (s.sfx != null) sv = s.sfx / 100; if (s.music != null) mv = s.music / 100; } catch {}
   const buf = {}, lead = {}, span = {};
   const SFX = ["click", "spin", "land", "win", "burn", "turn", "gauge", "scatter", "wild", "strike", "forge", "eruption", "orb", "heat",
-    "fsstart", "spinsplus", "tierup", "count", "bigwin", "fsend", "buy"];
+    "fsstart", "spinsplus", "tierup", "count", "bigwin", "fsend", "buy", "tease", "eyeland"];
   // MP3 puts a little silence before every sound: sounds skip it, songs loop between their first and last real sample
   function edges(d) {
     const x = d.getChannelData(0); let a = 0, b = x.length - 1;
@@ -107,6 +107,7 @@ function liveClip(v, src) {
 liveClip($("logoVid"), APPLE ? "" : "assets/logo-loop.webm");
 if (APPLE && !RM) { const im = new Image(); im.onload = () => { $("logo").querySelector("img").src = im.src; $("logo").classList.add("has-anim"); }; im.src = "assets/logo-loop.webp"; }
 liveClip($("spinLava"), `assets/lava.${VEXT}`);
+const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire on black, screen-blended over a coming column
 if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
@@ -222,7 +223,14 @@ function hud() {
   drawPips();
   if (fs.on) game.classList.add("fs-mode");
 }
-const say = t => { $("msg").textContent = RGS.socialText(t); };
+// no running text under the board; say(text, true) shows a notice the player must see (no balance, autoplay stopped,
+// a connection problem, resuming a round) for a few seconds
+let sayT = 0;
+const say = (t, notice) => {
+  if (!notice) return;
+  const m = $("msg"); m.textContent = RGS.socialText(t); m.classList.add("on");
+  clearTimeout(sayT); sayT = setTimeout(() => m.classList.remove("on"), 3200);
+};
 const ladder = () => fs.on ? FS_LADDER : BASE_LADDER;
 const mult = () => { const l = ladder(); return l[Math.min(tilts, l.length - 1)]; };
 // the gauge: five glass windows from the bottom (x1 by the crucible) up; the reached ones glow, the current one is molten
@@ -369,16 +377,45 @@ async function newBoard(given) {
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (ids[r][c] === "eye") ids[r][c] = pick(LOWS);
     const spots = new Set(); while (spots.size < forceFs) spots.add(Math.floor(Math.random() * N * N)); spots.forEach(k => { ids[Math.floor(k / N)][k % N] = "eye"; }); forceFs = 0;
   }
-  const falls = [];
+  // Forge Eyes: each one that lands chimes (higher with every eye). Once 2 have landed and columns are still to come,
+  // the board zooms in, the rest of the forge darkens, a filmed column of fire rises on every coming column and they
+  // land one by one, slower, under a rising rumble
+  const eyesIn = c => ids.reduce((a, row) => a + (row[c] === "eye"), 0);
+  let seen = 0, teaseFrom = -1;
+  for (let c = 0; c < N - 1; c++) { seen += eyesIn(c); if (seen >= 2) { teaseFrom = c + 1; break; } }
+  if (RM) teaseFrom = -1;
+  const LAND = 520, STEP = 55, SLOW = 760, teaseAt = teaseFrom * STEP + LAND + 140; // LAND: a symbol falling 780 px lands ~520 ms after its delay
+  const colDelay = c => teaseFrom >= 0 && c >= teaseFrom ? teaseAt + (c - teaseFrom + 1) * SLOW - LAND : c * STEP;
+  const falls = []; let eyeNo = 0;
   for (let c = 0; c < N; c++) {
+    const d = colDelay(c);
     for (let r = N - 1; r >= 0; r--) {
       const s = grid[r][c] = makeSym(ids[r][c], r, c, r * CS - 780);
-      falls.push(fall(s, r * CS - 780, r, c * 55 + (N - 1 - r) * 18));
+      falls.push(fall(s, r * CS - 780, r, d + (N - 1 - r) * 18));
+      if (ids[r][c] === "eye") {
+        const k = eyeNo++, at = d + (N - 1 - r) * 18 + LAND;
+        sound.play("eyeland", .8, 1 + k * .09, T(at));
+        setTimeout(() => { s.el.classList.add("eye-land"); const [x, y] = center(r, c); sparks(x, y, 12, 1.1); shockwave(x, y); }, T(at));
+      }
     }
-    sound.play("land", .35, 1 + (Math.random() - .5) * .1, T(c * 55 + 330));
-    if (ids.some(row => row[c] === "eye")) sound.play("scatter", .55, 1, T(c * 55 + 380));
+    sound.play("land", .35, 1 + (Math.random() - .5) * .1, T(d + LAND));
   }
+  if (teaseFrom >= 0) tease(teaseFrom, c => colDelay(c) + LAND, teaseAt);
   await Promise.all(falls);
+}
+function tease(from, landAt, startAt) {
+  const cols = [];
+  setTimeout(() => {
+    game.classList.add("teasing"); const stop = sound.loop("tease", .55); sound.duck(true);
+    for (let c = from; c < N; c++) {
+      const col = document.createElement("div"); col.className = "tease-col"; col.style.left = PAD + c * CS + "px";
+      if (teaseClip) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.src = teaseClip; v.play().catch(() => {}); col.appendChild(v); }
+      fxEl.appendChild(col); cols.push(col);
+      setTimeout(() => col.classList.add("out"), T(landAt(c) - startAt - 60));
+      setTimeout(() => col.remove(), T(landAt(c) - startAt + 400));
+    }
+    setTimeout(() => { game.classList.remove("teasing"); stop(); sound.duck(false); }, T(landAt(N - 1) - startAt + 200));
+  }, T(startAt));
 }
 // a symbol falls to row r (and rights itself if the turn left it on its side)
 function fall(s, yFrom, r, delay = 0, rot = 0) {
@@ -521,7 +558,7 @@ async function spin(fromAuto = false) {
   if (ONLINE) { if (busy || loading || RGS.replay || (autoOn && !fromAuto)) return; return playOnline(boostOn ? "BOOST" : "BASE"); }
   if (busy || (autoOn && !fromAuto && !fs.on)) return;
   if (!fs.on) {
-    if (balance < spinCost()) { say("Not enough balance"); if (autoOn) stopAuto(); return; }
+    if (balance < spinCost()) { say("Not enough balance", true); if (autoOn) stopAuto(); return; }
     balance -= spinCost(); tilts = 0; drawGauge();
   }
   sound.init();
@@ -714,7 +751,7 @@ for (const b of bonusDlg.querySelectorAll("[data-buy]")) b.addEventListener("cli
   if (!await ask(MODES[kind].name, MODES[kind].text, money(cost))) return;
   closeBonus(); buy(kind);
 });
-function setBoost(on) { boostOn = on; hud(); $("boostToggle").setAttribute("aria-pressed", on); $("boostToggle").textContent = on ? "Turn off" : "Turn on"; say(on ? `Chance ×3 on: ${money(spinCost())} per spin` : "Chance ×3 off"); }
+function setBoost(on) { boostOn = on; hud(); $("boostToggle").setAttribute("aria-pressed", on); $("boostToggle").textContent = on ? "Turn off" : "Turn on"; say(on ? `Chance ×3 on: ${money(spinCost())} per spin` : "Chance ×3 off", true); }
 $("boostToggle").addEventListener("click", async () => {
   click();
   if (busy || autoOn) return;
@@ -758,7 +795,7 @@ $("muteBtn").addEventListener("click", () => { sound.init(); sound.toggle(); sho
 // ---------- Autoplay: pick a number of spins, then Start; the button shows the spins left and stops the run ----------
 const autoBtn = $("autoBtn"), autoMenu = $("autoMenu");
 function showAuto() { $("autoLeft").hidden = !autoOn; $("autoLeft").textContent = autoLeft === Infinity ? "∞" : autoLeft; autoBtn.setAttribute("aria-pressed", autoOn); }
-function stopAuto(msg) { autoOn = false; autoLeft = 0; showAuto(); hud(); if (msg) say(msg); }
+function stopAuto(msg) { autoOn = false; autoLeft = 0; showAuto(); hud(); if (msg) say(msg, true); }
 async function runAuto() {
   autoOn = true; autoLeft = autoChoice; showAuto(); hud();
   while (autoOn && autoLeft > 0) {
@@ -949,7 +986,7 @@ async function playEvents(events, mode = "BASE") {
 // (a round paying 0x is closed by the RGS already) [221, 222]
 async function playOnline(mode) {
   const cost = bet() * modeCost(mode);
-  if (balance < cost) { say("Not enough balance"); if (autoOn) stopAuto(); return; }
+  if (balance < cost) { say("Not enough balance", true); if (autoOn) stopAuto(); return; }
   busy = true; hud(); $("win").textContent = money(0); say("Good luck!"); sound.init();
   const t0 = performance.now();
   try {
@@ -959,7 +996,7 @@ async function playOnline(mode) {
     const wait = RGS.minimumRoundDuration - (performance.now() - t0);
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
   } catch (err) {
-    console.error(err); if (autoOn) stopAuto(); say(RGS.errorText(err));
+    console.error(err); if (autoOn) stopAuto(); say(RGS.errorText(err), true);
   } finally {
     busy = false; hud();
   }
@@ -981,14 +1018,14 @@ async function replayLoop(round) {
     [RGS.social ? "Total play amount" : "Total bet cost", money(total)], [RGS.social ? "Win multiplier" : "Payout multiplier", x(pm)], ["Total win", money(round.amount * pm)]];
   $("replayInfo").replaceChildren(...rows.map(([k, v]) => { const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
     row.className = "rp-row"; dt.textContent = T_(k); dd.textContent = v; row.append(dt, dd); return row; }));
-  betIdx = 0; BETS = [round.amount]; hud(); say("Replay");
+  betIdx = 0; BETS = [round.amount]; hud(); say("Replay", true);
   for (let first = true; ; first = false) {
     $("replayGo").textContent = first ? "Start replay" : "Replay again";
     $("replayDlg").hidden = false; $("replayGo").focus();
     await new Promise(res => $("replayGo").addEventListener("click", res, { once: true }));
     $("replayDlg").hidden = true; sound.init(); busy = true; hud();
     await playEvents(round.state, mode);
-    busy = false; hud(); say("Replay finished");
+    busy = false; hud(); say("Replay finished", true);
   }
 }
 // Start: authenticate (or load a replay), apply the bet levels and the jurisdiction, resume an open round [181, 187, 242]
@@ -996,7 +1033,7 @@ async function boot() {
   if (!ONLINE) { LOADER.ready(); return; }
   busy = true; hud(); say("Loading…");
   let s;
-  try { s = await RGS.init(); } catch (err) { console.error(err); LOADER.ready(); say(RGS.errorText(err)); showError(RGS.errorText(err)); return; }
+  try { s = await RGS.init(); } catch (err) { console.error(err); LOADER.ready(); say(RGS.errorText(err), true); showError(RGS.errorText(err)); return; }
   LOADER.ready();
   try {
     balance = s.balance; BETS = s.betLevels; betIdx = Math.max(0, BETS.indexOf(s.defaultBet));
@@ -1008,11 +1045,11 @@ async function boot() {
     await introDone;
     if (s.round) {
       if (s.round.amount) { if (!BETS.includes(s.round.amount)) BETS = [...BETS, s.round.amount].sort((a, b) => a - b); betIdx = BETS.indexOf(s.round.amount); }
-      busy = true; hud(); say("Resuming your round");
+      busy = true; hud(); say("Resuming your round", true);
       await runRound(s.round, s.round.mode);
       busy = false; hud();
     } else say("Press Spin");
-  } catch (err) { console.error(err); busy = false; hud(); say(RGS.errorText(err)); }
+  } catch (err) { console.error(err); busy = false; hud(); say(RGS.errorText(err), true); }
 }
 
 // ---------- Stake Engine: social wording (Stake.us), jurisdiction switches ----------

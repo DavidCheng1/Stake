@@ -2,27 +2,121 @@
   "_about": "Turnstone Forge sounds (tools/night_drive_audio.py --src audio-src/turnstone-forge --web turnstone-web/assets): one entry per file in turnstone-web/assets/sfx. Palette: a dwarven volcanic forge: anvils, heavy stone, fire, lava, steam, bronze gears; warm low brass, deep drums and taiko, cello; key of D minor; polished, never harsh, no voices.",
   "style": "polished fantasy slot game sound, warm and full, a dwarven volcanic forge: anvil metal, heavy stone, fire and lava, clean, no distortion, no clipping, no harsh or piercing highs, no hiss, in D minor, no voice",
   "sfx": [
-    {"name": "click", "s": 0.5, "prompt": "a soft short click of a heavy bronze button, a small warm metallic tick"},
-    {"name": "spin", "s": 1.0, "prompt": "a short deep stone rumble and a whoosh as a heavy stone game board shakes and clears"},
-    {"name": "land", "s": 0.5, "prompt": "a single punchy thud of heavy stones landing on a stone slab, short and solid"},
-    {"name": "win", "s": 1.2, "prompt": "a bright ringing anvil chime with a sparkling shimmer, a small win"},
-    {"name": "burn", "s": 1.0, "prompt": "a quick fire whoosh igniting and crackling, things catching fire and burning away into embers"},
-    {"name": "turn", "s": 1.6, "prompt": "a huge stone slab grinding as it rotates a quarter turn, ending in a deep heavy boom as it slams down"},
-    {"name": "gauge", "s": 1.0, "prompt": "molten lava bubbling up a bronze pipe with a rising whoomp and a bright metallic chime at the top, a multiplier rising"},
-    {"name": "scatter", "s": 1.4, "prompt": "a mystical magic eye opening with a glowing shimmering chime and a soft fire whoosh, a special symbol landing"},
-    {"name": "wild", "s": 1.0, "prompt": "a thick lava bubble popping with a hot sizzle and a deep warm boom"},
-    {"name": "strike", "s": 1.8, "prompt": "a massive blacksmith hammer striking an anvil, a huge metallic clang with a shower of sparks and a deep rumble after"},
-    {"name": "forge", "s": 0.6, "prompt": "a quick sharp anvil hammer tap with a bright metal ring and a small sizzle, metal being forged"},
-    {"name": "eruption", "s": 2.4, "prompt": "a volcano erupting: a deep rumble building into an explosion of lava and rocks, then splashes"},
-    {"name": "orb", "s": 0.8, "prompt": "a glob of lava falling through the air and splatting down with a hot sizzle"},
-    {"name": "heat", "s": 0.6, "prompt": "red-hot metal hissing and sizzling briefly, a short heat glow sound"},
-    {"name": "fsstart", "s": 3.0, "prompt": "a forge roaring to life: a huge bellows whoosh, a fire roar, a deep taiko drum hit and a heroic low brass chord, a bonus round begins"},
-    {"name": "spinsplus", "s": 1.0, "prompt": "two bright ringing anvil chimes rising, an extra free spin gained"},
-    {"name": "tierup", "s": 1.4, "prompt": "a big anvil clang with a powerful brass and drum hit, the win getting bigger"},
-    {"name": "count", "s": 2.0, "prompt": "a steady stream of gold coins tinkling and clinking into a pile, even and continuous"},
-    {"name": "bigwin", "s": 2.6, "prompt": "a triumphant short fanfare of warm low brass and anvil strikes with a deep drum roll, a big win, smooth"},
-    {"name": "fsend", "s": 2.6, "prompt": "a forge cooling down: a long steam hiss and a warm resolving brass chord, a bonus round ends"},
-    {"name": "buy", "s": 1.2, "prompt": "a heavy bronze coin slapped onto an anvil with a satisfying ring and a whoosh of fire"}
+    {
+      "name": "click",
+      "s": 0.5,
+      "prompt": "a soft short click of a heavy bronze button, a small warm metallic tick"
+    },
+    {
+      "name": "spin",
+      "s": 1.0,
+      "prompt": "a short deep stone rumble and a whoosh as a heavy stone game board shakes and clears"
+    },
+    {
+      "name": "land",
+      "s": 0.5,
+      "prompt": "a single punchy thud of heavy stones landing on a stone slab, short and solid"
+    },
+    {
+      "name": "win",
+      "s": 1.2,
+      "prompt": "a bright ringing anvil chime with a sparkling shimmer, a small win"
+    },
+    {
+      "name": "burn",
+      "s": 1.0,
+      "prompt": "a quick fire whoosh igniting and crackling, things catching fire and burning away into embers"
+    },
+    {
+      "name": "turn",
+      "s": 1.6,
+      "prompt": "a huge stone slab grinding as it rotates a quarter turn, ending in a deep heavy boom as it slams down"
+    },
+    {
+      "name": "gauge",
+      "s": 1.0,
+      "prompt": "molten lava bubbling up a bronze pipe with a rising whoomp and a bright metallic chime at the top, a multiplier rising"
+    },
+    {
+      "name": "scatter",
+      "s": 1.4,
+      "prompt": "a mystical magic eye opening with a glowing shimmering chime and a soft fire whoosh, a special symbol landing"
+    },
+    {
+      "name": "wild",
+      "s": 1.0,
+      "prompt": "a thick lava bubble popping with a hot sizzle and a deep warm boom"
+    },
+    {
+      "name": "strike",
+      "s": 1.8,
+      "prompt": "a massive blacksmith hammer striking an anvil, a huge metallic clang with a shower of sparks and a deep rumble after"
+    },
+    {
+      "name": "forge",
+      "s": 0.6,
+      "prompt": "a quick sharp anvil hammer tap with a bright metal ring and a small sizzle, metal being forged"
+    },
+    {
+      "name": "eruption",
+      "s": 2.4,
+      "prompt": "a volcano erupting: a deep rumble building into an explosion of lava and rocks, then splashes"
+    },
+    {
+      "name": "orb",
+      "s": 0.8,
+      "prompt": "a glob of lava falling through the air and splatting down with a hot sizzle"
+    },
+    {
+      "name": "heat",
+      "s": 0.6,
+      "prompt": "red-hot metal hissing and sizzling briefly, a short heat glow sound"
+    },
+    {
+      "name": "fsstart",
+      "s": 3.0,
+      "prompt": "a forge roaring to life: a huge bellows whoosh, a fire roar, a deep taiko drum hit and a heroic low brass chord, a bonus round begins"
+    },
+    {
+      "name": "spinsplus",
+      "s": 1.0,
+      "prompt": "two bright ringing anvil chimes rising, an extra free spin gained"
+    },
+    {
+      "name": "tierup",
+      "s": 1.4,
+      "prompt": "a big anvil clang with a powerful brass and drum hit, the win getting bigger"
+    },
+    {
+      "name": "count",
+      "s": 2.0,
+      "prompt": "a steady stream of gold coins tinkling and clinking into a pile, even and continuous"
+    },
+    {
+      "name": "bigwin",
+      "s": 2.6,
+      "prompt": "a triumphant short fanfare of warm low brass and anvil strikes with a deep drum roll, a big win, smooth"
+    },
+    {
+      "name": "fsend",
+      "s": 2.6,
+      "prompt": "a forge cooling down: a long steam hiss and a warm resolving brass chord, a bonus round ends"
+    },
+    {
+      "name": "buy",
+      "s": 1.2,
+      "prompt": "a heavy bronze coin slapped onto an anvil with a satisfying ring and a whoosh of fire"
+    },
+    {
+      "name": "tease",
+      "s": 4.0,
+      "prompt": "a tense rising shimmer of magical fire with a deep rumble slowly building up underneath, suspense before a big reveal, smooth and continuous"
+    },
+    {
+      "name": "eyeland",
+      "s": 1.2,
+      "prompt": "a bright magical bell chime with a whoosh of fire and a deep low boom, a special symbol slamming into place"
+    }
   ],
   "music": [
     {
