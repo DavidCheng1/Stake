@@ -21,7 +21,7 @@ its whole clip at IDLE_FPS from every 24/IDLE_FPS-th frame.
 
 --game nd works on Night Drive instead: its spec is symanim-nd.json, its stills night-drive/symbols/<id>.webp (high
 resolution), its sheets go to night-drive-web/assets/sym-anim/ and its takes to imagegen-out/nd-anim-<id>...
---game tf: Turnstone Forge (symanim-tf.json, tilt-temple/symbols/<id>.webp, tilt-temple-web/assets/sym-anim/).
+--game tf: Turnstone Forge (symanim-tf.json, turnstone/symbols/<id>.webp, turnstone-web/assets/sym-anim/).
 
 Needs numpy, Pillow and OpenCV (math-sdk's environment) and, for gen, the GEMINI_API_KEY like gen.py.
 """
@@ -43,8 +43,8 @@ GAMES = {
            "out": os.path.join(ROOT, "ghost-duels-web", "assets", "sym-anim"), "prefix": "anim"},
     "nd": {"spec": "symanim-nd.json", "still": os.path.join(ROOT, "night-drive", "symbols", "{}.webp"),
            "out": os.path.join(ROOT, "night-drive-web", "assets", "sym-anim"), "prefix": "nd-anim"},
-    "tf": {"spec": "symanim-tf.json", "still": os.path.join(ROOT, "tilt-temple", "symbols", "{}.webp"),
-           "out": os.path.join(ROOT, "tilt-temple-web", "assets", "sym-anim"), "prefix": "tf-anim"},
+    "tf": {"spec": "symanim-tf.json", "still": os.path.join(ROOT, "turnstone", "symbols", "{}.webp"),
+           "out": os.path.join(ROOT, "turnstone-web", "assets", "sym-anim"), "prefix": "tf-anim"},
 }
 SPEC = os.path.join(HERE, GAMES["gd"]["spec"])
 STILL = GAMES["gd"]["still"]

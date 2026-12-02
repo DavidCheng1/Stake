@@ -129,16 +129,16 @@ function strike() {
 
 // ---------- Symbols: weight, pay of a 5-cluster in x bet (pictures: assets/sym/<id>.webp) ----------
 const SYMS = {
-  fire: { w: 30, pay: .10, low: true }, frost: { w: 28, pay: .10, low: true }, violet: { w: 26, pay: .15, low: true },
-  gold: { w: 24, pay: .20, low: true }, jade: { w: 22, pay: .25, low: true },
-  anvil: { w: 10, pay: .40 }, gauntlet: { w: 8, pay: .50 }, crown: { w: 6, pay: .75 }, salamander: { w: 5, pay: 1.0 },
+  fire: { w: 30, pay: .5, low: true }, frost: { w: 28, pay: .6, low: true }, violet: { w: 26, pay: .8, low: true },
+  gold: { w: 24, pay: 1.0, low: true }, jade: { w: 22, pay: 1.4, low: true },
+  anvil: { w: 10, pay: 2.0 }, gauntlet: { w: 8, pay: 2.8 }, crown: { w: 6, pay: 4.0 }, salamander: { w: 5, pay: 5.5 },
   eye: { w: 1.5, pay: 0 }, wild: { w: 3.2, pay: 0 },
 };
 const NAMES = { fire: "Fire Turnstone", frost: "Frost Turnstone", violet: "Violet Turnstone", gold: "Gold Turnstone", jade: "Jade Turnstone",
   anvil: "Sword and Anvil", gauntlet: "Forge Gauntlet", crown: "Molten Crown", salamander: "Lava Salamander", eye: "Forge Eye", wild: "Lava Orb" };
 const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0), LOWS = Object.keys(SYMS).filter(k => SYMS[k].low);
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15]; // a cluster of 5, 6, ... 15+ pays this many times its 5-pay
-const BASE_LADDER = [1, 2, 3, 5, 10], FS_LADDER = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25];
+const BASE_LADDER = [1, 2, 3, 5, 10], FS_LADDER = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 10]; // the free spins' gauge: a step every 2 turns
 const MAX_WIN = 10000; // x the bet: a round stops there
 function randomSym() {
   const eyeW = boostOn && !fs.on ? 3 : 1; // Chance x3: Forge Eyes land three times as often
@@ -204,7 +204,7 @@ function place(s, r, c, y = r * CS) { s.r = r; s.c = c; s.el.style.transform = `
 function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.art.querySelector(".sym-anim")?.remove(); s.img.dataset.retry = ""; s.img.src = symUrl(id); }
 
 // ---------- HUD ----------
-const BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
+let BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
 let betIdx = 2, balance = 1000, busy = false, forceFs = 0, forceWin = false, forceErupt = false, boostOn = false; // force*: tests and recordings
 let autoOn = false, autoLeft = 0, autoChoice = 0, spaceOff = false;
 const bet = () => BETS[betIdx];
@@ -288,7 +288,7 @@ function findClusters() {
       }
       if (cells.length >= 5) {
         const hot = fs.on ? Math.max(...cells.map(([y, x]) => heatAt(y, x))) : 1; // the hottest Heat Mark under it
-        out.push({ id, cells, hot, pay: SYMS[id].pay * STEPS[Math.min(cells.length, 15) - 5] * hot });
+        out.push({ id, cells, hot, pay: Math.max(.1, Math.round(SYMS[id].pay * STEPS[Math.min(cells.length, 15) - 5] * hot * 10) / 10) }); // 0.1x steps
       }
     }
   }
@@ -357,15 +357,15 @@ function burn(s) {
 }
 
 // the old board drops away, a new one falls in column by column (each column lands with a thud)
-async function newBoard() {
+async function newBoard(given) {
   const old = grid.flat().filter(Boolean);
   old.forEach(s => s.el.animate([{ transform: s.el.style.transform }, { transform: `translate(${s.c * CS}px, ${820 + s.r * 20}px)` }],
     { duration: T(380), easing: "cubic-bezier(.5,0,1,.6)", delay: T(s.c * 30) }).finished.then(() => s.el.remove()));
   await sleep(old.length ? 420 : 0);
   grid = Array.from({ length: N }, () => Array(N).fill(null));
-  const ids = Array.from({ length: N }, () => Array.from({ length: N }, randomSym));
-  if (forceWin) { const id = pick(LOWS), r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
-  if (forceFs) { // a test or a bought bonus: exactly that many Forge Eyes land
+  const ids = given || Array.from({ length: N }, () => Array.from({ length: N }, randomSym));
+  if (forceWin && !given) { const id = pick(LOWS), r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
+  if (forceFs && !given) { // a test or a bought bonus: exactly that many Forge Eyes land
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (ids[r][c] === "eye") ids[r][c] = pick(LOWS);
     const spots = new Set(); while (spots.size < forceFs) spots.add(Math.floor(Math.random() * N * N)); spots.forEach(k => { ids[Math.floor(k / N)][k % N] = "eye"; }); forceFs = 0;
   }
@@ -451,7 +451,7 @@ async function tilt() {
 }
 
 // everything falls toward the new floor and rights itself, new symbols drop in from the new top
-async function settle() {
+async function settle(newId) {
   const falls = [];
   for (let c = 0; c < N; c++) {
     let w = N - 1;
@@ -461,7 +461,7 @@ async function settle() {
       falls.push(fall(s, r * CS, w, (N - 1 - w) * 12, 90)); w--;
     }
     for (let r = w, k = 0; r >= 0; r--, k++) {
-      const s = grid[r][c] = makeSym(randomSym(), r, c, (r - (w + 1)) * CS - 40);
+      const s = grid[r][c] = makeSym(newId ? newId(r, c) : randomSym(), r, c, (r - (w + 1)) * CS - 40);
       falls.push(fall(s, (r - (w + 1)) * CS - 40, r, 160 + c * 30 + k * 30));
     }
   }
@@ -480,9 +480,9 @@ async function forgeStrike() {
   flash(.9); shake(18, 520); shockwave(820, 470); pulseLogo();
   const present = LOWS.filter(id => grid.flat().some(s => s?.id === id));
   const id = present.length ? pick(present) : null;
-  fs.left += 2; fs.strikes++; hud(); bumpSpins();
-  floatText("+2 SPINS", 410, 300, true);
-  const hits = id ? grid.flat().filter(s => s?.id === id).sort((a, b) => b.c - a.c || a.r - b.r).slice(0, 5) : []; // from his side, up to 5
+  fs.left += 1; fs.strikes++; hud(); bumpSpins();
+  floatText("+1 SPIN", 410, 300, true);
+  const hits = id ? grid.flat().filter(s => s?.id === id).sort((a, b) => b.c - a.c || a.r - b.r).slice(0, 3) : []; // from his side, up to 3
   for (const s of hits) {
     const [x, y] = center(s.r, s.c);
     s.el.classList.add("struck"); sparks(x, y, 12, 1.1); shockwave(x, y); sound.play("forge", .7, .95 + Math.random() * .1);
@@ -518,6 +518,7 @@ function lavaDrop(s, delay) {
 // ---------- A spin ----------
 let spinWin = 0;
 async function spin(fromAuto = false) {
+  if (ONLINE) { if (busy || loading || RGS.replay || (autoOn && !fromAuto)) return; return playOnline(boostOn ? "BOOST" : "BASE"); }
   if (busy || (autoOn && !fromAuto && !fs.on)) return;
   if (!fs.on) {
     if (balance < spinCost()) { say("Not enough balance"); if (autoOn) stopAuto(); return; }
@@ -643,7 +644,7 @@ function winScreen(amount, title, sub = "", maxed = false) {
 // The bought bonuses: Molten Forge (every cell at least x2 for the whole bonus), White-Hot Forge (that, and the gauge
 // starts at x5)
 const FS_INFO = {
-  awakens: ["The Forge Awakens", 0, 0], molten: ["Molten Forge", 1, 0], whitehot: ["White-Hot Forge", 1, 4], // name, Heat Mark floor, gauge start
+  awakens: ["The Forge Awakens", 0, 0], molten: ["Molten Forge", 1, 0], whitehot: ["White-Hot Forge", 1, 8], // name, Heat Mark floor, gauge step (8 = x5)
 };
 async function startFs(n, kind = "awakens") {
   const [name, floor, gauge0] = FS_INFO[kind];
@@ -658,11 +659,11 @@ async function startFs(n, kind = "awakens") {
     { duration: T(1500), easing: "cubic-bezier(.5,0,.2,1)" }).finished;
   await s; await banner;
   fs.on = true; fs.left = n; fs.total = 0; fs.strikes = 0; fs.kind = kind; fs.floor = floor; tilts = gauge0; clearMarks();
-  if (floor) for (let k = 0; k < N * N; k++) setMark(k, floor, true);
+  if (floor && !ONLINE) for (let k = 0; k < N * N; k++) setMark(k, floor, true); // online the book's heat event sets them
   drawGauge(); hud();
 }
 async function endFs(maxed) {
-  const total = fs.total; balance += total; fs.on = false; hud();
+  const total = fs.total; if (!ONLINE) balance += total; fs.on = false; hud();
   sound.play("fsend", .9);
   await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed);
   game.classList.remove("fs-mode"); clearMarks(); fs.floor = 0; sound.music("music-base");
@@ -670,13 +671,14 @@ async function endFs(maxed) {
 }
 
 // ---------- The bonus menu: three bonuses for a price and the Chance x3 switch; each one is confirmed with its cost ----------
-// costs in x the bet are placeholders until the math is done (RTP 96 % for every mode)
+// costs in x the bet as in the math's release.py (every mode returns 96.00 %)
 const MODES = {
   BASE: { name: "Base game", cost: 1 }, BOOST: { name: "Chance ×3", cost: 2 },
-  awakens: { name: "The Forge Awakens", cost: 100, eyes: 3, spins: 8, text: "3 Forge Eyes: 8 free spins. Start it for" },
-  molten: { name: "Molten Forge", cost: 250, eyes: 4, spins: 10, text: "4 Forge Eyes: 10 free spins, every cell at least ×2. Start it for" },
-  whitehot: { name: "White-Hot Forge", cost: 500, eyes: 5, spins: 12, text: "5 Forge Eyes: 12 free spins, every cell at least ×2, the gauge starts at ×5. Start it for" },
+  awakens: { name: "The Forge Awakens", cost: 150, eyes: 3, spins: 8, text: "3 Forge Eyes: 8 free spins. Start it for" },
+  molten: { name: "Molten Forge", cost: 350, eyes: 4, spins: 10, text: "4 Forge Eyes: 10 free spins, every cell at least ×2. Start it for" },
+  whitehot: { name: "White-Hot Forge", cost: 850, eyes: 5, spins: 12, text: "5 Forge Eyes: 12 free spins, every cell at least ×2, the gauge starts at ×5. Start it for" },
 };
+const modeCost = mode => (MODES[mode] || MODES[mode.toLowerCase()] || { cost: 1 }).cost;
 let pendingBuy = null;
 const bonusDlg = $("bonusDlg");
 function openBonus() {
@@ -698,6 +700,7 @@ function ask(title, text, cost, yes = "Confirm") {
 async function buy(kind) {
   const cost = MODES[kind].cost * bet();
   if (busy || autoOn || fs.on || balance < cost) return;
+  if (ONLINE) { sound.play("buy", .9); return playOnline(kind.toUpperCase()); }
   balance -= cost; hud(); sound.play("buy", .9);
   // the bought round: the Forge Eyes land (tilts reset, no stake for the spin itself)
   pendingBuy = kind; forceFs = MODES[kind].eyes; balance += spinCost(); spin();
@@ -730,7 +733,7 @@ function paytable() {
   }));
   $("modesTable").tBodies[0].replaceChildren(...[MODES.BASE, MODES.BOOST, MODES.awakens, MODES.molten, MODES.whitehot].map(m => {
     const tr = document.createElement("tr");
-    [m.name, `${m.cost}× ${RGS.socialText("the bet")}`, "set with the math", `${MAX_WIN.toLocaleString(RGS.lang)}×`].forEach(t => { tr.insertCell().textContent = t; });
+    [m.name, `${m.cost}× ${RGS.socialText("the bet")}`, `${(96).toLocaleString(RGS.lang, { minimumFractionDigits: 2 })} %`, `${MAX_WIN.toLocaleString(RGS.lang)}×`].forEach(t => { tr.insertCell().textContent = t; });
     return tr;
   }));
   ["awakens", "molten", "whitehot"].forEach(k => { $("rc-" + k).textContent = MODES[k].cost; }); $("rc-boost").textContent = MODES.BOOST.cost;
@@ -781,9 +784,10 @@ $("amStart").addEventListener("click", () => { click(); autoMenu.hidden = true; 
 $("amClose").addEventListener("click", () => { click(); autoMenu.hidden = true; autoBtn.setAttribute("aria-expanded", false); });
 
 // ---------- The intro: the logo, three cards, a tap anywhere (it also starts the sound) ----------
-let introOpen = true;
+let introOpen = true, introDoneRes;
+const introDone = new Promise(r => { introDoneRes = r; });
 function closeIntro() {
-  if (!introOpen) return; introOpen = false;
+  if (!introOpen) return; introOpen = false; introDoneRes();
   sound.init(); sound.music("music-base"); sound.play("click", .5);
   $("intro").classList.add("out"); setTimeout(() => { $("intro").hidden = true; }, 500);
 }
@@ -798,8 +802,8 @@ $("turbo").addEventListener("click", () => { turbo = !turbo; $("turbo").setAttri
 // or dialog is open). Tests: W a guaranteed win, B free spins (no cost)
 addEventListener("keydown", e => {
   if (e.repeat) return;
-  if (e.code === "KeyW" && !busy && !fs.on && !autoOn && !introOpen) { forceWin = true; spin(); return; }
-  if (e.code === "KeyB" && !busy && !fs.on && !autoOn && !introOpen) { forceFs = 3; balance += spinCost(); spin(); return; }
+  if (!ONLINE && e.code === "KeyW" && !busy && !fs.on && !autoOn && !introOpen) { forceWin = true; spin(); return; }
+  if (!ONLINE && e.code === "KeyB" && !busy && !fs.on && !autoOn && !introOpen) { forceFs = 3; balance += spinCost(); spin(); return; }
   if (e.code !== "Space") return;
   e.preventDefault();
   if (spaceOff) return;
@@ -821,8 +825,197 @@ setInterval(() => {
   boardEl.querySelector(".b-glow").animate([{ opacity: .1 }, { opacity: .8 }, { opacity: .1 }], { duration: 1400, easing: "ease-in-out" });
 }, 7000);
 
-// ---------- Stake Engine: social wording (Stake.us), jurisdiction switches. Play still runs locally: the RGS calls
-// (authenticate, play, end-round, replay; rgs.js from Night Drive) come in with the math. ----------
+
+// ---------- Stake Engine rounds: with an rgs_url the game plays the RGS's books (math-sdk/games/turnstone_forge),
+// event by event; without one it plays locally (the same rules, random, for quick tests) ----------
+const ONLINE = !!new URLSearchParams(location.search).get("rgs_url");
+let loading = ONLINE;
+const SYM = { H1: "salamander", H2: "crown", H3: "gauntlet", H4: "anvil", L1: "jade", L2: "gold", L3: "violet", L4: "frost", L5: "fire", W: "wild", S: "eye" };
+const nm = s => SYM[typeof s === "string" ? s : s.name];
+const idsOf = board => Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, c) => nm(board[c][r]))); // book board[reel][row] -> ids[row][col]
+const cellOf = p => grid[p.row]?.[p.reel];
+const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
+
+// winInfo: the winners glow and come alive, their pays float up (the turn event burns them)
+async function evWins(ev) {
+  const cells = new Set(), b = bet();
+  ev.wins.forEach(w => w.positions.forEach(p => { const s = cellOf(p); if (s) cells.add(s); }));
+  let filmed = false;
+  cells.forEach(s => { s.el.classList.add("win"); if (playSymAnim(s, "win")) filmed = true; });
+  ev.wins.forEach(w => {
+    const n = w.positions.length, [x, y] = w.positions.reduce(([a, c], p) => { const [cx, cy] = center(p.row, p.reel); return [a + cx / n, c + cy / n]; }, [0, 0]);
+    const hot = w.meta?.clusterMult || 1;
+    floatText(money(w.win / 100 * b) + (fs.on && hot > 1 ? `<small>heat ×${hot}</small>` : ""), x, y);
+  });
+  const m = ev.wins[0]?.meta?.globalMult || 1, total = ev.totalWin / 100 * b;
+  sound.play("win", .8, 1 + Math.min(tilts, 6) * .04);
+  say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
+  await sleep(filmed ? 1150 : 900);
+  cells.forEach(s => s.el.classList.remove("win"));
+}
+// turn: the winners burn (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
+async function evTurn(ev) {
+  sound.play("burn", .8); if (fs.on) sound.play("heat", .5, 1, 120);
+  ev.molten.forEach(p => cellOf(p)?.el.classList.add("molten"));
+  ev.exploding.forEach(p => { const s = cellOf(p); if (s) { burn(s); grid[p.row][p.reel] = null; } });
+  await sleep(560);
+  await tilt();
+  tilts = ev.turns; drawGauge(); drawPips();
+  await settle((r, c) => nm(ev.board[c][r]));
+}
+// heat: the book's Heat Marks (where they are now and their level); new or hotter ones pop, cooled-off ones fade
+function evHeat(list) {
+  const next = new Map(list.map(m => [boardCell(m.row, m.reel), m.level]));
+  [...marks.keys()].forEach(k => {
+    if (next.has(k)) return;
+    const d = markEls.get(k); marks.delete(k); markEls.delete(k);
+    d.animate([{ opacity: 1 }, { opacity: 0, filter: "blur(6px)" }], { duration: T(450) }).finished.then(() => d.remove());
+  });
+  next.forEach((lv, k) => { const old = marks.get(k) || 0; if (lv !== old) setMark(k, lv, lv > old); });
+}
+async function evStrike(ev) {
+  say("Forge Strike!"); drawPips(true); $("fsPips").classList.add("ready");
+  await strike();
+  $("fsPips").classList.remove("ready");
+  sound.play("strike", 1); flash(.9); shake(18, 520); shockwave(820, 470); pulseLogo();
+  ev$.tot = ev.totalSpins; fs.left = ev$.tot - ev$.cur; fs.strikes++; hud(); bumpSpins();
+  floatText(`+${ev.spinsAdded} SPIN${ev.spinsAdded === 1 ? "" : "S"}`, 410, 300, true);
+  for (const p of ev.positions) {
+    const s = cellOf(p); if (!s) continue;
+    const [x, y] = center(p.row, p.reel);
+    s.el.classList.add("struck"); sparks(x, y, 12, 1.1); shockwave(x, y); sound.play("forge", .7, .95 + Math.random() * .1);
+    await sleep(110);
+    setId(s, "wild"); s.el.classList.add("forged");
+  }
+  drawPips();
+  await sleep(700);
+}
+async function evEruption(positions) {
+  say("Eruption!"); sound.play("eruption", .9);
+  game.classList.add("erupt"); shake(14, 900); flash(.45);
+  await sleep(450);
+  await Promise.all(positions.map((p, i) => cellOf(p) && lavaDrop(cellOf(p), i * 230)));
+  game.classList.remove("erupt");
+  await sleep(250);
+}
+// Plays a round's events in order: the boards, wins, turns and features, the free spins, the win screens
+async function playEvents(events, mode = "BASE") {
+  const b = bet(), kind = { AWAKENS: "awakens", MOLTEN: "molten", WHITEHOT: "whitehot" }[mode] || "awakens";
+  Object.assign(ev$, { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false });
+  let final = 0;
+  for (const ev of events) {
+    switch (ev.type) {
+      case "reveal":
+        if (ev.gameType === "freegame") say(`Free spin, ${fs.left} left`); else { tilts = 0; drawGauge(); }
+        sound.play("spin", .7); rumble();
+        await newBoard(idsOf(ev.board));
+        break;
+      case "winInfo": await evWins(ev); break;
+      case "updateTumbleWin": $("win").textContent = money(ev$.total + ev.amount / 100 * b); break;
+      case "turn": await evTurn(ev); break;
+      case "heat": evHeat(ev.marks); break;
+      case "gauge": tilts = ev.turns; drawGauge(true); break;
+      case "forgeStrike": await evStrike(ev); break;
+      case "eruption": await evEruption(ev.positions); break;
+      case "freeSpinTrigger": {
+        const eyes = ev.positions.map(cellOf).filter(Boolean);
+        eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
+        ev$.fs = true; ev$.before = ev$.total; ev$.tot = ev.totalFs;
+        await startFs(ev.totalFs, kind);
+        break;
+      }
+      case "freeSpinRetrigger": {
+        const eyes = ev.positions.map(cellOf).filter(Boolean), add = ev.totalFs - ev$.tot;
+        eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
+        ev$.tot = ev.totalFs; fs.left = ev$.tot - ev$.cur; hud(); bumpSpins();
+        await fsBanner(`+${add} Free spins`, `${eyes.length} Forge Eyes`);
+        break;
+      }
+      case "updateFreeSpin": ev$.cur = ev.amount; ev$.tot = ev.total; fs.left = ev$.tot - ev$.cur; hud(); break;
+      case "setTotalWin":
+        ev$.total = ev.amount / 100 * b; $("win").textContent = money(ev$.total);
+        if (fs.on) { fs.total = ev$.total - ev$.before; hud(); }
+        break;
+      case "wincap": ev$.maxed = true; say(`Max win ${money(MAX_WIN * b)}!`); break;
+      case "freeSpinEnd": fs.total = ev.amount / 100 * b; await endFs(ev$.maxed); break;
+      case "finalWin": final = ev.amount / 100 * b; break;
+    }
+  }
+  $("win").textContent = money(final);
+  say(ev$.maxed ? `Max win ${money(final)}!` : final ? `Win ${money(final)}` : "Press Spin");
+  if (!ev$.fs && final >= TIERS[0].x * b) await winScreen(final, "", "", ev$.maxed);
+}
+// A round: play debits the bet (times the mode's cost) on the RGS and returns the round's book; end-round credits a win
+// (a round paying 0x is closed by the RGS already) [221, 222]
+async function playOnline(mode) {
+  const cost = bet() * modeCost(mode);
+  if (balance < cost) { say("Not enough balance"); if (autoOn) stopAuto(); return; }
+  busy = true; hud(); $("win").textContent = money(0); say("Good luck!"); sound.init();
+  const t0 = performance.now();
+  try {
+    const res = await RGS.play(bet(), mode);
+    balance = res.balance; hud();
+    await runRound(res.round, mode);
+    const wait = RGS.minimumRoundDuration - (performance.now() - t0);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  } catch (err) {
+    console.error(err); if (autoOn) stopAuto(); say(RGS.errorText(err));
+  } finally {
+    busy = false; hud();
+  }
+}
+async function runRound(round, mode) {
+  await playEvents(round.state, (round.mode || mode || "BASE").toUpperCase());
+  if (round.active) { const end = await RGS.endRound(); balance = end.balance; }
+  hud();
+}
+function showError(text) { $("errText").textContent = text; $("errDlg").hidden = false; $("errReload").focus(); }
+$("errReload").addEventListener("click", () => location.reload());
+// Replay: a panel shows the round as Stake asks for it (mode, base bet, cost multiplier, total bet cost, payout
+// multiplier, total win) before it starts; afterwards it offers to watch it again [171-174]
+async function replayLoop(round) {
+  const mode = (round.mode || "BASE").toUpperCase(), name = (MODES[mode] || MODES[mode.toLowerCase()] || MODES.BASE).name;
+  const T_ = RGS.socialText, x = v => `${v.toLocaleString(RGS.lang, { maximumFractionDigits: 2 })}×`;
+  const cost = round.cost || 1, pm = Number(round.payoutMultiplier) || 0, total = round.amount * cost;
+  const rows = [["Mode", name], [RGS.social ? "Base play" : "Base bet", money(round.amount)], [RGS.social ? "Play multiplier" : "Cost multiplier", x(cost)],
+    [RGS.social ? "Total play amount" : "Total bet cost", money(total)], [RGS.social ? "Win multiplier" : "Payout multiplier", x(pm)], ["Total win", money(round.amount * pm)]];
+  $("replayInfo").replaceChildren(...rows.map(([k, v]) => { const row = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+    row.className = "rp-row"; dt.textContent = T_(k); dd.textContent = v; row.append(dt, dd); return row; }));
+  betIdx = 0; BETS = [round.amount]; hud(); say("Replay");
+  for (let first = true; ; first = false) {
+    $("replayGo").textContent = first ? "Start replay" : "Replay again";
+    $("replayDlg").hidden = false; $("replayGo").focus();
+    await new Promise(res => $("replayGo").addEventListener("click", res, { once: true }));
+    $("replayDlg").hidden = true; sound.init(); busy = true; hud();
+    await playEvents(round.state, mode);
+    busy = false; hud(); say("Replay finished");
+  }
+}
+// Start: authenticate (or load a replay), apply the bet levels and the jurisdiction, resume an open round [181, 187, 242]
+async function boot() {
+  if (!ONLINE) { LOADER.ready(); return; }
+  busy = true; hud(); say("Loading…");
+  let s;
+  try { s = await RGS.init(); } catch (err) { console.error(err); LOADER.ready(); say(RGS.errorText(err)); showError(RGS.errorText(err)); return; }
+  LOADER.ready();
+  try {
+    balance = s.balance; BETS = s.betLevels; betIdx = Math.max(0, BETS.indexOf(s.defaultBet));
+    const j = s.jurisdiction || {};
+    if (j.socialCasino && !RGS.social) { const u = new URL(location.href); u.searchParams.set("social", "true"); location.replace(u); return; }
+    applyJurisdiction(j);
+    loading = false; busy = false; hud(); $("win").textContent = money(0);
+    if (RGS.replay) { closeIntro(); autoBtn.hidden = $("bonusBtn").hidden = $("turbo").hidden = true; return await replayLoop(s.round); }
+    await introDone;
+    if (s.round) {
+      if (s.round.amount) { if (!BETS.includes(s.round.amount)) BETS = [...BETS, s.round.amount].sort((a, b) => a - b); betIdx = BETS.indexOf(s.round.amount); }
+      busy = true; hud(); say("Resuming your round");
+      await runRound(s.round, s.round.mode);
+      busy = false; hud();
+    } else say("Press Spin");
+  } catch (err) { console.error(err); busy = false; hud(); say(RGS.errorText(err)); }
+}
+
+// ---------- Stake Engine: social wording (Stake.us), jurisdiction switches ----------
 function applyJurisdiction(j = {}) {
   if (j.disabledAutoplay) autoBtn.hidden = true;
   if (j.disabledTurbo) { turbo = false; $("turbo").hidden = true; }
@@ -844,4 +1037,4 @@ drawGauge(); hud(); $("win").textContent = money(0);
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
 LOADER.onGesture(() => sound.init());
-LOADER.ready();
+boot();

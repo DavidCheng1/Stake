@@ -9,7 +9,7 @@ night-drive-web/assets/<name>.mp3 unless the file is there already. Sound effect
 each (not clipped, the least harsh: the smallest share of energy above 5 kHz) and finishes it into
 night-drive-web/assets/sfx/<name>.mp3: highs above 5 kHz softened (-6 dB per octave), a 5 ms fade in and a 60 ms
 fade out (no clicks), peaks at -4 dBFS. Uses the ELEVENLABS_API_KEY like tools/elevenlabs_sfx.py.
---src and --web point it at another game (Turnstone Forge: --src audio-src/turnstone-forge --web tilt-temple-web/assets).
+--src and --web point it at another game (Turnstone Forge: --src audio-src/turnstone-forge --web turnstone-web/assets).
 """
 
 import json

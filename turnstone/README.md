@@ -2,11 +2,19 @@
 
 An original slot for Stake Engine: a volcanic forge of bronze and obsidian, the Forgemaster (a dwarven smith with a
 mechanical arm and a magma hammer) on his forge dais beside a stone board that **turns**. Alpha: everything here may
-change. The folders keep the old name (`tilt-temple`, `tilt-temple-web`).
+change.
 
-Play the prototype: `tilt-temple-web/` (any static server, e.g. `python -m http.server` in that folder). Local random
-play only (balance 1,000 EUR), no RGS, no balanced math. Test keys: **W** a guaranteed win (to watch the turn), **B**
-free spins at no cost; the Buy bonus menu works with the play balance.
+| Folder | What it is |
+|---|---|
+| `turnstone/` | this README, the Gemini prompts (`prompts/`), the user's reference pictures (`ref/`), the high-resolution symbol stills (`symbols/`), covers and media pictures (`cover/`) |
+| `turnstone-web/` | the game (frontend) |
+| `math-sdk/games/turnstone_forge/` | the math (Stake math SDK): rules, reels, modes; `natural.py` and `debug_round.py` to check them |
+| `audio-src/turnstone-forge/` | the sound list and every ElevenLabs take |
+
+Play it against the real math (the way Stake serves it): `python tools/mock_rgs.py --web turnstone-web --publish
+math-sdk/games/turnstone_forge/library/publish_files --game turnstone_forge` and open the printed URL. Without an
+`rgs_url` (any static server in `turnstone-web/`) it plays locally with random boards, the same rules; test keys there:
+**W** a guaranteed win, **B** free spins at no cost.
 
 "Tilt Temple" was dropped (close to Relax Gaming's "Temple Tumble"). Other name ideas: Forge Turn, Magma Turn, Gearfall
 Forge. Check the final name against live titles (review item 253).
@@ -57,7 +65,7 @@ output with a mute, no scrolling or zoom at any size, nothing loaded from other 
 end-round, resume, replay, bet levels: `rgs.js` has them), `tools/review` with a profile for the game, a portrait layout
 for phones, a light mode for older phones.
 
-## Look, sound and assets (`tilt-temple-web/assets`)
+## Look, sound and assets (`turnstone-web/assets`)
 
 - `logo.webp` (`prompts/tt-logo.txt`, take 1); `logo-loop.webm` its filmed idle loop (`prompts/tf-logo-loop-video.txt`,
   keyed with `tools/video/alpha.py`), `logo-loop.webp` the animated WebP for Apple devices; `logo-glow.webp` its cracks as a
@@ -69,16 +77,16 @@ for phones, a light mode for older phones.
   it plays over every symbol that burns away.
 - `lava.webm` / `.mp4`: flowing lava inside the spin button (`prompts/tf-lava-video.txt`).
 - `sym/*.webp` (`prompts/tt-syms-high.txt`, `tt-syms-low.txt`; `tt-symbol-ideas.txt` is a prompt to brainstorm more);
-  high-resolution stills in `tilt-temple/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
+  high-resolution stills in `turnstone/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
 - `win/*.webp` the painted win titles (`prompts/tf-win-*.txt`), `win/*.webm` their filmed loops (`tf-win-video.txt`).
 - `offer-*.webp`: the bonus cards (`prompts/tf-offer-*.txt`).
 - `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp`; `dais.webp`; `gauge.webp`.
 - Sound: `sfx/*.mp3` (21 effects) and `music-base.mp3`, `music-fs.mp3` (seamless loops) from ElevenLabs, as set out in
   `audio-src/turnstone-forge/audio.json` (`tools/night_drive_audio.py --src audio-src/turnstone-forge --web
-  tilt-temple-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).
-- Covers: `cover/` (`cover-16x9.png`, `cover-16x9-logo.png`, `tile-3x4.png`, `tile-3x4-logo.png`, `media-bg-16x9.png`,
-  `logo.png`); v2 without logo: `cover-16x9-v2.png` (2752x1536, `prompts/tf-cover2.txt` take 1; `-1080p` and `-alt` take 2),
-  `media-bg-16x9-v2.png` (`prompts/tf-media-bg2.txt` take 1, and `-1080p`).
+  turnstone-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).
+- Covers and media (`cover/`): `cover-16x9.png` (2752x1536, no logo, `prompts/tf-cover.txt` take 1), `cover-16x9-1080p.png`,
+  `cover-16x9-alt.png` (take 2), `cover-16x9-logo.png` (1080p with the logo); `media-bg-16x9.png` (2752x1536, no logo,
+  `prompts/tf-media-bg.txt`) and `-1080p`; `tile-3x4.png` and `tile-3x4-logo.png` (`prompts/tt-tile.txt`); `logo.png`.
 - `card.webp`: the intro cards' painted bronze-and-obsidian panel (`prompts/tf-card.txt`, take 2).
 
 Lessons from Ghost Duels' iPhone 12 review apply from the start: H.264 twins of the clips for Apple devices, no VP9

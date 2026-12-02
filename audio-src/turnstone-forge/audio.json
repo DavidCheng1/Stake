@@ -1,5 +1,5 @@
 {
-  "_about": "Turnstone Forge sounds (tools/night_drive_audio.py --src audio-src/turnstone-forge --web tilt-temple-web/assets): one entry per file in tilt-temple-web/assets/sfx. Palette: a dwarven volcanic forge: anvils, heavy stone, fire, lava, steam, bronze gears; warm low brass, deep drums and taiko, cello; key of D minor; polished, never harsh, no voices.",
+  "_about": "Turnstone Forge sounds (tools/night_drive_audio.py --src audio-src/turnstone-forge --web turnstone-web/assets): one entry per file in turnstone-web/assets/sfx. Palette: a dwarven volcanic forge: anvils, heavy stone, fire, lava, steam, bronze gears; warm low brass, deep drums and taiko, cello; key of D minor; polished, never harsh, no voices.",
   "style": "polished fantasy slot game sound, warm and full, a dwarven volcanic forge: anvil metal, heavy stone, fire and lava, clean, no distortion, no clipping, no harsh or piercing highs, no hiss, in D minor, no voice",
   "sfx": [
     {"name": "click", "s": 0.5, "prompt": "a soft short click of a heavy bronze button, a small warm metallic tick"},

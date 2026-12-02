@@ -141,8 +141,8 @@
         <div class="rules">
           <section><h3>Cluster pays</h3><p>Groups of <b>5 or more</b> matching symbols that touch horizontally or vertically pay. Bigger groups pay more (see the pay table). The <b>Lava Orb</b> is wild: it joins any group. Groups of several symbols each pay.</p></section>
           <section><h3>The Turn</h3><p>After every win the winning symbols burn away and the <b>whole board turns a quarter turn clockwise</b>. Everything falls toward the new floor and new symbols drop in. Every turn in a spin raises the <b>magma gauge</b>: <b>×1, ×2, ×3, ×5, ×10</b>; the multiplier applies to every win.</p></section>
-          <section><h3>The Forge Awakens</h3><p><b>3, 4 or 5+ Forge Eyes</b> start <b>8, 10 or 12 free spins</b>; 3+ Forge Eyes in the free spins give <b>+5 spins</b>. The gauge <b>never cools</b>: it climbs with every turn for the whole bonus (up to ×25).</p></section>
-          <section><h3>Bonus features</h3><p><b>Molten Wilds</b>: a wild in a win stays for one more win. <b>Heat Marks</b>: every cell that bursts glows hotter, ×2 up to ×5; a group pays times the hottest mark under it; the marks turn with the board and cool a step each free spin. <b>Forge Strike</b>: every full turn (4 turns) +2 spins and up to 5 symbols of one kind forged into wilds. <b>Eruption</b>: now and then lava orbs rain onto the board as wilds.</p></section>
+          <section><h3>The Forge Awakens</h3><p><b>3, 4 or 5+ Forge Eyes</b> start <b>8, 10 or 12 free spins</b>; 3+ Forge Eyes in the free spins give <b>+5 spins</b>. The gauge <b>never cools</b>: it climbs a step every two turns for the whole bonus (×1, ×2, ×3, ×4, ×5, ×6, ×8, up to ×10).</p></section>
+          <section><h3>Bonus features</h3><p><b>Molten Wilds</b>: a wild in a win stays for one more win. <b>Heat Marks</b>: every cell that bursts glows hotter, ×2 up to ×5; a group pays times the hottest mark under it; the marks turn with the board and cool a step each free spin. <b>Forge Strike</b>: every full turn (4 turns) +1 spin and up to 3 symbols of one kind forged into wilds. <b>Eruption</b>: now and then lava orbs rain onto the board as wilds.</p></section>
           <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>The Forge Awakens</b> for <b id="rc-awakens"></b>× the bet (8 free spins), <b>Molten Forge</b> for <b id="rc-molten"></b>× the bet (10 free spins, every cell at least ×2), <b>White-Hot Forge</b> for <b id="rc-whitehot"></b>× the bet (12 free spins, every cell at least ×2, the gauge starts at ×5), and <b>Chance ×3</b>: while it is on, Forge Eyes land 3× as often and every spin costs <b id="rc-boost"></b>× the bet. Each one shows its cost and asks you to confirm.</p></section>
           <section><h3>Maximum win</h3><p>A round pays at most <b>10,000×</b> the bet; it ends when the maximum win is reached.</p></section>
           <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode.</p>
@@ -174,6 +174,15 @@
           <p>Win up to 10,000× the bet in one round.</p></div>
       </div>
       <p class="intro-go">Press anywhere to continue</p>
+    </div>
+    <!-- replay: the round (mode, base bet, cost multiplier, total bet cost, payout multiplier, total win), then play it -->
+    <div class="dlg confirm" id="replayDlg" hidden role="dialog" aria-modal="true" aria-labelledby="replayTitle">
+      <div class="confirm-in rp-card"><h3 id="replayTitle">Replay</h3><dl class="rp-info" id="replayInfo"></dl>
+        <p class="rp-note">A replay of an earlier round: your balance stays as it is.</p><div class="cf-btns"><button class="cf-yes" id="replayGo">Start replay</button></div></div>
+    </div>
+    <!-- a launch that cannot reach the RGS stops here -->
+    <div class="dlg confirm" id="errDlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="errTitle" aria-describedby="errText">
+      <div class="confirm-in"><h3 id="errTitle">Connection problem</h3><p id="errText"></p><div class="cf-btns"><button class="cf-yes" id="errReload">Reload</button></div></div>
     </div>
     <div class="flash" id="flash" aria-hidden="true"></div>
   </div>
