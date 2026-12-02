@@ -1,0 +1,12 @@
+The game board of a slot game, seen straight from the front, perfectly square: a 7 by 7 grid of square cells inside a
+heavy square frame, the board filling about 92 % of the canvas, centred. Match the first reference picture exactly in
+style and materials: the frame is dark bronze and brass plates with rivets and bolted corner brackets over black
+obsidian, thick clean dark outlines; the 49 cells are dark obsidian stone tiles cracked with thin glowing orange
+magma veins, separated by thin glowing orange grid lines, a soft magma glow pulsing from inside. The frame must be
+perfectly four-fold symmetric (identical on all four sides and at all four corners) so that it looks the same when
+the board is turned by 90 degrees: straight clean edges, no gears, pipes, spikes or parts sticking out of the frame
+anywhere, corners only slightly decorated with flat bolted bronze brackets that stay inside the square outline. The
+cells must be exactly square and equal, the grid exactly 7 by 7. Bold vector-like 2D cartoon game art, clean dark
+outlines, flat shading with two tones per colour, matching the reference pictures (the frame and cells from the
+first, the colours and light from the second). Not a 3D render, not photographic. No symbols in the cells, no
+characters, no text, no letters, no numbers, no logos.

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Tilt Temple (alpha)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- gradients shared by the placeholder symbols (inline SVG in game.js) until the painted symbols exist -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="gRuby" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a3200c"/></radialGradient>
+      <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8ffff"/><stop offset=".45" stop-color="#3ee6ff"/><stop offset="1" stop-color="#0b6f9c"/></linearGradient>
+      <linearGradient id="gAme" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c8ff"/><stop offset=".5" stop-color="#a04de0"/><stop offset="1" stop-color="#4a1a7a"/></linearGradient>
+      <radialGradient id="gGold" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f0b429"/><stop offset="1" stop-color="#8a5a06"/></radialGradient>
+      <linearGradient id="gJade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ffd9"/><stop offset=".5" stop-color="#3fcf6a"/><stop offset="1" stop-color="#0f6a33"/></linearGradient>
+      <linearGradient id="gBronze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d58e"/><stop offset=".45" stop-color="#c48a3a"/><stop offset="1" stop-color="#6e4216"/></linearGradient>
+      <radialGradient id="gMagma" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff2a8"/><stop offset=".35" stop-color="#ffab2e"/><stop offset=".75" stop-color="#ff4a12"/><stop offset="1" stop-color="#7a1404"/></radialGradient>
+      <radialGradient id="gEye" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#8ffcff"/><stop offset="1" stop-color="#0ab8d8"/></radialGradient>
+      <linearGradient id="gObs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5468"/><stop offset="1" stop-color="#1c1824"/></linearGradient>
+    </defs>
+  </svg>
+
+  <div class="game" id="game">
+    <img class="bg" src="assets/bg.webp" alt="" draggable="false">
+    <div class="glow-pit" aria-hidden="true"></div>
+    <!-- the stone king behind the temple: asleep, awake in the free spins -->
+    <div class="king" id="king" aria-hidden="true">
+      <img class="k-asleep" src="assets/king-asleep.webp" alt="" draggable="false">
+      <img class="k-awake" src="assets/king-awake.webp" alt="" draggable="false">
+    </div>
+
+    <!-- left: the title and the tilt multipliers -->
+    <div class="side left">
+      <h1 class="title"><span>Tilt</span><span>Temple</span></h1>
+      <div class="ladder" id="ladder" aria-label="Tilt multiplier"></div>
+      <div class="fs-box" id="fsBox" hidden><small>Free spins</small><b id="fsLeft">0</b></div>
+    </div>
+
+    <!-- the temple board: frame and cells turn as one block; the symbols on top -->
+    <div class="wrap" id="wrap">
+      <div class="board" id="board"><i class="plate t"></i><i class="plate b"></i><i class="plate l"></i><i class="plate r"></i><div class="cells"></div></div>
+      <div class="syms" id="syms"></div>
+      <div class="fx" id="fx"></div>
+    </div>
+
+    <!-- right: the dashboard -->
+    <div class="side right">
+      <div class="msg" id="msg">Press Spin</div>
+      <div class="stat"><small>Win</small><span id="win">€0.00</span></div>
+      <div class="stat"><small>Balance</small><span id="bal">€1,000.00</span></div>
+      <div class="bet-row">
+        <button class="rnd" id="betMinus" aria-label="Lower bet">−</button>
+        <div class="stat bet"><small>Bet</small><span id="bet">€1.00</span></div>
+        <button class="rnd" id="betPlus" aria-label="Raise bet">+</button>
+      </div>
+      <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14a36 36 0 1 1-34 24" /><path d="M8 22l9 18 18-9" /></svg></button>
+      <div class="opts">
+        <button class="opt" id="turbo" aria-pressed="false">Turbo</button>
+        <button class="opt" id="forceWin">Test: tilt</button>
+        <button class="opt" id="forceFs">Test: free spins</button>
+      </div>
+      <p class="alpha">Alpha prototype: random local play, no real math yet.</p>
+    </div>
+
+    <div class="overlay" id="overlay" hidden><div class="ov-in"><h2 id="ovTitle"></h2><p id="ovText"></p><button class="ov-go" id="ovGo">Continue</button></div></div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

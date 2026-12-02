@@ -1,0 +1,103 @@
+/* Tilt Temple alpha: a 1920x1080 stage scaled to the window; the temple board in the middle, the stone king above it */
+:root { --bronze: #c48a3a; --bronze-hi: #f6d58e; --bronze-lo: #5e3812; --magma: 255 122 26; --cyan: 62 230 255; --cs: 102.857px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0710; color: #f6e6cf; font-family: "Trebuchet MS", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #120a10; }
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* a slow magma pulse in the pit behind the board */
+.glow-pit { position: absolute; left: 560px; top: 250px; width: 800px; height: 800px; border-radius: 30px; pointer-events: none;
+  box-shadow: 0 0 120px 40px rgb(var(--magma) / .35); animation: pit 3.2s ease-in-out infinite; }
+@keyframes pit { 50% { box-shadow: 0 0 160px 60px rgb(var(--magma) / .5); } }
+
+/* the king: his crown is cut at the top of the picture, so he sits at the top edge, too big for the cave */
+.king { position: absolute; left: 50%; top: 0; width: 1500px; height: 303px; translate: -50% 0; pointer-events: none; }
+.king img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .9s ease; }
+.king .k-awake { opacity: 0; }
+.king.awake .k-asleep { opacity: 0; }
+.king.awake .k-awake { opacity: 1; filter: drop-shadow(0 0 22px rgb(var(--cyan) / .55)); animation: kingGlow 1.8s ease-in-out infinite; }
+@keyframes kingGlow { 50% { filter: drop-shadow(0 0 40px rgb(var(--cyan) / .85)); } }
+.king.breathe { animation: kingBreathe 5s ease-in-out infinite; }
+@keyframes kingBreathe { 50% { translate: -50% 4px; } }
+
+/* the board: 800 px, a 40 px bronze frame, 7 x 7 cells of 102.857 px */
+.wrap { position: absolute; left: 560px; top: 250px; width: 800px; height: 800px; }
+.board { position: absolute; inset: 0; border-radius: 22px; padding: 40px;
+  background:
+    radial-gradient(circle at 20px 20px, #ffe7a8 0 4px, #6e4216 5px 7px, transparent 8px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 20px) 20px, #ffe7a8 0 4px, #6e4216 5px 7px, transparent 8px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle at 20px calc(100% - 20px), #ffe7a8 0 4px, #6e4216 5px 7px, transparent 8px) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 20px) calc(100% - 20px), #ffe7a8 0 4px, #6e4216 5px 7px, transparent 8px) 0 0 / 100% 100% no-repeat,
+    conic-gradient(from 45deg, #b07a32, #f0c879, #9a6424, #e3b25e, #b07a32);
+  box-shadow: 0 0 0 4px #1a0e08, inset 0 0 0 4px #1a0e08, inset 0 0 0 9px #7a4a1a, 0 30px 60px rgb(0 0 0 / .6), 0 0 40px rgb(var(--magma) / .35); }
+/* bolted bronze plates in the middle of each side, the same on all four sides (the board looks the same after a turn) */
+.plate { position: absolute; z-index: 1; border-radius: 10px; background: linear-gradient(#f3cf86, #a66c28); box-shadow: 0 0 0 4px #1a0e08, inset 0 -6px 0 rgb(0 0 0 / .25);
+  background-image: radial-gradient(circle, #ffe7a8 0 4px, #5e3812 5px 6px, transparent 7px), radial-gradient(circle, #ffe7a8 0 4px, #5e3812 5px 6px, transparent 7px), linear-gradient(#f3cf86, #a66c28);
+  background-repeat: no-repeat; }
+.plate.t, .plate.b { left: 50%; width: 150px; height: 46px; translate: -50% 0; background-position: 18px 50%, calc(100% - 18px) 50%, 0 0; background-size: 16px 16px, 16px 16px, 100% 100%; }
+.plate.t { top: -3px; } .plate.b { bottom: -3px; }
+.plate.l, .plate.r { top: 50%; width: 46px; height: 150px; translate: 0 -50%; background-position: 50% 18px, 50% calc(100% - 18px), 0 0; background-size: 16px 16px, 16px 16px, 100% 100%; }
+.plate.l { left: -3px; } .plate.r { right: -3px; }
+.cells { position: relative; width: 100%; height: 100%; border-radius: 6px; overflow: hidden; background: url(assets/cells.webp) center / 100% 100%;
+  box-shadow: 0 0 0 4px #1a0e08, inset 0 0 40px rgb(0 0 0 / .7); }
+
+.syms { position: absolute; inset: 40px; overflow: hidden; border-radius: 6px; }
+.sym { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); will-change: transform; }
+.sym .art { position: absolute; inset: 9%; display: grid; place-items: center; transition: filter .2s; }
+.sym .art svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 3px rgb(0 0 0 / .55)); }
+.sym.win .art { animation: symWin .5s ease-in-out infinite alternate; }
+@keyframes symWin { to { transform: scale(1.14); filter: brightness(1.35) drop-shadow(0 0 12px rgb(var(--magma))); } }
+.sym.eye .art svg { filter: drop-shadow(0 0 10px rgb(var(--cyan) / .7)) drop-shadow(0 4px 3px rgb(0 0 0 / .55)); }
+
+.fx { position: absolute; inset: 0; pointer-events: none; }
+.spark { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(#fff4b0, rgb(var(--magma)) 60%, transparent 70%); }
+.float { position: absolute; translate: -50% -50%; font: 900 44px/1 "Trebuchet MS", sans-serif; color: #fff4d0; white-space: nowrap;
+  -webkit-text-stroke: 2px #4a1a04; paint-order: stroke fill; text-shadow: 0 0 18px rgb(var(--magma)), 0 4px 0 #4a1a04; }
+.ring { position: absolute; border-radius: 50%; border: 6px solid rgb(var(--magma) / .9); translate: -50% -50%; }
+
+/* left: title, ladder of tilt multipliers, free spins */
+.side { position: absolute; top: 300px; bottom: 40px; display: flex; flex-direction: column; align-items: center; }
+.side.left { left: 40px; width: 480px; top: 330px; }
+.side.right { right: 40px; width: 480px; top: 330px; gap: 16px; }
+.title { margin: 0 0 26px; display: grid; justify-items: center; line-height: .9; font-weight: 900; text-transform: uppercase; letter-spacing: .04em;
+  background: linear-gradient(#fff1c2, #f0b04a 45%, #9a5512 55%, #f6d58e); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 #2a1406) drop-shadow(0 0 18px rgb(var(--magma) / .6)); }
+.title span:first-child { font-size: 104px; } .title span:last-child { font-size: 74px; letter-spacing: .12em; }
+.ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: 100%; }
+.rung { display: grid; place-items: center; height: 84px; border-radius: 12px; font: 900 34px/1 "Trebuchet MS", sans-serif; color: #b8946a;
+  background: linear-gradient(#3a2a2e, #1e1418); box-shadow: 0 0 0 3px #1a0e08, inset 0 0 0 2px #6e4a2a; transition: all .3s; }
+.rung.on { color: #fff6d8; background: linear-gradient(#f6c46a, #b0601a); box-shadow: 0 0 0 3px #1a0e08, 0 0 26px rgb(var(--magma) / .9); transform: scale(1.1); }
+.rung.fs { color: #e8ffff; background: linear-gradient(#57f0ff, #0a7c9c); box-shadow: 0 0 0 3px #1a0e08, 0 0 26px rgb(var(--cyan) / .9); }
+.fs-box { margin-top: 26px; display: grid; justify-items: center; padding: 12px 40px; border-radius: 16px; background: rgb(8 30 40 / .8); box-shadow: 0 0 0 3px #1a0e08, 0 0 30px rgb(var(--cyan) / .6); }
+.fs-box[hidden] { display: none; }
+.fs-box small { font-size: 22px; text-transform: uppercase; letter-spacing: .1em; color: #9ff4ff; } .fs-box b { font-size: 72px; color: #fff; text-shadow: 0 0 20px rgb(var(--cyan)); }
+
+/* right: the dashboard */
+.msg { min-height: 40px; font-size: 26px; font-weight: 700; text-align: center; color: #ffd9a0; text-shadow: 0 2px 4px #000; }
+.stat { display: grid; justify-items: center; width: 100%; padding: 8px; border-radius: 14px; background: rgb(18 10 14 / .72); box-shadow: 0 0 0 2px #6e4a2a; }
+.stat small { font-size: 18px; text-transform: uppercase; letter-spacing: .12em; color: #c9a070; }
+.stat span { font-size: 40px; font-weight: 900; color: #fff3d6; font-variant-numeric: tabular-nums; }
+.bet-row { display: flex; align-items: center; gap: 14px; width: 100%; } .bet-row .bet { flex: 1; }
+.rnd { width: 66px; height: 66px; border-radius: 50%; border: none; font: 900 40px/1 sans-serif; color: #2a1406; cursor: pointer; background: linear-gradient(#f6d58e, #b07a32); box-shadow: 0 0 0 3px #1a0e08, 0 4px 0 #5e3812; }
+.rnd:disabled, .spin:disabled, .opt:disabled { filter: grayscale(.7) brightness(.6); cursor: default; }
+.spin { width: 190px; height: 190px; margin-top: 6px; border-radius: 50%; border: none; cursor: pointer; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, #ffe7a8, #f08a2a 45%, #8a2c08); box-shadow: 0 0 0 6px #1a0e08, 0 0 0 12px #c48a3a, 0 0 0 16px #1a0e08, 0 0 50px rgb(var(--magma) / .7); transition: transform .15s; }
+.spin:hover:not(:disabled) { transform: scale(1.05); }
+.spin svg { width: 120px; height: 120px; fill: none; stroke: #2a1406; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.spin.go svg { animation: spinIco .6s linear infinite; }
+@keyframes spinIco { to { transform: rotate(360deg); } }
+.opts { display: flex; gap: 12px; }
+.opt { padding: 10px 18px; border-radius: 12px; border: none; font: 700 20px "Trebuchet MS", sans-serif; cursor: pointer; color: #f6e6cf; background: #2a1a20; box-shadow: 0 0 0 2px #6e4a2a; }
+.opt[aria-pressed="true"] { background: #b06a1a; color: #fff; }
+.alpha { margin: auto 0 0; font-size: 16px; opacity: .55; text-align: center; }
+
+.overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgb(6 2 8 / .72); }
+.overlay[hidden] { display: none; }
+.ov-in { display: grid; justify-items: center; gap: 10px; padding: 50px 80px; border-radius: 26px; text-align: center; background: linear-gradient(#2a1a22, #120a10);
+  box-shadow: 0 0 0 4px #1a0e08, 0 0 0 10px #c48a3a, 0 0 0 14px #1a0e08, 0 0 80px rgb(var(--cyan) / .5); animation: ovIn .4s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes ovIn { from { transform: scale(.7); opacity: 0; } }
+.ov-in h2 { margin: 0; font-size: 84px; text-transform: uppercase; color: #e8ffff; text-shadow: 0 0 30px rgb(var(--cyan)), 0 5px 0 #0a3a4a; }
+.ov-in p { margin: 0; font-size: 36px; color: #ffe2b0; }
+.ov-go { margin-top: 16px; padding: 18px 60px; border-radius: 18px; border: none; font: 900 34px "Trebuchet MS", sans-serif; text-transform: uppercase; cursor: pointer;
+  color: #2a1406; background: linear-gradient(#ffe7a8, #f0a03a); box-shadow: 0 6px 0 #8a4a12; }
+
+@media (prefers-reduced-motion: reduce) { .glow-pit, .king, .king img, .sym.win .art { animation: none !important; } }
