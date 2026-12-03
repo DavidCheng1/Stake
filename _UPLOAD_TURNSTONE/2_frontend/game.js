@@ -12,6 +12,20 @@
 const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// A browser may refuse to start a video before the player's first tap, even a muted one (Edge with autoplay set to
+// block, on the Stake Engine page). A play() refused for that is started again at the first tap or key, so every clip
+// the game starts early (background, logo, spin button, the Forgemaster) still comes alive.
+(() => {
+  const play = HTMLMediaElement.prototype.play, waiting = [];
+  const go = () => waiting.splice(0).forEach(f => f());
+  ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, go, true));
+  HTMLMediaElement.prototype.play = function () {
+    return play.call(this).catch(e => {
+      if (!e || e.name !== "NotAllowedError") throw e;
+      return new Promise((res, rej) => waiting.push(() => play.call(this).then(res, rej)));
+    });
+  };
+})();
 let turbo = false;
 // the game runs 1.3x its designed speed; turbo about 3.3x
 const T = ms => (RM ? .5 : turbo ? .3 : 1 / 1.3) * ms;
@@ -289,7 +303,7 @@ function hud() {
   $("betLine").style.setProperty("--p", betIdx / (BETS.length - 1));
   const lock = busy || fs.on || autoOn;
   $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
-  $("spin").disabled = busy || fs.on || autoOn; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock;
+  $("spin").disabled = busy || fs.on || autoOn || RGS.replay; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock; // a replay never bets
   $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
   $("boostTag").hidden = !boostOn || fs.on; $("boostCost").textContent = money(spinCost());
   drawPips();
@@ -697,8 +711,9 @@ async function eyesFull() {
 // middle out, the Forgemaster strikes, a white flash, the cave shakes; then the Max Win screen
 // molten gold erupting on black (filmed, assets/maxwin.webm / .mp4), screen-blended behind the max win: used once the
 // file is there; without it a molten glow rises in CSS
-let eruptClip = "";
-if (!RM) fetch(`assets/maxwin.${VEXT}`, { method: "HEAD" }).then(r => { if (r.ok) eruptClip = `assets/maxwin.${VEXT}`; }).catch(() => {});
+// (not filmed yet: set it to `assets/maxwin.${VEXT}` once those files are in assets; no HEAD check, the Stake Engine's
+// file server refuses HEAD requests)
+const eruptClip = "";
 async function maxOverload() {
   if (RM) return;
   game.classList.add("overload"); sound.play("eruption", 1); sound.duck(true);
@@ -786,7 +801,7 @@ function setTierArt(cls, name) {
 }
 ["big", "mega", "epic", "legendary", "max"].forEach(cls => {
   const im = new Image(); im.onload = () => { (tierArt[cls] ||= {}).img = true; }; im.src = `assets/win/${cls}.webp`;
-  if (!APPLE) fetch(`assets/win/${cls}.webm`, { method: "HEAD" }).then(r => { if (r.ok) (tierArt[cls] ||= {}).vid = true; }).catch(() => {});
+  if (!APPLE) (tierArt[cls] ||= {}).vid = true; // every tier has its clip; one that fails to load leaves the still (no HEAD check: Stake's file server refuses it)
 });
 // hold: it stays until a click (or Space), as at the end of the free spins; autoplay and replays still move on
 function winScreen(amount, title, sub = "", maxed = false, hold = false) {
