@@ -112,33 +112,47 @@ if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-bl
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
-// The Forgemaster's clips cut to each other on matching poses, never crossfade (two half-transparent layers let the
-// forge show through him). The incoming clip goes on top at once and the outgoing one stays under it until the
-// incoming has put a frame on screen, so he is there in every frame, however slowly a device decodes.
+// The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
+// stays fully there under it, then the outgoing fades out under the incoming. He is never see-through (two layers
+// fading at once would let the forge show through him) and there is no hard cut.
 const framed = v => new Promise(res => {
   let done = false; const go = () => { if (!done) { done = true; res(); } };
   setTimeout(go, 250);
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); else requestAnimationFrame(() => requestAnimationFrame(go));
 });
+const heroFade = (el, a, b, ms) => RM || !ms ? Promise.resolve() :
+  el.animate([{ opacity: a }, { opacity: b }], { duration: ms, easing: "ease-in-out" }).finished.catch(() => {});
 let heroZ = 1, heroCut = 0;
-function heroShow(v) {
-  const my = ++heroCut;
+function heroShow(v, ms = 260) {
+  const my = ++heroCut, outs = HERO_VIDS.filter(x => x !== v && x.classList.contains("on"));
   v.style.zIndex = ++heroZ; v.classList.add("on");
-  return framed(v).then(() => {
+  return Promise.all([framed(v), outs.length ? heroFade(v, 0, 1, ms) : null]).then(() => {
     if (my !== heroCut) return;
     hero.classList.add("has-vid"); // the still under the clips goes once a clip is really showing
-    HERO_VIDS.forEach(x => { if (x !== v && x.classList.contains("on")) { x.classList.remove("on"); if (x !== heroIdle) x.pause(); } });
+    return Promise.all(outs.map(x => heroFade(x, 1, 0, ms * .7))).then(() => {
+      if (my !== heroCut) return;
+      outs.forEach(x => { x.classList.remove("on"); if (x !== heroIdle) x.pause(); });
+    });
   });
 }
+// a video set to a moment (resolves once that frame is ready, or after 400 ms)
+const heroSeek = (v, t) => new Promise(res => {
+  if (Math.abs(v.currentTime - t) < .01) return res();
+  const go = () => { clearTimeout(k); res(); }, k = setTimeout(go, 400);
+  v.addEventListener("seeked", go, { once: true }); v.currentTime = t;
+});
+// Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
+// differs least from the clip's first or last frame); the handovers happen there
+const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: 2.817, arm: 2.817, strike: .7 };
 // now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
 // same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
-// It begins and ends in the idle loop's first pose: it takes over the moment the loop starts over, the loop waits on
-// its first frame meanwhile and carries on from there. Not on Apple devices (no VP9 alpha there)
+// It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
+// to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
 const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
 let heroActing = null, lastAct = "";
 function heroActsLoad() {
   HERO_ACTS.forEach(n => {
-    const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fm-act-${n}.webm`;
+    const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fm-act-${n}.webm`; v.dataset.act = n;
     hero.appendChild(v); heroActs[n] = v; HERO_VIDS.push(v);
   });
 }
@@ -159,18 +173,18 @@ function heroAct() {
   const wait = () => {
     if (heroActing !== v) return;
     const t = heroIdle.currentTime;
-    // the loop starts over (time drops back after the loop's second half; a small jitter is not a restart)
-    if (!(t < last && last > heroIdle.duration / 2)) { last = t; requestAnimationFrame(wait); return; }
-    heroIdle.pause(); // it holds its first pose while the moment takes over
-    v.play().then(() => heroActing === v ? heroShow(v).then(() => { heroIdle.currentTime = 0; }) : v.pause(), end);
+    if (!(last < HERO_IN && t >= HERO_IN)) { last = t; requestAnimationFrame(wait); return; } // not there yet
+    heroIdle.pause(); // the loop holds the matching pose under the moment while it fades in (a late frame is set back)
+    heroSeek(heroIdle, HERO_IN).then(() => heroActing === v && v.play()).then(() => heroActing === v ? heroShow(v) : v.pause(), end);
   };
   requestAnimationFrame(wait);
 }
-// the moment is over (or failed): the loop carries on from its first pose
+// the moment is over (or failed): the loop comes back at the frame closest to the pose the moment ended in
 function heroActEnd() {
   const v = heroActing; heroActing = null;
-  if (heroIdle.paused) heroIdle.play().catch(() => {});
-  if (!heroIdle.classList.contains("on") || (v && v.classList.contains("on"))) heroShow(heroIdle);
+  const shown = v && v.classList.contains("on");
+  const back = () => { heroIdle.play().catch(() => {}); if (!heroIdle.classList.contains("on") || shown) heroShow(heroIdle); };
+  if (shown) heroSeek(heroIdle, HERO_OUT[v.dataset.act] ?? 0).then(back); else back();
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
 // the strike: the clip takes over while it plays (Apple and reduced motion: a bounce); resolves on impact
@@ -180,8 +194,8 @@ function strike() {
     if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
     heroActing = null; // a moment playing (or about to) gives way: the strike's cut hides and stops it
     heroStrike.currentTime = 0;
-    heroStrike.play().then(() => heroShow(heroStrike), bounce);
-    heroStrike.onended = () => { if (heroIdle.paused) heroIdle.play().catch(() => {}); heroShow(heroIdle); };
+    heroStrike.play().then(() => heroShow(heroStrike, 140), bounce);
+    heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle); });
     setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
   });
 }

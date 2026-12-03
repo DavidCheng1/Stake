@@ -16,6 +16,7 @@ import argparse
 import sys
 import io
 import json
+import re
 import mimetypes
 import os
 import random
@@ -154,9 +155,24 @@ class Handler(BaseHTTPRequestHandler):
             return
         with open(file, "rb") as f:
             body = f.read()
-        self.send_response(200)
+        # byte ranges, as a CDN serves them: without them a browser can only seek a video back to its start
+        size, rng = len(body), re.match(r"bytes=(\d*)-(\d*)$", (self.headers.get("Range") or "").strip())
+        if rng and (rng.group(1) or rng.group(2)):
+            a, b = rng.group(1), rng.group(2)
+            start, end = (max(0, size - int(b)), size - 1) if a == "" else (int(a), min(int(b), size - 1) if b else size - 1)
+            if start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            body = body[start:end + 1]
+        else:
+            self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(file)[0] or "application/octet-stream")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Accept-Ranges", "bytes")
         self.end_headers()
         self.wfile.write(body)
 
