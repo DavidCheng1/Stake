@@ -163,12 +163,12 @@ const heroSeek = (v, t) => new Promise(res => {
 });
 // Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
 // differs least from the clip's first or last frame); the handovers happen there
-const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: 2.817, arm: 2.817, strike: .7 };
+const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: .5, arm: 2.817, strike: .7 };
 // now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
 // same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
 // It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
 // to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
-const HERO_ACTS = ["twirl", "arm"], heroActs = {}; // brow: filmed again (its hand went through the hammer)
+const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
 let heroActing = null, lastAct = "";
 function heroActsLoad() {
   HERO_ACTS.forEach(n => {

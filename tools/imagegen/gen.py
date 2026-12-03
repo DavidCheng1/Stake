@@ -347,8 +347,12 @@ def main():
         p.add_argument("--res", default="720p")
         p.add_argument("--n", type=int, default=1)
         p.add_argument("--task", help="image_to_video: the first --ref is the first frame")
+        p.add_argument("--model", help=f"video model (default {VIDEO_MODEL}; e.g. gemini-omni-1.1-flash when it is down)")
         p.add_argument("--yes", action="store_true")
-        video(p.parse_args())
+        a = p.parse_args()
+        if a.model:
+            globals()["VIDEO_MODEL"] = a.model
+        video(a)
         return
     if len(sys.argv) > 1 and sys.argv[1] == "cut":
         p = argparse.ArgumentParser()
