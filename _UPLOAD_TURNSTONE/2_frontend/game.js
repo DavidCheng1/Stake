@@ -1,13 +1,14 @@
 "use strict";
-// Turnstone Forge (alpha prototype). A 7x7 forge board with cluster pays (5+ touching) and the Turn: after every win the
+// Turnstone Forge. A 7x7 forge board with cluster pays (5+ touching) and the Turn: after every win the
 // winners burn away, the whole board turns 90 degrees clockwise as one block, everything falls toward the new floor and
 // new symbols drop in; each turn raises the multiplier on the magma gauge (x1 x2 x3 x5 x10).
 // Free spins "The Forge Awakens" (3+ Forge Eyes): the gauge never cools; Molten Wilds: a wild in a win stays for one more
 // win; Heat Marks: every cell that bursts glows hotter (x2 x3 x4 x5), turning with the board, and cools a step each free
-// spin; Forge Strike every full turn (4 turns): +2 spins and up to 5 of one low symbol forged into wilds; Eruption: now and
+// spin; Forge Strike every full turn (4 turns): +1 spin and up to 3 of one low symbol forged into wilds; Eruption: now and
 // then lava orbs rain onto the board as wilds. Bonus buys: The Forge Awakens, Molten Forge, White-Hot Forge and Chance x3
-// (prices are placeholders until the math). Max win 50,000x the bet. Win screens: Big, Mega, Epic, Legendary, Max.
-// Local random play: no RGS and no balanced math yet. Tests: W = a guaranteed win, B = free spins (no cost).
+// (150x, 350x, 850x; 2x per spin). Max win 50,000x the bet. Win screens: Big, Mega, Epic, Legendary, Max.
+// With an rgs_url it plays the RGS's books (math-sdk/games/turnstone_forge); without one it plays locally, random, for
+// quick tests: W = a guaranteed win, B = free spins (no cost).
 
 const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
@@ -248,7 +249,12 @@ Object.keys(SYMS).forEach(id => { new Image().src = symUrl(id); });
 const symAnim = { meta: {}, img: {} };
 fetch("assets/sym-anim/anim.json").then(r => r.ok ? r.json() : {}).then(m => {
   symAnim.meta = m;
-  for (const id in m) for (const kind in m[id]) { const im = new Image(); im.src = `assets/sym-anim/${id}-${kind}.webp`; im.decode().then(() => { symAnim.img[id + "-" + kind] = im; }, () => {}); }
+  // each sheet is decoded once, off the main thread, into an ImageBitmap the canvas draws from directly: drawn from the
+  // picture itself, a sheet (up to 1470 px square) was decoded again on its first win, freezing a slow phone ~0.1 s each
+  for (const id in m) for (const kind in m[id]) {
+    const im = new Image(); im.src = `assets/sym-anim/${id}-${kind}.webp`;
+    im.decode().then(() => window.createImageBitmap ? createImageBitmap(im).catch(() => im) : im).then(b => { symAnim.img[id + "-" + kind] = b; }, () => {});
+  }
 }).catch(() => {});
 function playSymAnim(s, kind) {
   const m = symAnim.meta[s.id]?.[kind], im = symAnim.img[s.id + "-" + kind];
