@@ -31,7 +31,7 @@ Forge. Check the final name against live titles (review item 253).
 - **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10 (the numbers sit in its glass windows).
 - **Forge Eyes:** a reel never shows two at once; an Eye stays where it lands until the board turns, then flies into
   the Eye counter left of the board (so no Eye ever turns with the board); the Eyes left at the end of the spin count too.
-- **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes in a spin = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
+- **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes in a spin = 8 / 10 / 12 spins (3 / 4 / 5+ in the bonus: +3 / +4 / +5). The way in: the
   Forgemaster strikes, the forge heats up (the cave glows hotter, more embers, his dais and aura burn), the board catches
   fire (a filmed ring of fire races round its frame) and makes a full turn while the bonus's name and its spins slam in
   over it; no box, no button. The features are explained in the game info.

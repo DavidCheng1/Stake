@@ -1,7 +1,7 @@
 """Turnstone Forge rounds. A spin: the board is drawn; while it has a win, the win is paid (times the gauge, and in the
 free spins the hottest Heat Mark under it), the winners burn away and the board turns (game_executables.turn). Free
 spins: each spin the Heat Marks cool a step and now and then an Eruption drops wilds; the gauge never cools; every full
-turn (4 turns) the Forge Strike adds 2 spins and forges up to 5 of a low symbol into wilds; 3+ Forge Eyes: +5 spins."""
+turn (4 turns) the Forge Strike adds 1 spin and forges up to 3 of a low symbol into wilds; 3 / 4 / 5+ Forge Eyes: +3 / +4 / +5 spins."""
 from game_override import GameStateOverride
 from game_config import STRIKE_EVERY
 from game_events import heat_event, gauge_event

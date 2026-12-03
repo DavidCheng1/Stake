@@ -36,10 +36,10 @@ class GameConfig(SampleConfig):
         sizes = [(n, n) for n in range(5, 15)] + [(15, 49)]
         self.paytable = self.convert_range_table({(sz, s): round(p * STEPS[i], 4) for s, p in PAY5.items() for i, sz in enumerate(sizes)})
         self.special_symbols = {"wild": ["W"], "scatter": ["S"]}
-        # 3 / 4 / 5+ Forge Eyes: 8 / 10 / 12 free spins; 3+ in the free spins: +5
+        # 3 / 4 / 5+ Forge Eyes: 8 / 10 / 12 free spins; in the free spins 3 / 4 / 5+: +3 / +4 / +5
         self.freespin_triggers = {
             self.basegame_type: {n: {3: 8, 4: 10}.get(n, 12) for n in range(3, 50)},
-            self.freegame_type: {n: 5 for n in range(3, 50)},
+            self.freegame_type: {n: min(n, 5) for n in range(3, 50)},
         }
         self.anticipation_triggers = {self.basegame_type: 2, self.freegame_type: 2}
         self.reels = {r: self.read_reels_csv(os.path.join(self.reels_path, f"{r}.csv")) for r in ("BR0", "BB0", "FR0", "WCAP")}

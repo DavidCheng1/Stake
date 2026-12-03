@@ -643,7 +643,7 @@ let eyesGot = 0;
 const eyeBox = $("eyeBox"), eyeSocks = [...$("eyeSocks").children];
 function drawEyes(pop) {
   eyeBox.hidden = !eyesGot; eyeBox.classList.toggle("full", eyesGot >= 3);
-  $("eyeNote").textContent = RGS.socialText(fs.on ? "3 Eyes: +5 spins" : "3 Eyes: free spins");
+  $("eyeNote").textContent = RGS.socialText(fs.on ? "3-5 Eyes: +3 to +5 spins" : "3 Eyes: free spins");
   eyeSocks.forEach((k, i) => {
     k.classList.toggle("on", i < eyesGot);
     if (pop && i === eyesGot - 1) { k.classList.remove("pop"); void k.offsetWidth; k.classList.add("pop"); }
@@ -740,7 +740,7 @@ async function spin(fromAuto = false) {
   if (eyeTotal >= 3) {
     await collectEyes(eyes); await eyesFull();
     const n = { 3: 8, 4: 10 }[eyeTotal] ?? 12;
-    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await fsBanner("+5 Free spins", `${eyeTotal} Forge Eyes`); }
+    if (fs.on) { const add = Math.min(eyeTotal, 5); fs.left += add; hud(); bumpSpins(); await fsBanner(`+${add} Free spins`, `${eyeTotal} Forge Eyes`); }
     else await startFs(n, pendingBuy || "awakens");
   }
   pendingBuy = null;
