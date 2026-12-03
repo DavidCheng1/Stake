@@ -168,7 +168,7 @@ const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: 2.817, arm: 2.817, strike
 // same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
 // It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
 // to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
-const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
+const HERO_ACTS = ["twirl", "arm"], heroActs = {}; // brow: filmed again (its hand went through the hammer)
 let heroActing = null, lastAct = "";
 function heroActsLoad() {
   HERO_ACTS.forEach(n => {
