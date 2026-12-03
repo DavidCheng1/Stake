@@ -41,9 +41,15 @@ const UA = navigator.userAgent;
 const APPLE = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) || (/Safari\//.test(UA) && !/Chrom(e|ium)|Android|Edg\//.test(UA));
 const VEXT = APPLE ? "mp4" : "webm";
 
-// ---------- Stage: 1920x1080 scaled to the window ----------
-const game = $("game");
-function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); game.style.transform = `translate(-50%, -50%) scale(${s})`; }
+// ---------- Stage: 1920x1080 in landscape, 1080x1920 in portrait (a window taller than wide: a phone held upright),
+// scaled to fit. Portrait grows with the phone (9:16 up to 9:20); the extra height (--dy) is shared out by the layout
+// (style.css, "Portrait") between the top, the board and the band under it ----------
+function fit() {
+  const port = innerHeight > innerWidth; game.classList.toggle("port", port);
+  const w = port ? 1080 : 1920, h = port ? Math.round(Math.min(2400, Math.max(1920, 1080 * innerHeight / innerWidth))) : 1080;
+  game.style.width = w + "px"; game.style.height = h + "px"; game.style.setProperty("--dy", (port ? h - 1920 : 0) + "px");
+  const s = Math.min(innerWidth / w, innerHeight / h); game.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
 fit(); addEventListener("resize", fit);
 
 // ---------- Sound: effects and two songs (base, free spins) that crossfade; music and effects volume, mute ----------
@@ -305,7 +311,7 @@ function hud() {
   $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
   $("spin").disabled = busy || fs.on || autoOn || RGS.replay; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock; // a replay never bets
   $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
-  $("boostTag").hidden = !boostOn || fs.on; $("boostCost").textContent = money(spinCost());
+  $("bet").parentElement.classList.toggle("boost", boostOn && !fs.on); // Chance x3 on: the bet (what a spin costs) glows light blue
   drawPips();
   if (fs.on) game.classList.add("fs-mode");
 }
@@ -678,9 +684,9 @@ function drawEyes(pop) {
   });
 }
 function resetEyes() { eyesGot = 0; eyeBox.classList.remove("fire"); drawEyes(); }
-// game coordinates of an element's centre (the game is scaled to the window)
+// game coordinates of an element's centre (the game is scaled to the window; its stage is 1920 or 1080 wide)
 function gamePoint(el) {
-  const g = game.getBoundingClientRect(), r = el.getBoundingClientRect(), k = g.width / 1920;
+  const g = game.getBoundingClientRect(), r = el.getBoundingClientRect(), k = g.width / game.offsetWidth;
   return [(r.left + r.width / 2 - g.left) / k, (r.top + r.height / 2 - g.top) / k];
 }
 // the Eyes leave the board one after the other and fly in an arc into their sockets, each lighting up as it arrives
@@ -982,7 +988,6 @@ $("boostToggle").addEventListener("click", async () => {
   if (!await ask("Chance ×3", `Forge Eyes land 3× as often, so the free spins start more often. While it is on, every spin is ${MODES.BOOST.cost}× the bet:`, `${money(MODES.BOOST.cost * bet())} per spin`, "Turn on")) return;
   setBoost(true); closeBonus();
 });
-$("boostOff").addEventListener("click", () => { if (busy || autoOn) return; click(); setBoost(false); });
 
 // ---------- Game info: rules, the pay table at the current bet, modes, controls ----------
 function paytable() {

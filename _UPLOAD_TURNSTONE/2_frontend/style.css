@@ -308,7 +308,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .menu, .auto-menu, .bonus-in, .confirm-in, .dlg-in { background: linear-gradient(170deg, #3a1c10, #140806 70%); color: #f6e6cf;
   box-shadow: 0 0 0 3px #1a0e08, 0 0 0 7px #b07a32, 0 0 0 10px #1a0e08, 0 20px 60px rgb(0 0 0 / .6), 0 0 50px rgb(var(--magma) / .35); }
 .menu { position: absolute; left: 360px; bottom: 210px; width: 470px; padding: 14px 22px; border-radius: 22px; z-index: 26; display: grid; gap: 6px; }
-.menu[hidden], .auto-menu[hidden], .dlg[hidden], .intro[hidden], .boost-tag[hidden] { display: none; }
+.menu[hidden], .auto-menu[hidden], .dlg[hidden], .intro[hidden] { display: none; }
 .m-row { display: flex; align-items: center; gap: 20px; min-height: 76px; padding: 0 6px; border: none; background: none; color: #fff; font: 800 25px var(--num); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; text-align: left; }
 .m-row svg { width: 38px; height: 38px; fill: #ffd27a; flex: none; }
 .m-row + .m-row { border-top: 1px solid rgb(255 220 160 / .12); }
@@ -336,11 +336,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .am-start:disabled { opacity: .4; cursor: default; box-shadow: none; }
 .am-close { width: 64px; border-radius: 16px; border: 2px solid #f6e6cf; background: none; color: #f6e6cf; font-size: 34px; cursor: pointer; }
 
-.boost-tag { position: absolute; left: 30px; top: 690px; z-index: 3; width: 270px; padding: 12px 14px; border-radius: 16px; display: grid; gap: 4px; justify-items: center; text-align: center;
-  background: linear-gradient(rgb(20 40 50 / .9), rgb(8 14 20 / .92)); box-shadow: 0 0 0 3px #062030, 0 0 0 6px #4ac8e8, 0 0 30px rgb(80 220 255 / .45); }
-.boost-tag b { font: italic 900 24px var(--big); text-transform: uppercase; color: #c8f4ff; text-shadow: 0 0 12px rgb(80 220 255); }
-.boost-tag > span { font: 600 18px var(--num); color: #e8f8ff; }
-.boost-tag button { margin-top: 4px; padding: 7px 18px; border-radius: 10px; border: 2px solid #c8f4ff; background: none; color: #fff; font: 800 17px var(--num); text-transform: uppercase; cursor: pointer; }
 
 .dlg { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgb(10 4 2 / .78); }
 .dlg-in { position: relative; width: 1500px; max-height: 980px; overflow: auto; padding: 36px 48px; border-radius: 24px; }
@@ -631,3 +626,70 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
   animation: moltenTide 1.4s ease-in-out infinite alternate, tideIn .9s ease-out both; }
 @keyframes tideIn { from { opacity: 0; transform: translateY(35%); } }
 @keyframes moltenTide { to { transform: scaleY(1.12) translateY(-3%); filter: brightness(1.25); } }
+
+/* ===== Portrait (.game.port, set by fit() when the window is taller than wide): a 1080-wide stage, 1920 to 2400 high
+   (--dy: the height above 1920). Top: the logo left, the Forgemaster right, standing behind the board (his upper body and
+   hammer show above it). The board nearly the full width (920 px), the magma gauge left of it. Under the board the Forge
+   Eye counter. At the bottom the dashboard as in Night Drive's portrait. In the free spins their counter takes the
+   logo's place. Dialogs, the intro and the free spins' intro stack their cards. */
+.game.port .wrap, .game.port .fs-banner { left: 190px; top: calc(500px + var(--dy, 0px) * .6); transform: scale(1.122); } /* on screen 920 px, x 140-1060 */
+.port .gauge { left: 12px; top: calc(679px + var(--dy, 0px) * .6); transform: scale(.85); transform-origin: 0 0; }
+.port .logo { left: 34px; top: calc(24px + var(--dy, 0px) * .35); width: 430px; transition: opacity .4s; }
+.port.fs-mode .logo { opacity: 0; pointer-events: none; }
+.port .hero { left: 690px; top: calc(-60px + var(--dy, 0px) * .4); width: 400px; height: 711px; z-index: 1; }
+.port .dais, .port .dais-glow { display: none; }
+.port .hero-plus { left: 938px; top: calc(107px + var(--dy, 0px) * .4); }
+.port .fs-box { left: 40px; top: calc(40px + var(--dy, 0px) * .35); width: 420px; padding: 12px 10px 14px; }
+.port .fs-box b { font-size: 84px; }
+.port .eye-box { left: 410px; top: calc(1378px + var(--dy, 0px) * .7); }
+.port .msg { left: 0; width: 1080px; top: calc(1400px + var(--dy, 0px) * .7); font-size: 30px; z-index: 6; }
+.port .dash { left: 20px; right: 20px; bottom: 26px; transform: none; height: auto; display: grid; row-gap: 18px; align-items: center;
+  grid-template-columns: 160px 1fr 214px 1fr 84px; grid-template-areas: "bar bar bar bar bar" "bonus . spin . side"; }
+.port .dash-bar { grid-area: bar; width: auto; height: 124px; padding: 0 20px 0 18px; }
+.port .bonus-btn { grid-area: bonus; margin: 0; width: 160px; height: 160px; }
+.port .spin { grid-area: spin; margin: 0; width: 214px; height: 214px; }
+.port .spin svg { width: 166px; height: 166px; }
+.port .side-btns { grid-area: side; margin: 0; gap: 20px; }
+.port .rbtn { width: 84px; height: 84px; } .port .rbtn svg { width: 44px; height: 44px; }
+.port .stat.bal { margin-left: 14px; min-width: 0; flex: 1.2; }
+.port .stat.win { flex: 1; } .port .stat.bet { min-width: 0; flex: 1.1; }
+.port .stat small { font-size: 24px; } .port .stat span { font-size: 38px; } .port .stat.win span { font-size: 42px; }
+.port .bet-track { width: 130px; }
+.port .bet-arrows button { width: 66px; height: 52px; } .port .bet-arrows svg { width: 46px; height: 46px; }
+.port .menu { left: 24px; bottom: 420px; width: 620px; } .port .m-row { min-height: 100px; font-size: 34px; }
+.port .m-row svg, .port .m-ico { width: 52px; height: 52px; }
+.port .auto-menu { right: 24px; bottom: 420px; width: 760px; padding: 34px 36px; }
+.port .auto-menu h3 { font-size: 44px; } .port .auto-menu p { font-size: 26px; }
+/* the bonus menu: the four offers one under the other, the art left, the text right */
+.port .bonus-in { width: 1030px; padding: 30px 30px 34px; }
+.port .bonus-in h2 { font-size: 60px; margin-bottom: 20px; }
+.port .offers { grid-template-columns: 1fr; gap: 24px; }
+.port .offer { height: 340px; }
+.port .offer-art { width: 46%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.port .offer::before { background: linear-gradient(90deg, rgb(20 8 6 / 0) 32%, rgb(20 8 6 / .85) 44%, #140806 52%), radial-gradient(60% 90% at 100% 50%, rgb(var(--oc) / .22), transparent 70%); }
+.port .offer-body { left: 46%; top: 0; bottom: 0; align-content: center; padding: 14px 26px; }
+.port .offer h3 { font-size: 44px; } .port .offer p { min-height: 0; font-size: 23px; }
+.port .offer .go { width: 90%; }
+/* game info, confirmations */
+.port .dlg-in { width: 1020px; max-height: calc(1800px + var(--dy, 0px)); padding: 30px 34px; }
+.port .rules { grid-template-columns: 1fr; }
+.port .rules p { font-size: 29px; } .port .rules h3 { font-size: 34px; } .port .dlg-in h2 { font-size: 52px; }
+.port .paytable { grid-template-columns: repeat(2, 1fr); }
+.port .modes { font-size: 26px; }
+.port .confirm-in { width: 900px; }
+/* the intro and the free spins' intro: the cards wrap onto two rows */
+.port .intro { justify-content: center; }
+.port .intro-logo { width: 520px; }
+.port .cards { flex-wrap: wrap; justify-content: center; gap: 24px 34px; width: 1000px; zoom: .9; }
+.port .fsi-title { font-size: 84px; }
+.port .fsi-cards { flex-wrap: wrap; justify-content: center; width: 1000px; gap: 24px 22px; }
+/* win screens */
+.port .bw-amt { font-size: 124px; }
+.port .bw-title { width: 1000px; }
+
+/* Chance x3 on: the bet (what a spin costs, 2x) glows light blue; it is switched off where it was switched on, in the
+   bonus menu */
+.stat.bet.boost span { color: #d8f8ff; text-shadow: 0 0 12px rgb(80 220 255), 0 0 26px rgb(80 220 255 / .6); animation: betBoost 1.6s ease-in-out infinite alternate; }
+.stat.bet.boost small { color: #8ee8ff; }
+.stat.bet.boost .bet-line { background: linear-gradient(90deg, #4ac8e8, #e8fbff); box-shadow: 0 0 10px rgb(80 220 255); }
+@keyframes betBoost { to { text-shadow: 0 0 18px rgb(80 220 255), 0 0 40px rgb(80 220 255 / .8); } }
