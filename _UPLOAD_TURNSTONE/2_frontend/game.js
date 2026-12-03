@@ -1304,5 +1304,6 @@ drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
+if (!RM) LOADER.trackMedia([bgv, $("spinLava"), APPLE ? null : $("logoVid"), APPLE ? null : heroIdle]); // the loops start with the game
 LOADER.onGesture(() => sound.init());
 boot();

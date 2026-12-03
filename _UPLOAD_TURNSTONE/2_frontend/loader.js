@@ -115,6 +115,18 @@ const LOADER = (() => {
       total += list.length;
       list.forEach(u => { const im = new Image(); im.onload = im.onerror = () => { loaded++; }; im.src = u; });
     },
+    // the first screen's filmed loops: each one moves the line once it can play (or fails, or after 10 s at most), so
+    // the game opens with them already moving. Preloaded in full, so a clip the browser will only start after the first
+    // tap is ready by then too
+    trackMedia(els) {
+      els.filter(Boolean).forEach(v => {
+        total++; v.preload = "auto";
+        if (v.readyState >= 3) { loaded++; return; }
+        let done = false; const ok = () => { if (!done) { done = true; loaded++; } };
+        ["canplay", "error"].forEach(t => v.addEventListener(t, ok, { once: true }));
+        setTimeout(ok, 10000);
+      });
+    },
     // the RGS has answered (or failed: then the loader leaves too, so the error dialog can be seen)
     ready() { session = true; },
     // called with taps and key presses made while the logo is up (the sound uses them to unlock the audio)
