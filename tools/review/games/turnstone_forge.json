@@ -4,7 +4,7 @@
   "web": "turnstone-web",
   "publish": "math-sdk/games/turnstone_forge/library/publish_files",
   "ready": "typeof busy !== 'undefined' && !busy && !loading && typeof introOpen !== 'undefined' && !introOpen",
-  "busy": "typeof busy !== 'undefined' && busy && (typeof fsIntroGo === 'undefined' || !fsIntroGo || (fsIntroGo(), true))",
+  "busy": "typeof busy !== 'undefined' && busy && (typeof fsIntroGo === 'undefined' || !fsIntroGo || (fsIntroGo(), true)) && (typeof bwHold === 'undefined' || !bwHold || (document.getElementById('bigwin').click(), true))",
   "dismissIntro": "#intro",
   "sel": {
     "spin": "#spin",
@@ -50,8 +50,27 @@
     "muteBtn": "sound on or off"
   },
   "rulesMustContain": {
-    "24": ["Lava Salamander", "Molten Crown", "Forge Gauntlet", "Sword and Anvil", "Jade Turnstone", "Gold Turnstone", "Violet Turnstone", "Frost Turnstone", "Fire Turnstone", "Lava Orb", "Forge Eye"],
-    "26": ["5 or more", "maximum win"],
-    "29": ["3, 4 or 5+ Forge Eyes", "8, 10 or 12 free spins", "+5 spins"]
+    "24": [
+      "Lava Salamander",
+      "Molten Crown",
+      "Forge Gauntlet",
+      "Sword and Anvil",
+      "Jade Turnstone",
+      "Gold Turnstone",
+      "Violet Turnstone",
+      "Frost Turnstone",
+      "Fire Turnstone",
+      "Lava Orb",
+      "Forge Eye"
+    ],
+    "26": [
+      "5 or more",
+      "maximum win"
+    ],
+    "29": [
+      "3, 4 or 5+ Forge Eyes",
+      "8, 10 or 12 free spins",
+      "+5 spins"
+    ]
   }
 }

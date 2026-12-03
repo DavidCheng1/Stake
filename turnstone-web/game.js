@@ -788,7 +788,8 @@ function setTierArt(cls, name) {
   const im = new Image(); im.onload = () => { (tierArt[cls] ||= {}).img = true; }; im.src = `assets/win/${cls}.webp`;
   if (!APPLE) fetch(`assets/win/${cls}.webm`, { method: "HEAD" }).then(r => { if (r.ok) (tierArt[cls] ||= {}).vid = true; }).catch(() => {});
 });
-function winScreen(amount, title, sub = "", maxed = false) {
+// hold: it stays until a click (or Space), as at the end of the free spins; autoplay and replays still move on
+function winScreen(amount, title, sub = "", maxed = false, hold = false) {
   return new Promise(res => {
     const el = $("bigwin"), tEl = $("bwTitle"), aEl = $("bwAmt"), fx = $("bwFx"), b = bet();
     let reached = TIERS.filter(t => amount >= t.x * b);
@@ -829,13 +830,15 @@ function winScreen(amount, title, sub = "", maxed = false) {
     const finish = () => {
       if (done) return; done = true; i = steps.length - 1; stopCount();
       aEl.innerHTML = bigMoney(amount); aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("final");
+      if (hold && !autoOn && !RGS.replay) { el.querySelector(".bw-skip").textContent = RGS.socialText("Tap to continue"); bwHold = true; return; }
       closeT = setTimeout(close, autoOn ? (maxed ? 4000 : 1800) : T(maxed ? 7000 : 3200));
     };
     const close = () => {
       if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
       el.classList.add("out"); setTimeout(() => {
         el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null;
-        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on"); res();
+        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on");
+        el.querySelector(".bw-skip").textContent = RGS.socialText("Tap to skip"); bwHold = false; res();
       }, 380);
     };
     el.onclick = () => { if (!done) { if (i < steps.length - 1) { i = steps.length - 1; setTier(i); } finish(); } else close(); };
@@ -869,7 +872,7 @@ function fsIntro(name, n, kind) {
     setTimeout(() => { el.onclick = go; fsIntroGo = go; }, 700); // not by a stray double click
   });
 }
-let fsIntroGo = null;
+let fsIntroGo = null, bwHold = false; // bwHold: a win screen waits for its click
 // "+1": a Forge Strike's extra spin flares up above the Forgemaster in red fire
 function heroPlus(text) {
   const el = document.createElement("div"); el.className = "hero-plus";
@@ -907,7 +910,7 @@ async function startFs(n, kind = "awakens") {
 async function endFs(maxed) {
   const total = fs.total; if (!ONLINE) balance += total; fs.on = false; hud();
   sound.play("fsend", .9);
-  await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed);
+  await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed, true);
   game.classList.remove("fs-mode"); clearMarks(); fs.floor = 0; sound.music("music-base");
   tilts = 0; drawGauge(); $("win").textContent = money(total); hud(); say("Press Spin");
 }
