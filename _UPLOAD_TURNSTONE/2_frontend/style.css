@@ -497,23 +497,94 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 
 /* notices (no running text under the board): a short note that fades in and out */
 .msg { opacity: 0; transition: opacity .3s; pointer-events: none; } .msg.on { opacity: 1; }
-/* Forge Eye anticipation: the board zooms in, the forge around it darkens, landed symbols dim, the eyes blaze,
-   fire columns rise on the columns still to come */
+/* Forge Eye anticipation: the board zooms in, the forge around it darkens, landed symbols dim, the eyes blaze, the
+   columns still to come light up one at a time as they land */
 .wrap { transition: scale .45s cubic-bezier(.3, 1.2, .5, 1); }
 .game::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(ellipse 60% 70% at 48% 42%, rgb(0 0 0 / .25), rgb(0 0 0 / .78));
   opacity: 0; transition: opacity .4s; }
 .game.teasing::after { opacity: 1; }
 .game.teasing .wrap { z-index: 6; scale: 1.06; }
-.game.teasing .sym:not(.eye) .art { opacity: .45; transition: opacity .3s; }
+.game.teasing .sym:not(.eye):not(.coming) .art { opacity: .45; transition: opacity .3s; }
 .game.teasing .sym.eye .art { animation: eyeTease .5s ease-in-out infinite alternate; }
 @keyframes eyeTease { to { transform: scale(1.15); filter: drop-shadow(0 0 18px rgb(80 220 255)) brightness(1.3); } }
 .sym.eye-land .art { animation: eyeLand .6s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes eyeLand { from { transform: scale(1.6); filter: brightness(2.2) drop-shadow(0 0 22px rgb(80 220 255)); } }
-.tease-col { position: absolute; top: 34px; width: var(--cs); height: calc(var(--cs) * 7 + 32px); pointer-events: none; z-index: 1; overflow: hidden; border-radius: 14px;
-  mix-blend-mode: screen; animation: teaseIn .35s ease-out both;
-  background: linear-gradient(0deg, rgb(255 120 20 / .55), rgb(255 190 80 / .25) 45%, rgb(80 220 255 / .15) 75%, transparent);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
-.tease-col video { position: absolute; left: -40%; width: 180%; height: 100%; object-fit: cover; }
-.tease-col.out { animation: teaseOut .4s ease-in forwards; }
+/* the next column to land burns under its symbols (in .under), so they are seen dropping in: two clean fire beams on
+   its edges, a warm glow inside, flames rising from its foot; it flares and goes out as its symbols touch down */
+.under { position: absolute; inset: 50.225px; pointer-events: none; }
+.tease-col { position: absolute; top: -8px; width: var(--cs); height: calc(var(--cs) * 7 + 16px); pointer-events: none; z-index: 1; overflow: hidden; border-radius: 12px;
+  mix-blend-mode: screen; animation: teaseIn .3s cubic-bezier(.3, 1.3, .5, 1) both;
+  background: linear-gradient(0deg, rgb(255 100 20 / .42), rgb(255 140 40 / .14) 38%, rgb(255 170 70 / .05) 70%, rgb(255 190 90 / .1));
+  box-shadow: 0 0 22px 3px rgb(255 110 20 / .5), inset 0 0 26px rgb(255 130 40 / .35); }
+/* the filmed fire: only the flames below its star-flare (at half its height) show, at the column's foot */
+.tease-col video { position: absolute; left: -30%; bottom: 0; width: 160%; height: 91%; object-fit: cover; opacity: .95;
+  -webkit-mask: linear-gradient(0deg, #000 26%, transparent 43%); mask: linear-gradient(0deg, #000 26%, transparent 43%); }
+.tease-col .tb { position: absolute; top: 0; bottom: 0; width: 7px; border-radius: 4px;
+  background: linear-gradient(0deg, #ff6a10, #ffc35a 25%, #fff4c8 50%, #ffc35a 75%, #ff6a10) 0 0 / 100% 200%;
+  box-shadow: 0 0 10px 2px rgb(255 140 30 / .95), 0 0 22px 5px rgb(255 80 0 / .5);
+  animation: tbFlow .8s linear infinite, tbFlick .12s steps(2) infinite alternate; }
+.tease-col .tb.l { left: 0; } .tease-col .tb.r { right: 0; }
+@keyframes tbFlow { to { background-position: 0 -200%; } }
+@keyframes tbFlick { to { opacity: .8; } }
+.tease-col.out { animation: teaseFlare .45s ease-out forwards; }
 @keyframes teaseIn { from { opacity: 0; transform: scaleY(.3); transform-origin: 50% 100%; } }
-@keyframes teaseOut { to { opacity: 0; } }
+@keyframes teaseFlare { 15% { filter: brightness(2.2); opacity: 1; } 100% { filter: brightness(1.3); opacity: 0; } }
+
+/* ---------- the free spins' intro: rays and heat behind, the bonus's name in molten letters, its spins, five feature cards
+   on the painted panel flying in one by one, "Click to start" glowing; it fades away on the click ---------- */
+.fsi { position: absolute; inset: 0; z-index: 22; display: grid; place-items: center; overflow: hidden; cursor: pointer;
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(50 16 4 / .72), rgb(8 3 1 / .93)); animation: dimIn .45s ease-out; }
+.fsi[hidden] { display: none; }
+.fsi.out { animation: fsiOut .42s ease-in forwards; }
+@keyframes fsiOut { to { opacity: 0; } }
+.fsi-heat { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 55% at 50% 110%, rgb(255 90 10 / .5), transparent 65%);
+  animation: heatBreathe 2.4s ease-in-out infinite; }
+.fsi-in { position: relative; display: grid; justify-items: center; }
+.fsi-title { margin: 0; font: 112px/1 var(--win); text-transform: uppercase; white-space: nowrap; color: #ffe9a0; -webkit-text-stroke: 11px #3a1004; paint-order: stroke fill;
+  text-shadow: 0 9px 0 #3a1004, 0 0 50px rgb(255 120 20), 0 0 100px rgb(255 70 0 / .6); animation: bannerSlam .6s .1s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fsi-spins { margin: 4px 0 0; font: 64px/1 var(--win); text-transform: uppercase; color: #fff; -webkit-text-stroke: 8px #3a1004; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #3a1004, 0 0 30px rgb(255 160 40); animation: bannerSlam .55s .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fsi-spins b { font-weight: 400; color: #ffd23a; font-size: 1.25em; }
+.fsi-extra { margin: 14px 0 0; padding: 8px 26px 7px; border-radius: 10px; transform: skewX(-10deg); font: italic 900 26px/1 var(--big); text-transform: uppercase; color: #1a0a04;
+  background: linear-gradient(#fff6c8, #ffb24a 70%); box-shadow: 0 0 0 3px #3a1004, 0 0 24px rgb(var(--magma)); animation: featIn .5s .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+.fsi-extra[hidden] { display: none; }
+.fsi-cards { display: flex; gap: 22px; margin-top: 26px; }
+.fcard { position: relative; width: 290px; height: 366px; background: url(assets/card.webp) center / 100% 100% no-repeat; text-align: center;
+  filter: drop-shadow(0 16px 26px rgb(0 0 0 / .7)) drop-shadow(0 0 22px rgb(var(--magma) / .35)); animation: fcardIn .65s cubic-bezier(.2, .9, .3, 1.2) both; }
+.fcard:nth-child(1) { animation-delay: .55s; } .fcard:nth-child(2) { animation-delay: .67s; } .fcard:nth-child(3) { animation-delay: .79s; }
+.fcard:nth-child(4) { animation-delay: .91s; } .fcard:nth-child(5) { animation-delay: 1.03s; }
+@keyframes fcardIn { from { transform: translateY(120px) rotate(-6deg) scale(.7); opacity: 0; } }
+@keyframes featIn { from { transform: translateY(40px) scale(.7); opacity: 0; } }
+.fcard h3 { position: absolute; left: 78px; width: 134px; top: 10px; height: 35px; margin: 0; display: grid; place-items: center; white-space: nowrap;
+  font: italic 900 17px/1 var(--big); text-transform: uppercase; color: #3a1404; text-shadow: 0 1px 0 rgb(255 230 180 / .7); }
+.fcard .fpic { position: absolute; left: 36px; width: 218px; top: 64px; height: 140px; display: grid; place-items: center; }
+.fcard p { position: absolute; left: 40px; width: 210px; top: 214px; margin: 0; font: 600 16px/1.38 var(--num); color: #f6e6cf; text-shadow: 0 2px 4px #000; }
+.fpic img { width: 108px; height: 108px; filter: drop-shadow(0 0 12px rgb(var(--magma) / .7)); }
+.f-gauge i { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
+  background: radial-gradient(circle at 50% 45%, #fff6c8 0, rgb(var(--gold)) 32%, rgb(var(--magma)) 70%, #8a2a04); box-shadow: 0 0 0 7px #6a4418, 0 0 0 10px #1a0e08; animation: sockPulse 1.1s ease-in-out infinite; }
+.f-gauge b { font: italic 900 38px/1 var(--big); color: #fff; -webkit-text-stroke: 1.5px #5a1a02; paint-order: stroke fill; text-shadow: 0 0 10px #fff6c8; }
+.f-wild img { animation: molten 1s ease-in-out infinite alternate; }
+.f-heat i { position: relative; width: 112px; height: 112px; border-radius: 16px; display: grid; place-items: center; border: 3px solid #fff0b8;
+  box-shadow: inset 0 0 18px rgb(var(--magma)), 0 0 14px rgb(var(--magma)); animation: markPulse 1.2s ease-in-out infinite alternate; }
+.f-heat i img { width: 84px; height: 84px; }
+.f-heat span { position: absolute; right: -8px; bottom: -8px; padding: 3px 6px 2px; border-radius: 10px; font: italic 900 22px/1 var(--big); color: #fff8d8;
+  background: linear-gradient(#b8401a, #5a1404); box-shadow: 0 0 0 2px #1a0e08, 0 0 10px rgb(var(--magma)); }
+.f-strike img { animation: fHit 1.4s ease-in-out infinite; }
+@keyframes fHit { 70% { transform: rotate(-8deg); } 78% { transform: rotate(4deg) scale(1.12); filter: brightness(1.8) drop-shadow(0 0 16px #fff); } }
+.f-erupt img { width: 92px; height: 92px; animation: fDrop 1.6s ease-in infinite; }
+@keyframes fDrop { 0% { transform: translateY(-40px) scale(.8); opacity: .2; } 55% { transform: none; opacity: 1; } 65% { transform: scale(1.18, .82); } 78%, 100% { transform: none; } }
+.fsi-go { margin: 24px 0 0; font: 44px/1 var(--win); text-transform: uppercase; letter-spacing: .04em; color: #fff4c8; -webkit-text-stroke: 6px #3a1004; paint-order: stroke fill;
+  text-shadow: 0 4px 0 #3a1004, 0 0 24px rgb(var(--magma)); animation: featIn .5s 1.3s cubic-bezier(.3, 1.4, .5, 1) both, blink 1.5s 1.8s ease-in-out infinite; }
+
+/* "+1" above the Forgemaster: red fire letters over a flame burst */
+.hero-plus { position: absolute; left: 1685px; top: 250px; z-index: 7; width: 260px; height: 260px; display: grid; place-items: center; pointer-events: none; }
+.hp-fire { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 70%, transparent); mask: radial-gradient(closest-side, #000 70%, transparent); }
+.hp-fire img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; filter: hue-rotate(-18deg) saturate(1.4); }
+.hero-plus b { position: relative; font: 170px/1 var(--win); font-weight: 400; color: #4a0600; -webkit-text-stroke: 12px #4a0600;
+  filter: drop-shadow(0 6px 0 #2a0300) drop-shadow(0 0 26px rgb(255 50 0)) drop-shadow(0 0 50px rgb(255 120 0 / .7)); animation: hpFlicker .16s steps(2) infinite alternate; }
+.hero-plus b::after { content: attr(data-t); position: absolute; inset: 0; -webkit-text-stroke: 0;
+  background: linear-gradient(#fff7b0, #ffcf3a 28%, #ff6a10 55%, #e01800 78%, #8a0400); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes hpFlicker { to { filter: drop-shadow(0 6px 0 #2a0300) drop-shadow(0 0 34px rgb(255 70 0)) drop-shadow(0 0 60px rgb(255 150 0 / .8)); } }
+
+/* the Forgemaster's clips hand over to each other softly */
+.hero video { transition: opacity .16s; }

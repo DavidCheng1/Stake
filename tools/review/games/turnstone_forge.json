@@ -4,7 +4,7 @@
   "web": "turnstone-web",
   "publish": "math-sdk/games/turnstone_forge/library/publish_files",
   "ready": "typeof busy !== 'undefined' && !busy && !loading && typeof introOpen !== 'undefined' && !introOpen",
-  "busy": "typeof busy !== 'undefined' && busy",
+  "busy": "typeof busy !== 'undefined' && busy && (typeof fsIntroGo === 'undefined' || !fsIntroGo || (fsIntroGo(), true))",
   "dismissIntro": "#intro",
   "sel": {
     "spin": "#spin",

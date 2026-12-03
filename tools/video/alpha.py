@@ -2,7 +2,7 @@
 alpha channel: a character that stands over the game's background (Night Drive's main character).
 
     python tools/video/alpha.py <clip.mp4> <out.webm> [--size 551x980] [--loop 0.8] [--trim 0.15] [--crf 30] [--still out.webp]
-        [--fps 48] [--choke 2] [--despill]
+        [--fps 48] [--choke 2] [--despill] [--warm .72]
 
 Every frame is keyed like the symbol animations (tools/sprites/symanim.py key(): the backdrop colour is unmixed, so
 soft edges keep their own colour), scaled to --size and encoded with ffmpeg as VP9 with alpha (yuva420p), every frame
@@ -60,6 +60,9 @@ def main():
     p.add_argument("--fps", type=float, default=0, help="interpolate to this frame rate first (e.g. 48)")
     p.add_argument("--choke", type=int, default=0, help="pull the matte in by this many clip pixels")
     p.add_argument("--despill", action="store_true", help="green never above red (characters without green)")
+    p.add_argument("--warm", type=float, default=0, help="in see-through pixels green at most this times red (e.g. .72): "
+                   "a fire trail keyed off green keeps a yellow-green fringe that reads lime; this turns it orange "
+                   "(not for clips with white smoke or steam, which would turn pink)")
     a = p.parse_args()
     W, H = (int(v) for v in a.size.split("x"))
     import cv2
@@ -87,6 +90,9 @@ def main():
             kf[kf[..., 3] == 0, :3] = 0
         if a.despill:
             kf[..., 1] = np.minimum(kf[..., 1], kf[..., 0])
+        if a.warm:
+            see = kf[..., 3] < 250
+            kf[..., 1] = np.where(see, np.minimum(kf[..., 1], (kf[..., 0] * a.warm).astype(np.uint8)), kf[..., 1])
         out.append(Image.fromarray(kf, "RGBA").resize((W, H), Image.LANCZOS))
     if a.loop:
         k = round(a.loop * fps)

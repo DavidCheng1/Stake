@@ -1,0 +1,6 @@
+Animate this picture: the cartoon dwarf blacksmith standing on a flat pure green background. Static camera, 4 seconds,
+the same bold 2D cartoon style throughout, the whole figure and the hammer stay in frame at the same size and place,
+the green background stays perfectly flat. A short idle moment: he raises his mechanical bronze arm and flexes it, the bronze fingers open and close, the glowing
+core in the elbow brightens, a little puff of steam vents from its pistons, he looks at it proudly and lowers it again.
+He ends in exactly the pose he starts in, the hammer resting on his shoulder. No camera movement, no zoom, no other
+objects, no text.
