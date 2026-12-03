@@ -1109,8 +1109,9 @@ async function evTurn(ev) {
   await settle((r, c) => nm(ev.board[c][r]));
 }
 // heat: the book's Heat Marks (where they are now and their level); new or hotter ones pop, cooled-off ones fade
-function evHeat(list) {
+function evHeat(list, floor = 0) {
   const next = new Map(list.map(m => [boardCell(m.row, m.reel), m.level]));
+  if (floor) for (let k = 0; k < N * N; k++) if (!next.has(k)) next.set(k, floor); // the marks not listed are at the bonus's floor
   [...marks.keys()].forEach(k => {
     if (next.has(k)) return;
     const d = markEls.get(k); marks.delete(k); markEls.delete(k);
@@ -1159,7 +1160,7 @@ async function playEvents(events, mode = "BASE") {
       case "winInfo": await evWins(ev); break;
       case "updateTumbleWin": $("win").textContent = money(ev$.total + ev.amount / 100 * b); break;
       case "turn": await evTurn(ev); break;
-      case "heat": evHeat(ev.marks); break;
+      case "heat": evHeat(ev.marks, ev.floor || 0); break;
       case "gauge": tilts = ev.turns; drawGauge(true); break;
       case "forgeStrike": await evStrike(ev); break;
       case "eruption": await evEruption(ev.positions); break;

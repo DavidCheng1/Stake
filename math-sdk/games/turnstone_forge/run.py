@@ -4,6 +4,9 @@ r"""Simulate, optimize, report and check a game built on the Stake 3-star templa
     env\Scripts\python.exe games\<game>\run.py 20000 5000         quick check: 20k rounds per spin mode, 5k per buy
     env\Scripts\python.exe games\<game>\run.py --optimize-only    re-optimize the existing books (new targets)
     env\Scripts\python.exe games\<game>\run.py --configs-only     only rewrite configs, stats and checks
+    ... --modes molten,whitehot   simulate only these modes (the others keep their books), then optimize all
+    ... --batch 2500              rounds per thread per batch (default 10000); smaller needs less memory when the
+                                  books are written (100,000 big bonus rounds in batches of 10,000 ran out of memory)
 
 Optimization needs Rust/cargo (math-sdk/optimization_program).
 """
@@ -28,7 +31,12 @@ if __name__ == "__main__":
 
     configs_only = "--configs-only" in sys.argv
     optimize_only = "--optimize-only" in sys.argv
-    counts = [int(a) for a in sys.argv[1:] if a.isdigit()]
+    def opt(name):
+        return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+    only = opt("--modes").split(",") if opt("--modes") else None
+    if opt("--batch"):
+        batching_size = int(opt("--batch"))
+    counts = [int(a) for i, a in enumerate(sys.argv[1:], 1) if a.isdigit() and sys.argv[i - 1] != "--batch"]
     big, small = (counts + [None, None])[:2]
 
     config = GameConfig()
@@ -39,7 +47,8 @@ if __name__ == "__main__":
 
     if not (configs_only or optimize_only):
         OptimizationSetup(config)  # placeholder fences until books exist
-        create_books(gamestate, config, num_sim_args, batching_size, num_threads, compression, profiling)
+        sims = {m: n for m, n in num_sim_args.items() if not only or m in only}
+        create_books(gamestate, config, sims, batching_size, num_threads, compression, profiling)
     if not configs_only:
         OptimizationSetup(config)  # fences fitted to the simulated books
     # the optimizer reads its fences from library/configs/math_config.json, so the configs are written after the fences

@@ -24,10 +24,13 @@ def turn_event(gamestate, exploding, molten, eyes):
 
 
 def heat_event(gamestate):
-    """Every Heat Mark on the board (free spins): where it is now and its level (1..4 = x2..x5)."""
+    """The Heat Marks on the board (free spins): where each is now and its level (1..4 = x2..x5). floor: the level every
+    other cell has (a bought Molten or White-Hot Forge: 1, every cell at least x2; else 0, no mark); only the marks
+    above it are listed, which keeps those bonuses' books about half as big."""
+    floor = gamestate.heat_floor
     gamestate.book.add_event({
-        "index": len(gamestate.book.events), "type": HEAT,
-        "marks": [{"reel": c, "row": r, "level": lv} for (r, c), lv in gamestate.heat_screen()],
+        "index": len(gamestate.book.events), "type": HEAT, "floor": floor,
+        "marks": [{"reel": c, "row": r, "level": lv} for (r, c), lv in gamestate.heat_screen() if lv > floor],
     })
 
 
