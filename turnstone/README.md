@@ -27,9 +27,11 @@ Forge. Check the final name against live titles (review item 253).
   90 degrees clockwise as one block (lifted, its shadow dropping away) and is set down hard. Everything falls toward the
   new floor, righting itself, and new symbols drop in. Every new spin the board trembles as the old symbols drop away;
   at rest a ripple of heat runs over the board now and then and the symbols come alive (their filmed idles). The game
-  runs 1.3x its designed speed (turbo about 2.2x).
+  runs 1.3x its designed speed (turbo about 3.3x).
 - **Magma gauge:** each turn in a spin raises the multiplier x1, x2, x3, x5, x10 (the numbers sit in its glass windows).
-- **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
+- **Forge Eyes:** a reel never shows two at once; an Eye stays where it lands until the board turns, then flies into
+  the Eye counter left of the board (so no Eye ever turns with the board); the Eyes left at the end of the spin count too.
+- **Free spins, "The Forge Awakens":** 3 / 4 / 5+ Forge Eyes in a spin = 8 / 10 / 12 spins (3+ in the bonus: +5). The way in: the
   Forgemaster strikes, the forge heats up (the cave glows hotter, more embers, his dais and aura burn), the board catches
   fire (a filmed ring of fire races round its frame) and makes a full turn while the bonus's name and its spins slam in
   over it; no box, no button. The features are explained in the game info.
@@ -46,7 +48,7 @@ Forge. Check the final name against live titles (review item 253).
   3x as often, 2x the bet per spin). **The prices are placeholders until the math.**
 - **Autoplay** (10, 25, 50, 100, 250, 500, 1000, endless), **turbo**, **menu** (game info, music and effects volume,
   sound on/off), **game info** (rules, pay table at the current bet, modes, controls), an **intro** (it starts the sound).
-- **Max win:** 10,000x the bet (the round stops there).
+- **Max win:** 50,000x the bet (the round stops there; the forge overloads and the Max Win screen erupts).
 - **Win screens:** Big (15x), Mega (40x), Epic (100x), Legendary (400x), Max: painted titles filmed with AI Studio (the
   painted still with a glow on Apple devices), the amount counting up below them in Luckiest Guy (no box), popping at each
   tier, each tier slammed in with the hammer and an anvil sound, molten coins bursting. The bonus total uses it too.

@@ -5,7 +5,7 @@ Turnstone Forge math (Stake math SDK, built on the stake-3star template; the fro
                       Forge Strike, Eruption
   gamestate.py        a round: base spin, the free spins
   game_events.py      the events the frontend plays (turn, heat, forgeStrike, eruption, gauge, besides the SDK's)
-  release.py          the mode ladder (base, boost = Chance x3, awakens 150x, molten 350x, whitehot 850x), 96 %, 10,000x
+  release.py          the mode ladder (base, boost = Chance x3, awakens 150x, molten 350x, whitehot 850x), 96 %, 50,000x
   make_reels.py       writes reels/*.csv
   natural.py          natural averages (no optimizer): base RTP, bonus frequency, each bonus's average
   debug_round.py      plays single rounds of a mode and criteria and prints their events

@@ -12,12 +12,13 @@ def board_client(gamestate):
     return [[sym.name for sym in reel] for reel in gamestate.board]
 
 
-def turn_event(gamestate, exploding, molten):
-    """A win burned away (exploding; molten wilds stay), the board turned a quarter turn clockwise, everything fell and
-    new symbols dropped in: the board after it, and the gauge's new step and multiplier."""
+def turn_event(gamestate, exploding, molten, eyes):
+    """A win burned away (exploding; molten wilds stay), the Forge Eyes on the board flew into the Eye counter (eyes:
+    where they were; eyeCount: the spin's Eyes collected so far), the board turned a quarter turn clockwise, everything
+    fell and new symbols dropped in: the board after it, and the gauge's new step and multiplier."""
     gamestate.book.add_event({
         "index": len(gamestate.book.events), "type": TURN,
-        "exploding": exploding, "molten": molten, "board": board_client(gamestate),
+        "exploding": exploding, "molten": molten, "eyes": eyes, "eyeCount": gamestate.eyes, "board": board_client(gamestate),
         "turns": gamestate.tilts, "gauge": gamestate.gauge(),
     })
 

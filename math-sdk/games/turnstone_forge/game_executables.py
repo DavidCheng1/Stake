@@ -79,10 +79,14 @@ class GameExecutables(GameCalculations):
     # the board turns a quarter turn clockwise, everything falls to the new floor, new symbols drop in from the reels
     def turn(self):
         fs = self.gametype == self.config.freegame_type
-        exploding, molten = [], []
+        exploding, molten, eyes = [], [], []
         for c in range(N):
             for r in range(N):
                 s = self.board[c][r]
+                if s.name == "S":  # a Forge Eye flies into the Eye counter before the board turns (no heat: not a win)
+                    s.explode = True
+                    eyes.append({"reel": c, "row": r})
+                    continue
                 if not s.explode:
                     continue
                 if fs:
@@ -94,13 +98,15 @@ class GameExecutables(GameCalculations):
                     molten.append({"reel": c, "row": r})
                     continue
                 exploding.append({"reel": c, "row": r})
+        self.eyes += len(eyes)
         # rotate: (column c, row r) -> (column N-1-r, row c)
         rotated = [[None] * N for _ in range(N)]
         for c in range(N):
             for r in range(N):
                 rotated[N - 1 - r][c] = self.board[c][r]
         self.rot += 1
-        # gravity and refill, column by column, from that column's reel strip (continuing above its window)
+        # gravity and refill, column by column, from that column's reel strip (continuing above its window). No Eye is
+        # left on the board when it turns and a reel never has two within 7 stops: a column never gets a second Eye
         board = []
         for c in range(N):
             keep = [s for s in rotated[c] if not s.explode]
@@ -112,7 +118,7 @@ class GameExecutables(GameCalculations):
         self.board = board
         self.get_special_symbols_on_board()
         self.tilts += 1
-        turn_event(self, exploding, molten)
+        turn_event(self, exploding, molten, eyes)
         if fs:
             heat_event(self)
 
@@ -149,16 +155,19 @@ class GameExecutables(GameCalculations):
             self.evaluate_wincap()
 
     def update_freespin_amount(self, scatter_key: str = "scatter") -> None:
-        self.tot_fs = self.config.freespin_triggers[self.gametype][self.count_special_symbols(scatter_key)]
+        self.tot_fs = self.config.freespin_triggers[self.gametype][self.eye_count()]
         fs_trigger_event(self, include_padding_index=False, basegame_trigger=True, freegame_trigger=False)
+        self.book.events[-1]["eyes"] = self.eye_count()
 
     def update_fs_retrigger_amt(self, scatter_key: str = "scatter") -> None:
-        self.tot_fs += self.config.freespin_triggers[self.gametype][self.count_special_symbols(scatter_key)]
+        self.tot_fs += self.config.freespin_triggers[self.gametype][self.eye_count()]
         fs_trigger_event(self, include_padding_index=False, freegame_trigger=True, basegame_trigger=False)
+        self.book.events[-1]["eyes"] = self.eye_count()
 
     def update_freespin(self) -> None:
         """Called before a new reveal during freegame."""
         self.fs += 1
+        self.eyes = 0  # every free spin collects its own Forge Eyes
         update_freespin_event(self)
         self.win_manager.reset_spin_win()
         self.win_data = {}

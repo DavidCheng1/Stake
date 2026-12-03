@@ -36,7 +36,7 @@ from optimization_program.optimization_config import (
 )
 
 RTP = 0.96
-WINCAP = 10000.0
+WINCAP = 50000.0
 WINCAP_SHARE = 0.0005  # RTP share of rounds at the cap: about 1 in 50 million base spins, far more often in buys
 
 # Paperclip-style ladder (Loan Shark, Toon Sailor ...): base, 3x and 6x chance boosts, a regular, a super and a

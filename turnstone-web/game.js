@@ -6,7 +6,7 @@
 // win; Heat Marks: every cell that bursts glows hotter (x2 x3 x4 x5), turning with the board, and cools a step each free
 // spin; Forge Strike every full turn (4 turns): +2 spins and up to 5 of one low symbol forged into wilds; Eruption: now and
 // then lava orbs rain onto the board as wilds. Bonus buys: The Forge Awakens, Molten Forge, White-Hot Forge and Chance x3
-// (prices are placeholders until the math). Max win 10,000x the bet. Win screens: Big, Mega, Epic, Legendary, Max.
+// (prices are placeholders until the math). Max win 50,000x the bet. Win screens: Big, Mega, Epic, Legendary, Max.
 // Local random play: no RGS and no balanced math yet. Tests: W = a guaranteed win, B = free spins (no cost).
 
 const $ = id => document.getElementById(id);
@@ -111,49 +111,77 @@ const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire o
 if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
+const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
+// The Forgemaster's clips cut to each other on matching poses, never crossfade (two half-transparent layers let the
+// forge show through him). The incoming clip goes on top at once and the outgoing one stays under it until the
+// incoming has put a frame on screen, so he is there in every frame, however slowly a device decodes.
+const framed = v => new Promise(res => {
+  let done = false; const go = () => { if (!done) { done = true; res(); } };
+  setTimeout(go, 250);
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); else requestAnimationFrame(() => requestAnimationFrame(go));
+});
+let heroZ = 1, heroCut = 0;
+function heroShow(v) {
+  const my = ++heroCut;
+  v.style.zIndex = ++heroZ; v.classList.add("on");
+  return framed(v).then(() => {
+    if (my !== heroCut) return;
+    hero.classList.add("has-vid"); // the still under the clips goes once a clip is really showing
+    HERO_VIDS.forEach(x => { if (x !== v && x.classList.contains("on")) { x.classList.remove("on"); if (x !== heroIdle) x.pause(); } });
+  });
+}
+// now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
+// same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
+// It begins and ends in the idle loop's first pose: it takes over the moment the loop starts over, the loop waits on
+// its first frame meanwhile and carries on from there. Not on Apple devices (no VP9 alpha there)
+const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
+let heroActing = null, lastAct = "";
+function heroActsLoad() {
+  HERO_ACTS.forEach(n => {
+    const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fm-act-${n}.webm`;
+    hero.appendChild(v); heroActs[n] = v; HERO_VIDS.push(v);
+  });
+}
 if (!RM && APPLE) heroImg.src = "assets/fm-idle.webp";
 else if (!RM) {
   heroIdle.src = "assets/fm-idle.webm"; heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm";
-  heroIdle.addEventListener("canplay", () => heroIdle.play().then(() => { hero.classList.add("has-vid"); heroIdle.classList.add("on"); }, () => {}), { once: true });
+  heroIdle.addEventListener("canplay", () => heroIdle.play().then(() => { heroShow(heroIdle); setTimeout(heroActsLoad, 3000); }, () => {}), { once: true });
 }
-// now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
-// same one twice in a row. It takes over where the idle loop starts over and hands back to the loop's start: the
-// moments begin and end in the loop's first pose, so he never jumps. Not on Apple devices (no VP9 alpha there)
-const HERO_ACTS = ["twirl", "brow", "arm"], heroActV = $("heroAct");
-let heroActing = false, lastAct = "";
 function heroAct() {
-  if (RM || APPLE || !hero.classList.contains("has-vid") || heroActing || heroStrike.classList.contains("on") || document.hidden) return;
-  heroActing = true;
-  const name = pick(HERO_ACTS.filter(n => n !== lastAct)); lastAct = name;
-  heroActV.onerror = heroActV.onended = heroActEnd;
-  heroActV.oncanplaythrough = () => {
-    heroActV.oncanplaythrough = null;
-    let last = heroIdle.currentTime;
-    const wait = () => {
-      if (!heroActing) return;
-      const t = heroIdle.currentTime;
-      if (t >= last) { last = t; requestAnimationFrame(wait); return; }
-      heroActV.play().then(() => { if (!heroActing) return heroActV.pause(); heroActV.classList.add("on"); heroIdle.classList.remove("on"); }, heroActEnd);
-    };
-    requestAnimationFrame(wait);
+  if (RM || APPLE || !hero.classList.contains("has-vid") || heroActing || heroStrike.classList.contains("on") || document.hidden || heroIdle.paused) return;
+  const ready = HERO_ACTS.filter(n => n !== lastAct && heroActs[n] && heroActs[n].readyState >= 4);
+  if (!ready.length) return;
+  const name = pick(ready), v = heroActs[name]; lastAct = name; heroActing = v;
+  v.currentTime = 0;
+  const end = () => { if (heroActing === v) heroActEnd(); };
+  v.onended = v.onerror = end;
+  let last = heroIdle.currentTime;
+  const wait = () => {
+    if (heroActing !== v) return;
+    const t = heroIdle.currentTime;
+    // the loop starts over (time drops back after the loop's second half; a small jitter is not a restart)
+    if (!(t < last && last > heroIdle.duration / 2)) { last = t; requestAnimationFrame(wait); return; }
+    heroIdle.pause(); // it holds its first pose while the moment takes over
+    v.play().then(() => heroActing === v ? heroShow(v).then(() => { heroIdle.currentTime = 0; }) : v.pause(), end);
   };
-  heroActV.src = `assets/fm-act-${name}.webm`;
+  requestAnimationFrame(wait);
 }
+// the moment is over (or failed): the loop carries on from its first pose
 function heroActEnd() {
-  heroActV.oncanplaythrough = null; heroActV.pause();
-  if (heroActV.classList.contains("on")) { heroIdle.currentTime = 0; heroIdle.classList.add("on"); heroActV.classList.remove("on"); }
-  heroActing = false;
+  const v = heroActing; heroActing = null;
+  if (heroIdle.paused) heroIdle.play().catch(() => {});
+  if (!heroIdle.classList.contains("on") || (v && v.classList.contains("on"))) heroShow(heroIdle);
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
-// the strike: the clip takes over from the idle while it plays (Apple and reduced motion: a bounce); resolves on impact
+// the strike: the clip takes over while it plays (Apple and reduced motion: a bounce); resolves on impact
 function strike() {
-  if (heroActing) heroActEnd();
   return new Promise(res => {
-    const bounce = () => { hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
+    const bounce = () => { if (heroActing) heroActEnd(); hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
     if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
+    heroActing = null; // a moment playing (or about to) gives way: the strike's cut hides and stops it
     heroStrike.currentTime = 0;
-    heroStrike.play().then(() => { heroStrike.classList.add("on"); heroIdle.classList.remove("on"); }, bounce);
-    heroStrike.onended = () => { heroIdle.classList.add("on"); heroStrike.classList.remove("on"); };
+    heroStrike.play().then(() => heroShow(heroStrike), bounce);
+    heroStrike.onended = () => { if (heroIdle.paused) heroIdle.play().catch(() => {}); heroShow(heroIdle); };
     setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
   });
 }
@@ -170,7 +198,7 @@ const NAMES = { fire: "Fire Turnstone", frost: "Frost Turnstone", violet: "Viole
 const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0), LOWS = Object.keys(SYMS).filter(k => SYMS[k].low);
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15]; // a cluster of 5, 6, ... 15+ pays this many times its 5-pay
 const BASE_LADDER = [1, 2, 3, 5, 10], FS_LADDER = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 10]; // the free spins' gauge: a step every 2 turns
-const MAX_WIN = 10000; // x the bet: a round stops there
+const MAX_WIN = 50000; // x the bet: a round stops there
 function randomSym() {
   const eyeW = boostOn && !fs.on ? 3 : 1; // Chance x3: Forge Eyes land three times as often
   const total = Object.entries(SYMS).reduce((a, [k, s]) => a + s.w * (k === "eye" ? eyeW : 1), 0);
@@ -405,7 +433,11 @@ async function newBoard(given) {
   if (forceWin && !given) { const id = pick(LOWS), r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
   if (forceFs && !given) { // a test or a bought bonus: exactly that many Forge Eyes land
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (ids[r][c] === "eye") ids[r][c] = pick(LOWS);
-    const spots = new Set(); while (spots.size < forceFs) spots.add(Math.floor(Math.random() * N * N)); spots.forEach(k => { ids[Math.floor(k / N)][k % N] = "eye"; }); forceFs = 0;
+    shuffle([...Array(N).keys()]).slice(0, forceFs).forEach(c => { ids[Math.floor(Math.random() * N)][c] = "eye"; }); forceFs = 0;
+  }
+  if (!given) for (let c = 0; c < N; c++) { // a reel shows one Forge Eye at most
+    let has = false;
+    for (let r = 0; r < N; r++) if (ids[r][c] === "eye") { if (has) ids[r][c] = pick(LOWS); has = true; }
   }
   // Forge Eyes: each one that lands chimes (higher with every eye). Once 2 have landed and columns are still to come,
   // the board zooms in, the rest of the forge darkens, and the coming columns land one at a time: each one lights up
@@ -546,8 +578,11 @@ async function settle(newId) {
       grid[r][c] = null; grid[w][c] = s;
       falls.push(fall(s, r * CS, w, (N - 1 - w) * 12, 90)); w--;
     }
+    let eye = grid.some(row => row[c]?.id === "eye");
     for (let r = w, k = 0; r >= 0; r--, k++) {
-      const s = grid[r][c] = makeSym(newId ? newId(r, c) : randomSym(), r, c, (r - (w + 1)) * CS - 40);
+      let id = newId ? newId(r, c) : randomSym();
+      if (!newId && id === "eye") { if (eye) id = pick(LOWS); eye = true; } // a reel shows one Forge Eye at most
+      const s = grid[r][c] = makeSym(id, r, c, (r - (w + 1)) * CS - 40);
       falls.push(fall(s, (r - (w + 1)) * CS - 40, r, 160 + c * 30 + k * 30));
     }
   }
@@ -601,6 +636,69 @@ function lavaDrop(s, delay) {
   }, T(delay)));
 }
 
+// ---------- Forge Eyes are collected: an Eye stays where it lands until the board turns, then flies into the Eye
+// counter (left of the board); the spin's Eyes (collected, and the ones left on the board at its end) start the free
+// spins at 3+ (in the free spins: +5 spins). No Eye ever turns with the board, so a column never holds two ----------
+let eyesGot = 0;
+const eyeBox = $("eyeBox"), eyeSocks = [...$("eyeSocks").children];
+function drawEyes(pop) {
+  eyeBox.hidden = !eyesGot; eyeBox.classList.toggle("full", eyesGot >= 3);
+  $("eyeNote").textContent = RGS.socialText(fs.on ? "3 Eyes: +5 spins" : "3 Eyes: free spins");
+  eyeSocks.forEach((k, i) => {
+    k.classList.toggle("on", i < eyesGot);
+    if (pop && i === eyesGot - 1) { k.classList.remove("pop"); void k.offsetWidth; k.classList.add("pop"); }
+  });
+}
+function resetEyes() { eyesGot = 0; eyeBox.classList.remove("fire"); drawEyes(); }
+// game coordinates of an element's centre (the game is scaled to the window)
+function gamePoint(el) {
+  const g = game.getBoundingClientRect(), r = el.getBoundingClientRect(), k = g.width / 1920;
+  return [(r.left + r.width / 2 - g.left) / k, (r.top + r.height / 2 - g.top) / k];
+}
+// the Eyes leave the board one after the other and fly in an arc into their sockets, each lighting up as it arrives
+async function collectEyes(list) {
+  if (!list.length) return;
+  eyeBox.hidden = false;
+  await Promise.all(list.map((s, i) => {
+    const [fx, fy] = gamePoint(s.art), k = Math.min(eyeSocks.length - 1, eyesGot + i), [tx, ty] = gamePoint(eyeSocks[k]);
+    grid[s.r][s.c] = null; s.el.remove();
+    const fly = document.createElement("img"); fly.src = symUrl("eye"); fly.alt = ""; fly.className = "eye-fly"; game.appendChild(fly);
+    const at = (x, y, sc) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
+    sound.play("eyeland", .55, 1.15 + k * .07, T(i * 140));
+    return fly.animate([{ transform: at(fx, fy, 1) }, { transform: at(fx, fy - 40, 1.2), offset: .18 },
+      { transform: at((fx + tx) / 2, Math.min(fy, ty) - 190, .9), offset: .55 }, { transform: at(tx, ty, .42) }],
+      { duration: T(760), delay: T(i * 140), easing: "cubic-bezier(.45,.05,.55,.95)", fill: "backwards" }).finished.then(() => {
+      fly.remove(); eyesGot++; drawEyes(true); sparks(tx, ty, 8, .8, game);
+    });
+  }));
+}
+// 3+ Eyes: the counter blazes before the free spins (or their +5)
+async function eyesFull() {
+  eyeBox.hidden = false; eyeBox.classList.add("fire"); sound.play("scatter", 1); shake(6, 300);
+  await sleep(1300);
+  eyeBox.classList.remove("fire");
+}
+
+// MAX WIN on the board: the forge overloads. The gauge and the board go white-hot, every symbol melts at once from the
+// middle out, the Forgemaster strikes, a white flash, the cave shakes; then the Max Win screen
+// molten gold erupting on black (filmed, assets/maxwin.webm / .mp4), screen-blended behind the max win: used once the
+// file is there; without it a molten glow rises in CSS
+let eruptClip = "";
+if (!RM) fetch(`assets/maxwin.${VEXT}`, { method: "HEAD" }).then(r => { if (r.ok) eruptClip = `assets/maxwin.${VEXT}`; }).catch(() => {});
+async function maxOverload() {
+  if (RM) return;
+  game.classList.add("overload"); sound.play("eruption", 1); sound.duck(true);
+  const st = strike(); shake(16, 1600);
+  grid.flat().filter(Boolean).forEach(s => {
+    const d = Math.hypot(s.r - 3, s.c - 3);
+    setTimeout(() => { if (grid[s.r]?.[s.c] !== s) return; const [x, y] = center(s.r, s.c); burn(s); grid[s.r][s.c] = null; sparks(x, y, 5, 1); }, T(250 + d * 120));
+  });
+  await sleep(950); shockwave(410, 410); sound.play("strike", 1);
+  await sleep(450); flash(1); shake(26, 700);
+  await st; await sleep(250);
+  game.classList.remove("overload"); sound.duck(false);
+}
+
 // ---------- A spin ----------
 let spinWin = 0;
 async function spin(fromAuto = false) {
@@ -611,7 +709,7 @@ async function spin(fromAuto = false) {
     balance -= spinCost(); tilts = 0; drawGauge();
   }
   sound.init();
-  busy = true; hud(); say(fs.on ? `Free spin, ${fs.left} left` : "Good luck!");
+  busy = true; hud(); say(fs.on ? `Free spin, ${fs.left} left` : "Good luck!"); resetEyes();
   sound.play("spin", .7); rumble();
   if (fs.on) coolMarks();
   await newBoard();
@@ -625,23 +723,24 @@ async function spin(fromAuto = false) {
     const m = mult(); let total = cl.reduce((a, x) => a + x.pay, 0) * bet() * m;
     if (spinWin + total >= cap) { total = cap - spinWin; maxed = true; }
     spinWin += total;
-    if (maxed) { await showWins(cl, total, m); say("Max win!"); break; }
+    if (maxed) { await showWins(cl, total, m); say("Max win!"); await maxOverload(); break; }
     await showWins(cl, total, m);
+    await collectEyes(grid.flat().filter(s => s?.id === "eye"));
     await tilt();
     await settle();
     if (fs.on && tilts % 4 === 0 && tilts !== struckAt) { struckAt = tilts; await forgeStrike(); }
   }
-  const eyes = maxed ? [] : grid.flat().filter(s => s?.id === "eye");
+  const eyes = maxed ? [] : grid.flat().filter(s => s?.id === "eye"), eyeTotal = maxed ? 0 : eyesGot + eyes.length;
   if (fs.on) fs.total += spinWin; else balance += spinWin;
   if (maxed && fs.on) fs.left = 0; // the bonus ends at the max win
   $("win").textContent = money(fs.on ? fs.total : spinWin);
   hud();
   say(maxed ? `Max win ${money(MAX_WIN * bet())}!` : spinWin ? `Win ${money(spinWin)}` : fs.on ? "No win" : "Press Spin");
   if (!fs.on && spinWin >= TIERS[0].x * bet()) await winScreen(spinWin, "", "", maxed);
-  if (eyes.length >= 3) {
-    eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
-    const n = { 3: 8, 4: 10 }[eyes.length] ?? 12;
-    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await fsBanner("+5 Free spins", `${eyes.length} Forge Eyes`); }
+  if (eyeTotal >= 3) {
+    await collectEyes(eyes); await eyesFull();
+    const n = { 3: 8, 4: 10 }[eyeTotal] ?? 12;
+    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await fsBanner("+5 Free spins", `${eyeTotal} Forge Eyes`); }
     else await startFs(n, pendingBuy || "awakens");
   }
   pendingBuy = null;
@@ -683,7 +782,7 @@ function winScreen(amount, title, sub = "", maxed = false) {
     const steps = reached.length ? reached : [{ name: title || "Win", cls: "plain", x: 0 }];
     const ends = steps.map((t, i) => i + 1 < steps.length ? steps[i + 1].x * b : amount); // count to the next tier, then to the amount
     let i = 0, from = 0, t0 = performance.now(), done = false, closing = false, coinT = 0, closeT = 0;
-    const seg = T(RM ? 400 : 1800);
+    const seg = T(RM ? 400 : maxed ? 1300 : 1800);
     $("bwSub").textContent = sub; el.hidden = false; el.classList.remove("out");
     sound.duck(true); sound.play("bigwin", .9); const stopCount = sound.loop("count", .35);
     const setTier = k => {
@@ -692,6 +791,16 @@ function winScreen(amount, title, sub = "", maxed = false) {
       tEl.classList.remove("slam"); void tEl.offsetWidth; tEl.classList.add("slam");
       if (!RM) { shake(k ? 16 : 10, 420); flash(k ? .8 : .5); burst(14 + k * 8); }
       if (k) { strike(); sound.play("tierup", .9); }
+      if (steps[k].cls === "max") maxScreen();
+    };
+    // the max win: a filmed eruption of molten gold fills the screen behind the title, the rays blaze, the plaque says
+    // what it is, the coins pour
+    const maxScreen = () => {
+      el.classList.add("maxed"); sound.play("eruption", 1); sound.play("bigwin", 1, .9);
+      const mx = $("bwMaxX"); mx.textContent = `${MAX_WIN.toLocaleString(RGS.lang)}× ${RGS.socialText("the bet")}`; mx.hidden = false;
+      const v = $("bwErupt");
+      if (eruptClip) { if (!v.src) v.src = eruptClip; v.currentTime = 0; v.play().then(() => v.classList.add("on"), () => {}); }
+      if (!RM) { burst(46); flash(1); shake(24, 900); clearInterval(coinT); coinT = setInterval(() => { if (!done) burst(2); }, 70); }
     };
     const burst = n => { // molten coins (the gold turnstone) burst up from the plate and fall away
       for (let j = 0; j < n; j++) {
@@ -706,11 +815,14 @@ function winScreen(amount, title, sub = "", maxed = false) {
     const finish = () => {
       if (done) return; done = true; i = steps.length - 1; stopCount();
       aEl.innerHTML = bigMoney(amount); aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("final");
-      closeT = setTimeout(close, autoOn ? 1800 : T(3200));
+      closeT = setTimeout(close, autoOn ? (maxed ? 4000 : 1800) : T(maxed ? 7000 : 3200));
     };
     const close = () => {
       if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
-      el.classList.add("out"); setTimeout(() => { el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null; res(); }, 380);
+      el.classList.add("out"); setTimeout(() => {
+        el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null;
+        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on"); res();
+      }, 380);
     };
     el.onclick = () => { if (!done) { if (i < steps.length - 1) { i = steps.length - 1; setTier(i); } finish(); } else close(); };
     setTier(0);
@@ -976,6 +1088,8 @@ async function evTurn(ev) {
   ev.molten.forEach(p => cellOf(p)?.el.classList.add("molten"));
   ev.exploding.forEach(p => { const s = cellOf(p); if (s) { burn(s); grid[p.row][p.reel] = null; } });
   await sleep(560);
+  await collectEyes((ev.eyes || []).map(cellOf).filter(Boolean));
+  if (ev.eyeCount != null && ev.eyeCount !== eyesGot) { eyesGot = ev.eyeCount; drawEyes(); }
   await tilt();
   tilts = ev.turns; drawGauge(); drawPips();
   await settle((r, c) => nm(ev.board[c][r]));
@@ -1024,6 +1138,7 @@ async function playEvents(events, mode = "BASE") {
     switch (ev.type) {
       case "reveal":
         if (ev.gameType === "freegame") say(`Free spin, ${fs.left} left`); else { tilts = 0; drawGauge(); }
+        resetEyes();
         sound.play("spin", .7); rumble();
         await newBoard(idsOf(ev.board));
         break;
@@ -1035,17 +1150,20 @@ async function playEvents(events, mode = "BASE") {
       case "forgeStrike": await evStrike(ev); break;
       case "eruption": await evEruption(ev.positions); break;
       case "freeSpinTrigger": {
-        const eyes = ev.positions.map(cellOf).filter(Boolean);
-        eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
+        await collectEyes(ev.positions.map(cellOf).filter(Boolean));
+        if (ev.eyes != null) { eyesGot = ev.eyes; drawEyes(); }
+        await eyesFull();
         ev$.fs = true; ev$.before = ev$.total; ev$.tot = ev.totalFs;
         await startFs(ev.totalFs, kind);
         break;
       }
       case "freeSpinRetrigger": {
-        const eyes = ev.positions.map(cellOf).filter(Boolean), add = ev.totalFs - ev$.tot;
-        eyes.forEach(s => { s.el.classList.add("win"); playSymAnim(s, "win"); }); sound.play("scatter", 1); await sleep(1300); eyes.forEach(s => s.el.classList.remove("win"));
+        const add = ev.totalFs - ev$.tot;
+        await collectEyes(ev.positions.map(cellOf).filter(Boolean));
+        if (ev.eyes != null) { eyesGot = ev.eyes; drawEyes(); }
+        await eyesFull();
         ev$.tot = ev.totalFs; fs.left = ev$.tot - ev$.cur; hud(); bumpSpins();
-        await fsBanner(`+${add} Free spins`, `${eyes.length} Forge Eyes`);
+        await fsBanner(`+${add} Free spins`, `${eyesGot} Forge Eyes`);
         break;
       }
       case "updateFreeSpin": ev$.cur = ev.amount; ev$.tot = ev.total; fs.left = ev$.tot - ev$.cur; hud(); break;
@@ -1053,7 +1171,7 @@ async function playEvents(events, mode = "BASE") {
         ev$.total = ev.amount / 100 * b; $("win").textContent = money(ev$.total);
         if (fs.on) { fs.total = ev$.total - ev$.before; hud(); }
         break;
-      case "wincap": ev$.maxed = true; say(`Max win ${money(MAX_WIN * b)}!`); break;
+      case "wincap": ev$.maxed = true; say(`Max win ${money(MAX_WIN * b)}!`); await maxOverload(); break;
       case "freeSpinEnd": fs.total = ev.amount / 100 * b; await endFs(ev$.maxed); break;
       case "finalWin": final = ev.amount / 100 * b; break;
     }
