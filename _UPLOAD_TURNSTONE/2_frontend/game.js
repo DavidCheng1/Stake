@@ -112,33 +112,47 @@ if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-bl
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
-// The Forgemaster's clips cut to each other on matching poses, never crossfade (two half-transparent layers let the
-// forge show through him). The incoming clip goes on top at once and the outgoing one stays under it until the
-// incoming has put a frame on screen, so he is there in every frame, however slowly a device decodes.
+// The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
+// stays fully there under it, then the outgoing fades out under the incoming. He is never see-through (two layers
+// fading at once would let the forge show through him) and there is no hard cut.
 const framed = v => new Promise(res => {
   let done = false; const go = () => { if (!done) { done = true; res(); } };
   setTimeout(go, 250);
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); else requestAnimationFrame(() => requestAnimationFrame(go));
 });
+const heroFade = (el, a, b, ms) => RM || !ms ? Promise.resolve() :
+  el.animate([{ opacity: a }, { opacity: b }], { duration: ms, easing: "ease-in-out" }).finished.catch(() => {});
 let heroZ = 1, heroCut = 0;
-function heroShow(v) {
-  const my = ++heroCut;
+function heroShow(v, ms = 260) {
+  const my = ++heroCut, outs = HERO_VIDS.filter(x => x !== v && x.classList.contains("on"));
   v.style.zIndex = ++heroZ; v.classList.add("on");
-  return framed(v).then(() => {
+  return Promise.all([framed(v), outs.length ? heroFade(v, 0, 1, ms) : null]).then(() => {
     if (my !== heroCut) return;
     hero.classList.add("has-vid"); // the still under the clips goes once a clip is really showing
-    HERO_VIDS.forEach(x => { if (x !== v && x.classList.contains("on")) { x.classList.remove("on"); if (x !== heroIdle) x.pause(); } });
+    return Promise.all(outs.map(x => heroFade(x, 1, 0, ms * .7))).then(() => {
+      if (my !== heroCut) return;
+      outs.forEach(x => { x.classList.remove("on"); if (x !== heroIdle) x.pause(); });
+    });
   });
 }
+// a video set to a moment (resolves once that frame is ready, or after 400 ms)
+const heroSeek = (v, t) => new Promise(res => {
+  if (Math.abs(v.currentTime - t) < .01) return res();
+  const go = () => { clearTimeout(k); res(); }, k = setTimeout(go, 400);
+  v.addEventListener("seeked", go, { once: true }); v.currentTime = t;
+});
+// Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
+// differs least from the clip's first or last frame); the handovers happen there
+const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: 2.817, arm: 2.817, strike: .7 };
 // now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
 // same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
-// It begins and ends in the idle loop's first pose: it takes over the moment the loop starts over, the loop waits on
-// its first frame meanwhile and carries on from there. Not on Apple devices (no VP9 alpha there)
+// It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
+// to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
 const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
 let heroActing = null, lastAct = "";
 function heroActsLoad() {
   HERO_ACTS.forEach(n => {
-    const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fm-act-${n}.webm`;
+    const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.src = `assets/fm-act-${n}.webm`; v.dataset.act = n;
     hero.appendChild(v); heroActs[n] = v; HERO_VIDS.push(v);
   });
 }
@@ -159,18 +173,18 @@ function heroAct() {
   const wait = () => {
     if (heroActing !== v) return;
     const t = heroIdle.currentTime;
-    // the loop starts over (time drops back after the loop's second half; a small jitter is not a restart)
-    if (!(t < last && last > heroIdle.duration / 2)) { last = t; requestAnimationFrame(wait); return; }
-    heroIdle.pause(); // it holds its first pose while the moment takes over
-    v.play().then(() => heroActing === v ? heroShow(v).then(() => { heroIdle.currentTime = 0; }) : v.pause(), end);
+    if (!(last < HERO_IN && t >= HERO_IN)) { last = t; requestAnimationFrame(wait); return; } // not there yet
+    heroIdle.pause(); // the loop holds the matching pose under the moment while it fades in (a late frame is set back)
+    heroSeek(heroIdle, HERO_IN).then(() => heroActing === v && v.play()).then(() => heroActing === v ? heroShow(v) : v.pause(), end);
   };
   requestAnimationFrame(wait);
 }
-// the moment is over (or failed): the loop carries on from its first pose
+// the moment is over (or failed): the loop comes back at the frame closest to the pose the moment ended in
 function heroActEnd() {
   const v = heroActing; heroActing = null;
-  if (heroIdle.paused) heroIdle.play().catch(() => {});
-  if (!heroIdle.classList.contains("on") || (v && v.classList.contains("on"))) heroShow(heroIdle);
+  const shown = v && v.classList.contains("on");
+  const back = () => { heroIdle.play().catch(() => {}); if (!heroIdle.classList.contains("on") || shown) heroShow(heroIdle); };
+  if (shown) heroSeek(heroIdle, HERO_OUT[v.dataset.act] ?? 0).then(back); else back();
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
 // the strike: the clip takes over while it plays (Apple and reduced motion: a bounce); resolves on impact
@@ -180,8 +194,8 @@ function strike() {
     if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
     heroActing = null; // a moment playing (or about to) gives way: the strike's cut hides and stops it
     heroStrike.currentTime = 0;
-    heroStrike.play().then(() => heroShow(heroStrike), bounce);
-    heroStrike.onended = () => { if (heroIdle.paused) heroIdle.play().catch(() => {}); heroShow(heroIdle); };
+    heroStrike.play().then(() => heroShow(heroStrike, 140), bounce);
+    heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle); });
     setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
   });
 }
@@ -643,7 +657,7 @@ let eyesGot = 0;
 const eyeBox = $("eyeBox"), eyeSocks = [...$("eyeSocks").children];
 function drawEyes(pop) {
   eyeBox.hidden = !eyesGot; eyeBox.classList.toggle("full", eyesGot >= 3);
-  $("eyeNote").textContent = RGS.socialText(fs.on ? "3 Eyes: +5 spins" : "3 Eyes: free spins");
+  $("eyeNote").textContent = RGS.socialText(fs.on ? "3-5 Eyes: +3 to +5 spins" : "3 Eyes: free spins");
   eyeSocks.forEach((k, i) => {
     k.classList.toggle("on", i < eyesGot);
     if (pop && i === eyesGot - 1) { k.classList.remove("pop"); void k.offsetWidth; k.classList.add("pop"); }
@@ -740,7 +754,7 @@ async function spin(fromAuto = false) {
   if (eyeTotal >= 3) {
     await collectEyes(eyes); await eyesFull();
     const n = { 3: 8, 4: 10 }[eyeTotal] ?? 12;
-    if (fs.on) { fs.left += 5; hud(); bumpSpins(); await fsBanner("+5 Free spins", `${eyeTotal} Forge Eyes`); }
+    if (fs.on) { const add = Math.min(eyeTotal, 5); fs.left += add; hud(); bumpSpins(); await fsBanner(`+${add} Free spins`, `${eyeTotal} Forge Eyes`); }
     else await startFs(n, pendingBuy || "awakens");
   }
   pendingBuy = null;
@@ -774,7 +788,8 @@ function setTierArt(cls, name) {
   const im = new Image(); im.onload = () => { (tierArt[cls] ||= {}).img = true; }; im.src = `assets/win/${cls}.webp`;
   if (!APPLE) fetch(`assets/win/${cls}.webm`, { method: "HEAD" }).then(r => { if (r.ok) (tierArt[cls] ||= {}).vid = true; }).catch(() => {});
 });
-function winScreen(amount, title, sub = "", maxed = false) {
+// hold: it stays until a click (or Space), as at the end of the free spins; autoplay and replays still move on
+function winScreen(amount, title, sub = "", maxed = false, hold = false) {
   return new Promise(res => {
     const el = $("bigwin"), tEl = $("bwTitle"), aEl = $("bwAmt"), fx = $("bwFx"), b = bet();
     let reached = TIERS.filter(t => amount >= t.x * b);
@@ -815,13 +830,15 @@ function winScreen(amount, title, sub = "", maxed = false) {
     const finish = () => {
       if (done) return; done = true; i = steps.length - 1; stopCount();
       aEl.innerHTML = bigMoney(amount); aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("final");
+      if (hold && !autoOn && !RGS.replay) { el.querySelector(".bw-skip").textContent = RGS.socialText("Tap to continue"); bwHold = true; return; }
       closeT = setTimeout(close, autoOn ? (maxed ? 4000 : 1800) : T(maxed ? 7000 : 3200));
     };
     const close = () => {
       if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
       el.classList.add("out"); setTimeout(() => {
         el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null;
-        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on"); res();
+        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on");
+        el.querySelector(".bw-skip").textContent = RGS.socialText("Tap to skip"); bwHold = false; res();
       }, 380);
     };
     el.onclick = () => { if (!done) { if (i < steps.length - 1) { i = steps.length - 1; setTier(i); } finish(); } else close(); };
@@ -855,7 +872,7 @@ function fsIntro(name, n, kind) {
     setTimeout(() => { el.onclick = go; fsIntroGo = go; }, 700); // not by a stray double click
   });
 }
-let fsIntroGo = null;
+let fsIntroGo = null, bwHold = false; // bwHold: a win screen waits for its click
 // "+1": a Forge Strike's extra spin flares up above the Forgemaster in red fire
 function heroPlus(text) {
   const el = document.createElement("div"); el.className = "hero-plus";
@@ -893,7 +910,7 @@ async function startFs(n, kind = "awakens") {
 async function endFs(maxed) {
   const total = fs.total; if (!ONLINE) balance += total; fs.on = false; hud();
   sound.play("fsend", .9);
-  await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed);
+  await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed, true);
   game.classList.remove("fs-mode"); clearMarks(); fs.floor = 0; sound.music("music-base");
   tilts = 0; drawGauge(); $("win").textContent = money(total); hud(); say("Press Spin");
 }
@@ -1095,8 +1112,9 @@ async function evTurn(ev) {
   await settle((r, c) => nm(ev.board[c][r]));
 }
 // heat: the book's Heat Marks (where they are now and their level); new or hotter ones pop, cooled-off ones fade
-function evHeat(list) {
+function evHeat(list, floor = 0) {
   const next = new Map(list.map(m => [boardCell(m.row, m.reel), m.level]));
+  if (floor) for (let k = 0; k < N * N; k++) if (!next.has(k)) next.set(k, floor); // the marks not listed are at the bonus's floor
   [...marks.keys()].forEach(k => {
     if (next.has(k)) return;
     const d = markEls.get(k); marks.delete(k); markEls.delete(k);
@@ -1145,7 +1163,7 @@ async function playEvents(events, mode = "BASE") {
       case "winInfo": await evWins(ev); break;
       case "updateTumbleWin": $("win").textContent = money(ev$.total + ev.amount / 100 * b); break;
       case "turn": await evTurn(ev); break;
-      case "heat": evHeat(ev.marks); break;
+      case "heat": evHeat(ev.marks, ev.floor || 0); break;
       case "gauge": tilts = ev.turns; drawGauge(true); break;
       case "forgeStrike": await evStrike(ev); break;
       case "eruption": await evEruption(ev.positions); break;
