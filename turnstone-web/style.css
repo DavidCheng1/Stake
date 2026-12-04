@@ -12,15 +12,16 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #0d0710; color: #f6e6cf; font-family: var(--text); font-synthesis: none; user-select: none; -webkit-user-select: none; }
 .game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #120a10; }
-.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.86) saturate(.88); transition: filter 1.2s; } /* a step back, so the board leads */
+.bg, .bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.86) saturate(.88); transition: filter 1.2s; } /* a step back, so the board leads */
+.bgv { opacity: 0; transition: opacity .6s, filter 1.2s; } .bgv.on { opacity: 1; }
 /* the free spins: the forge runs hotter (the cave warms and brightens, a magma glow rises from below, more embers) */
-.fs-mode .bg { filter: saturate(1.12) brightness(.98) contrast(1.05); }
+.fs-mode .bg, .fs-mode .bgv { filter: saturate(1.12) brightness(.98) contrast(1.05); }
 .heat { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 1.2s;
   background: radial-gradient(120% 60% at 50% 108%, rgb(255 90 10 / .55), rgb(255 60 0 / .18) 45%, transparent 70%),
               radial-gradient(60% 50% at 82% 80%, rgb(255 140 30 / .25), transparent 70%); }
 .fs-mode .heat { opacity: .8; }
 @keyframes heatBreathe { 50% { opacity: .65; } }
-.erupt .bg { filter: saturate(1.5) brightness(1.2) hue-rotate(-12deg) contrast(1.1); transition-duration: .15s; }
+.erupt .bg, .erupt .bgv { filter: saturate(1.5) brightness(1.2) hue-rotate(-12deg) contrast(1.1); transition-duration: .15s; }
 .erupt .heat { opacity: 1; animation: eruptPulse .32s ease-in-out 4; }
 @keyframes eruptPulse { 50% { opacity: .4; } }
 .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
@@ -34,6 +35,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
    (masked by its outline); it flares with every turn */
 .logo { position: absolute; left: 18px; top: 6px; width: 430px; margin: 0; z-index: 3; animation: logoIn 1s cubic-bezier(.3, 1.4, .5, 1) both; }
 .logo img { display: block; width: 100%; filter: drop-shadow(0 10px 12px rgb(0 0 0 / .55)); }
+/* the filmed loop covers the logo exactly (its frame is the logo with 22 px of room for embers around it); no glow sweeps */
+.logo video { position: absolute; left: -22.6px; top: -22.3px; width: 475.2px; height: 379.2px; opacity: 0; pointer-events: none; filter: drop-shadow(0 10px 12px rgb(0 0 0 / .55)); }
+.logo.has-vid video { opacity: 1; } .logo.has-vid > img { opacity: 0; }
+.logo.has-anim { height: 335px; } .logo.has-anim > img { position: absolute; left: -22.6px; top: -22.3px; width: 475.2px; }
 @keyframes logoIn { from { transform: translateY(-60px) scale(1.3); opacity: 0; } 60% { opacity: 1; } }
 
 /* the magma gauge: 5 sockets, x1 at the bottom; the reached ones glow, the active one blazes */
@@ -105,8 +110,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .sym .art { transition: opacity .25s; }
 .sym .art img { transform-origin: 50% 92%; }
 /* the shards a winner breaks into (game.js shatter): small facets of its colour */
-.shard { position: absolute; left: 0; top: 0; width: 18px; height: 18px; pointer-events: none; z-index: 3; background: currentColor;
-  clip-path: polygon(50% 0, 100% 62%, 34% 100%, 0 38%); filter: drop-shadow(0 0 3px currentColor); }
+/* burning away: a short filmed flame burst inside the cell (a 30-frame sheet stepped by transform, soft at the cell's edges) */
+.flame { position: absolute; width: var(--cs); height: var(--cs); overflow: hidden; pointer-events: none; z-index: 2; border-radius: 12px;
+  -webkit-mask: radial-gradient(closest-side, #000 78%, transparent); mask: radial-gradient(closest-side, #000 78%, transparent); }
+.flame img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
 /* the board ignites at each free spin: filmed light screen-blended over it, the cracks blaze, then go dark again */
 .b-ignite { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .b-ignite.on { opacity: 1; }

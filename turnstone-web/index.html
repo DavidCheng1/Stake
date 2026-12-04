@@ -19,13 +19,14 @@
   </div>
   <script src="loader.js"></script>
   <div class="game" id="game">
-    <!-- the forge cave: its painting; a few embers rise, the heat glows up in the free spins -->
+    <!-- the forge cave: a filmed seamless loop over its first frame; embers rise, the heat glows up in the free spins -->
     <img class="bg" src="assets/bg.webp" alt="" draggable="false">
+    <video class="bgv" id="bgv" muted loop playsinline aria-hidden="true"></video>
     <i class="heat" aria-hidden="true"></i>
     <div class="embers" id="embers" aria-hidden="true"></div>
 
     <!-- top left: the logo -->
-    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"></h1>
+    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"><video id="logoVid" muted loop playsinline aria-hidden="true"></video></h1>
 
     <!-- left of the board: the magma gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
     <div class="gauge" id="gauge" aria-label="Turn multiplier">

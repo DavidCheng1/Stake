@@ -108,9 +108,11 @@ const sound = (() => {
 })();
 const click = () => { sound.init(); sound.play("click", .5); };
 
-// ---------- The cave's embers, the spin button's lava and the Forgemaster ----------
-if (!RM) $("embers").append(...Array.from({ length: 14 }, (_, i) => {
-  const e = document.createElement("i"), s = 3 + Math.random() * 4; // a few small embers, no more
+// ---------- The living cave, its embers, the logo, the spin button's lava and the Forgemaster ----------
+const bgv = $("bgv");
+if (!RM) { bgv.src = `assets/bg.${VEXT}`; bgv.addEventListener("playing", () => bgv.classList.add("on"), { once: true }); bgv.play().catch(() => {}); }
+if (!RM) $("embers").append(...Array.from({ length: 34 }, (_, i) => {
+  const e = document.createElement("i"), s = 3 + Math.random() * 6;
   e.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;--dx:${(Math.random() - .5) * 260}px;` +
     `animation-duration:${6 + Math.random() * 7}s;animation-delay:${-Math.random() * 13}s`;
   if (i % 2) e.className = "fs-only"; // half of them only in the free spins: the forge runs hotter
@@ -123,6 +125,8 @@ function liveClip(v, src) {
   v.addEventListener("error", () => v.remove(), { once: true });
   v.src = src; v.play().catch(() => {});
 }
+liveClip($("logoVid"), APPLE ? "" : "assets/logo-loop.webm");
+if (APPLE && !RM) { const im = new Image(); im.onload = () => { $("logo").querySelector("img").src = im.src; $("logo").classList.add("has-anim"); }; im.src = "assets/logo-loop.webp"; }
 liveClip($("spinLava"), `assets/lava.${VEXT}`);
 const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire on black, screen-blended over a coming column
 if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
@@ -401,8 +405,6 @@ function ignite() {
 
 // ---------- A win: the winners pop once and stand out while the rest of the board steps back; then each one flashes,
 // shrinks away and breaks into a few shards of its own colour that fly out and fall ----------
-const SHARD = { fire: "#ff6a2a", frost: "#a8e6ff", violet: "#a66bff", gold: "#ffd04a", jade: "#4fd08a", anvil: "#cfd2dc",
-  gauntlet: "#e6a556", crown: "#ffd04a", salamander: "#ff7a2a", wild: "#ff9a2a", eye: "#4fe8ff" };
 function winPop(cells) {
   symsEl.classList.add("showing");
   cells.forEach(s => {
@@ -411,24 +413,24 @@ function winPop(cells) {
   });
 }
 function unpop(s) { s.el.classList.remove("win"); s.art.getAnimations().forEach(a => a.cancel()); }
-function shatter(s) {
+// a winner burns away: it flares, then chars and shrinks while a short flame burst plays in its cell; a few embers
+// lift off. Kept simple: one flame, no debris.
+function burn(s) {
   s.el.classList.remove("win");
+  const dur = T(620);
   if (!RM) {
-    const [x, y] = center(s.r, s.c), col = SHARD[s.id] || "#ffb060";
     s.art.getAnimations().forEach(a => a.cancel());
-    s.art.animate([{ scale: 1.08, filter: "brightness(1)" }, { scale: 1.2, filter: "brightness(2.4)", offset: .3, easing: "ease-in" }, { scale: .35, filter: "brightness(2.6)", opacity: 0 }],
-      { duration: T(300), fill: "forwards" });
-    for (let i = 0; i < 7; i++) {
-      const p = document.createElement("i"); p.className = "shard"; p.style.left = x + "px"; p.style.top = y + "px"; p.style.color = col; fxEl.appendChild(p);
-      const a = (i / 7) * Math.PI * 2 + Math.random() * .7, v = 64 + Math.random() * 58, dx = Math.cos(a) * v, dy = Math.sin(a) * v;
-      const turn = (Math.random() - .5) * 600, k = .55 + Math.random() * .6;
-      p.animate([{ transform: `translate(-50%, -50%) rotate(0deg) scale(${k})`, opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx * .62}px), calc(-50% + ${dy * .62 - 12}px)) rotate(${turn * .6}deg) scale(${k})`, opacity: 1, offset: .45 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 54}px)) rotate(${turn}deg) scale(${k * .55})`, opacity: 0 }],
-        { duration: T(540 + Math.random() * 140), delay: T(60), easing: "cubic-bezier(.25,.6,.5,1)", fill: "backwards" }).finished.then(() => p.remove());
+    s.art.animate([{ scale: 1.08, filter: "brightness(1)" }, { scale: 1.14, filter: "brightness(1.7)", offset: .22, easing: "ease-in" },
+      { scale: .58, filter: "brightness(.35) sepia(1)", opacity: 0 }], { duration: T(460), fill: "forwards" });
+    if (burnOk) {
+      const f = document.createElement("div"); f.className = "flame"; f.style.left = PAD + s.c * CS + "px"; f.style.top = PAD + s.r * CS + "px";
+      const im = burnImg.cloneNode(); f.appendChild(im); fxEl.appendChild(f);
+      im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: dur, easing: "steps(30, jump-none)", fill: "forwards" });
+      f.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: dur }).finished.then(() => f.remove());
     }
+    const [x, y] = center(s.r, s.c); sparks(x, y, 3, .7);
   }
-  setTimeout(() => s.el.remove(), T(300));
+  setTimeout(() => s.el.remove(), T(460));
 }
 
 // the old board drops away, a new one falls in column by column (each column lands with a thud)
@@ -520,7 +522,7 @@ function fall(s, yFrom, r, delay = 0) {
   return done;
 }
 
-// the winners pop and their pay rises, then they shatter (in the free spins a wild stays molten for one more win, and
+// the winners pop and their pay rises, then they burn away (in the free spins a wild stays molten for one more win, and
 // every burst cell heats up: Heat Marks)
 async function showWins(clusters, total, m) {
   const cells = new Set();
@@ -540,7 +542,7 @@ async function showWins(clusters, total, m) {
   cells.forEach(s => {
     if (fs.on) heat(s.r, s.c);
     if (fs.on && s.id === "wild" && !s.el.classList.contains("molten")) { unpop(s); s.el.classList.add("molten"); return; } // stays for one more win
-    shatter(s);
+    burn(s);
     grid[s.r][s.c] = null;
   });
   await sleep(380);
@@ -695,7 +697,7 @@ async function maxOverload() {
   const st = strike(); shake(16, 1600);
   grid.flat().filter(Boolean).forEach(s => {
     const d = Math.hypot(s.r - 3, s.c - 3);
-    setTimeout(() => { if (grid[s.r]?.[s.c] !== s) return; shatter(s); grid[s.r][s.c] = null; }, T(250 + d * 120));
+    setTimeout(() => { if (grid[s.r]?.[s.c] !== s) return; burn(s); grid[s.r][s.c] = null; }, T(250 + d * 120));
   });
   await sleep(950); shockwave(410, 410); sound.play("strike", 1);
   await sleep(450); flash(1); shake(26, 700);
@@ -1059,7 +1061,7 @@ const idsOf = board => Array.from({ length: N }, (_, r) => Array.from({ length: 
 const cellOf = p => grid[p.row]?.[p.reel];
 const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
 
-// winInfo: the winners pop and their pays rise (the turn event shatters them)
+// winInfo: the winners pop and their pays rise (the turn event burns them)
 async function evWins(ev) {
   const cells = new Set(), b = bet();
   ev.wins.forEach(w => w.positions.forEach(p => { const s = cellOf(p); if (s) cells.add(s); }));
@@ -1075,11 +1077,11 @@ async function evWins(ev) {
   await sleep(760);
   symsEl.classList.remove("showing");
 }
-// turn: the winners shatter (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
+// turn: the winners burn (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
 async function evTurn(ev) {
   sound.play("burn", .8); if (fs.on) sound.play("heat", .5, 1, 120);
   ev.molten.forEach(p => { const s = cellOf(p); if (s) { unpop(s); s.el.classList.add("molten"); } });
-  ev.exploding.forEach(p => { const s = cellOf(p); if (s) { shatter(s); grid[p.row][p.reel] = null; } });
+  ev.exploding.forEach(p => { const s = cellOf(p); if (s) { burn(s); grid[p.row][p.reel] = null; } });
   await sleep(380);
   await collectEyes((ev.eyes || []).map(cellOf).filter(Boolean));
   if (ev.eyeCount != null && ev.eyeCount !== eyesGot) { eyesGot = ev.eyeCount; drawEyes(); }
@@ -1265,6 +1267,6 @@ drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
-if (!RM) LOADER.trackMedia([$("spinLava"), APPLE ? null : heroIdle]); // the loops start with the game
+if (!RM) LOADER.trackMedia([bgv, $("spinLava"), APPLE ? null : $("logoVid"), APPLE ? null : heroIdle]); // the loops start with the game
 LOADER.onGesture(() => sound.init());
 boot();
