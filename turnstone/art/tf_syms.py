@@ -9,12 +9,14 @@ ROOT = r"C:\Users\DAJABS\Github\Stake"
 SRC = os.path.join(ROOT, "imagegen-out")
 OUT = os.path.join(ROOT, "turnstone-web", "assets", "sym")
 SCR = os.path.join(ROOT, "imagegen-out")  # previews (ignored by git)
-V3 = ("tf-symbols-v4", 4, 3)   # sheet folder, columns, rows (v4: cut gems in engraved bezels, characterful high symbols)
+V4 = ("tf-symbols-v4", 4, 3)       # sheet folder, columns, rows: the high symbols, the wild and the eye
+V5 = ("tf-symbols-v5-low", 3, 2)   # the low symbols: carved runestones (the user: redo the gems)
 NAMES = [["fire", "frost", "violet", "gold"], ["jade", "anvil", "gauntlet", "crown"], ["salamander", "wild", "eye"]]
-PICK = {n: (V3, 1, r, c) for r, row in enumerate(NAMES) for c, n in enumerate(row)}   # name: (sheet, take, row, col)
+PICK = {n: (V4, 1, r, c) for r, row in enumerate(NAMES) for c, n in enumerate(row)}   # name: (sheet, take, row, col)
+PICK.update({"fire": (V5, 1, 0, 0), "frost": (V5, 1, 0, 1), "violet": (V5, 1, 0, 2), "gold": (V5, 1, 1, 0), "jade": (V5, 1, 1, 1)})
 WORK, STROKE = 768, 5
 # share of the canvas each symbol fills: the stones smaller (equal visual area), the high symbols bigger
-FILL = {"fire": .95, "frost": .95, "violet": .93, "gold": .92, "jade": .90, "anvil": 1.0, "gauntlet": .96, "crown": 1.0,
+FILL = {"fire": .95, "frost": .95, "violet": .92, "gold": .91, "jade": .88, "anvil": 1.0, "gauntlet": .96, "crown": 1.0,
         "salamander": .98, "wild": .95, "eye": .97}
 INK = np.array([38, 20, 14], np.float32)  # the outline colour (dark warm brown)
 FINAL = 256
