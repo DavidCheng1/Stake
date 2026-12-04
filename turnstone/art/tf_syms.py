@@ -9,15 +9,13 @@ ROOT = r"C:\Users\DAJABS\Github\Stake"
 SRC = os.path.join(ROOT, "imagegen-out")
 OUT = os.path.join(ROOT, "turnstone-web", "assets", "sym")
 SCR = os.path.join(ROOT, "imagegen-out")  # previews (ignored by git)
-LOW, HIGH = ("tf-symbols-v2", 4, 3), ("tf-symbols-v2-high", 2, 2)   # sheet folder, columns, rows
-PICK = {  # name: (sheet, take, row, col)
-    "fire": (LOW, 1, 0, 0), "frost": (LOW, 1, 0, 1), "violet": (LOW, 1, 0, 2), "gold": (LOW, 1, 0, 3), "jade": (LOW, 1, 1, 0),
-    "anvil": (HIGH, 1, 0, 0), "gauntlet": (HIGH, 1, 0, 1), "salamander": (HIGH, 1, 1, 0), "crown": (HIGH, 1, 1, 1),
-    "wild": (LOW, 2, 2, 1), "eye": (LOW, 2, 2, 2)}
-WORK, STROKE = 768, 7
+V3 = ("tf-symbols-v3", 4, 3)   # sheet folder, columns, rows (v3: the richer set, after "too simple, no character")
+NAMES = [["fire", "frost", "violet", "gold"], ["jade", "anvil", "gauntlet", "crown"], ["salamander", "wild", "eye"]]
+PICK = {n: (V3, 2, r, c) for r, row in enumerate(NAMES) for c, n in enumerate(row)}   # name: (sheet, take, row, col)
+WORK, STROKE = 768, 5
 # share of the canvas each symbol fills: the stones smaller (equal visual area), the high symbols bigger
-FILL = {"fire": .95, "frost": .95, "violet": .90, "gold": .88, "jade": .84, "anvil": 1.0, "gauntlet": .94, "crown": 1.0,
-        "salamander": .98, "wild": .96, "eye": .96}
+FILL = {"fire": .95, "frost": .95, "violet": .93, "gold": .92, "jade": .90, "anvil": 1.0, "gauntlet": .96, "crown": 1.0,
+        "salamander": .98, "wild": .95, "eye": .97}
 INK = np.array([38, 20, 14], np.float32)  # the outline colour (dark warm brown)
 FINAL = 256
 
@@ -56,8 +54,7 @@ def clean(rgba, fill):
     rgb[(rim > 0) | (pink & (a < 1))] = INK
     # smoothing: flatten the painted micro-texture, keep the edges
     flat = rgb.clip(0, 255).astype(np.uint8)
-    flat = cv2.bilateralFilter(flat, 9, 28, 7)
-    flat = cv2.bilateralFilter(flat, 9, 22, 5)
+    flat = cv2.bilateralFilter(flat, 5, 16, 3)   # light: only the AI noise, the painted detail stays
     rgb = flat.astype(np.float32)
     # one even outer stroke from the silhouette
     solid = (a > .5).astype(np.uint8)
