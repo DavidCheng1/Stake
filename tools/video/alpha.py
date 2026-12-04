@@ -13,6 +13,8 @@ Browsers without VP9 alpha (Safari) show the still instead (the page keeps it un
 the models film at 24 fps, which looks choppy next to a 60 fps page. --choke pulls the matte in by that many pixels of
 the clip (the soft edge of the key is a dark rim of backdrop and compression around the character's own outline).
 --despill pulls green down to red everywhere (a character without green: fire keyed off green turns lime otherwise).
+--feather fades the alpha out over the outer N pixels of the output (left, right and bottom; the top too when given
+as N,top): a hammer or a burst of sparks that leaves the filmed frame is cut by a hard straight line otherwise.
 """
 
 import argparse
@@ -67,6 +69,7 @@ def main():
     p.add_argument("--warm", type=float, default=0, help="in see-through fire (strong red, little blue) green at most "
                    "this times red (e.g. .72): a fire trail keyed off green keeps a yellow-green fringe that reads "
                    "olive or lime over a dark background; this turns it orange. Grey smoke and white steam stay as they are")
+    p.add_argument("--feather", default="", help="fade alpha out over the outer N output pixels (N or N,top)")
     a = p.parse_args()
     W, H = (int(v) for v in a.size.split("x"))
     import cv2
@@ -112,6 +115,13 @@ def main():
             m = np.concatenate([(pa * (1 - w) + pb * w) / np.maximum(al, 1e-6), al], -1)
             body[i] = Image.fromarray((np.clip(m, 0, 1) * 255 + .5).astype(np.uint8), "RGBA")
         out = body
+    if a.feather:
+        n = int(a.feather.split(",")[0]); top = "top" in a.feather
+        ramp = lambda k: np.clip((np.arange(k) + .5) / n, 0, 1)
+        fx = np.minimum(ramp(W), ramp(W)[::-1]); fy = ramp(H)[::-1] if not top else np.minimum(ramp(H), ramp(H)[::-1])
+        f = (fy[:, None] * fx[None, :]).astype(np.float32)
+        for i, im in enumerate(out):
+            arr = np.asarray(im).copy(); arr[..., 3] = (arr[..., 3] * f + .5).astype(np.uint8); out[i] = Image.fromarray(arr, "RGBA")
     if a.still:
         out[0].save(a.still, quality=90, method=6)
     out = [bleed(im) for im in out]

@@ -1,7 +1,7 @@
 # Turnstone Forge (first "Tilt Temple"), alpha
 
-An original slot for Stake Engine: a volcanic forge of bronze and obsidian, the Forgemaster (a dwarven smith with a
-mechanical arm and a magma hammer) on his forge dais beside a stone board that **turns**. Alpha: everything here may
+An original slot for Stake Engine: a volcanic forge of bronze and obsidian, the Forgemaster (an old dwarven smith with
+a soot-black plaited beard, glowing rune tattoos and a rune-stone hammer) on his forge dais beside a stone board that **turns**. Alpha: everything here may
 change.
 
 | Folder | What it is |
@@ -82,7 +82,13 @@ for phones, a light mode for older phones.
   high-resolution stills in `turnstone/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
 - `win/*.webp` the painted win titles (`prompts/tf-win-*.txt`), `win/*.webm` their filmed loops (`tf-win-video.txt`).
 - `offer-*.webp`: the bonus cards (`prompts/tf-offer-*.txt`).
-- `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp`; `dais.webp`; `gauge.webp`.
+- The Forgemaster (`prompts/tf-forgemaster-v2.txt`, take 2, on green): `forgemaster.webp` his still (the idle's first
+  frame), `fm-idle.webm` the filmed idle loop (`prompts/tf-fm2-idle-video.txt`), `fm-strike.webm` the Forge Strike
+  (`tf-fm2-strike-video.txt`, take 2; the hammer lands at 1.8 s), `fm-act-twirl/brow/arm.webm` the idle moments
+  (`tf-fm2-act-*-video.txt`: he weighs the hammer across his chest, strokes his beard, his arm runes flare; takes 2, 1,
+  2), `fm-idle.webp` the idle as an animated WebP for Apple devices. All keyed with `tools/video/alpha.py --size 540x960
+  --fps 60 --choke 2 --despill --despill-avg` (the idle `--loop 0.8`; strike and twirl `--feather 36`, their hammer
+  leaves the filmed frame). `dais.webp`; `gauge.webp`.
 - Sound: `sfx/*.mp3` (21 effects) and `music-base.mp3`, `music-fs.mp3` (seamless loops) from ElevenLabs, as set out in
   `audio-src/turnstone-forge/audio.json` (`tools/night_drive_audio.py --src audio-src/turnstone-forge --web
   turnstone-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).

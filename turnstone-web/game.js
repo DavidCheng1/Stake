@@ -163,10 +163,12 @@ const heroSeek = (v, t) => new Promise(res => {
   v.addEventListener("seeked", go, { once: true }); v.currentTime = t;
 });
 // Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
-// differs least from the clip's first or last frame); the handovers happen there
-const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: .5, arm: 2.817, strike: .7 };
-// now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
-// same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
+// differs least from the clip's first or last frame); the handovers happen there. 0 is the loop's start: the moment
+// takes over as the loop wraps round
+const HERO_IN = 0, HERO_OUT = { twirl: 2.717, brow: 2.717, arm: 0, strike: 0 };
+// now and then a short idle moment (filmed: he weighs the hammer across his chest, strokes his beard, his arm runes
+// flare), never the same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it
+// is ready at once.
 // It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
 // to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
 const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
@@ -194,7 +196,8 @@ function heroAct() {
   const wait = () => {
     if (heroActing !== v) return;
     const t = heroIdle.currentTime;
-    if (!(last < HERO_IN && t >= HERO_IN)) { last = t; requestAnimationFrame(wait); return; } // not there yet
+    const there = HERO_IN > 0 ? last < HERO_IN && t >= HERO_IN : t < last; // the pose passes (or the loop wraps)
+    if (!there) { last = t; requestAnimationFrame(wait); return; } // not there yet
     heroIdle.pause(); // the loop holds the matching pose under the moment while it fades in (a late frame is set back)
     heroSeek(heroIdle, HERO_IN).then(() => heroActing === v && v.play()).then(() => heroActing === v ? heroShow(v) : v.pause(), end);
   };
@@ -217,7 +220,7 @@ function strike() {
     heroStrike.currentTime = 0;
     heroStrike.play().then(() => heroShow(heroStrike, 140), bounce);
     heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle); });
-    setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
+    setTimeout(res, 1800); // the hammer lands 1.8 s into the clip
   });
 }
 
