@@ -19,14 +19,13 @@
   </div>
   <script src="loader.js"></script>
   <div class="game" id="game">
-    <!-- the forge cave: a filmed seamless loop over its first frame; embers rise, the heat glows up in the free spins -->
+    <!-- the forge cave: its painting; a few embers rise, the heat glows up in the free spins -->
     <img class="bg" src="assets/bg.webp" alt="" draggable="false">
-    <video class="bgv" id="bgv" muted loop playsinline aria-hidden="true"></video>
     <i class="heat" aria-hidden="true"></i>
     <div class="embers" id="embers" aria-hidden="true"></div>
 
-    <!-- top left: the logo, a filmed loop over its still (Apple: an animated WebP; no clip: light flows through its cracks) -->
-    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"><video id="logoVid" muted loop playsinline aria-hidden="true"></video><i class="logo-flow"></i><i class="logo-shine"></i></h1>
+    <!-- top left: the logo -->
+    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"></h1>
 
     <!-- left of the board: the magma gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
     <div class="gauge" id="gauge" aria-label="Turn multiplier">
@@ -50,7 +49,7 @@
     <!-- the board: picture, glowing magma cracks, the ignite light, symbols and Heat Marks turn as one block -->
     <div class="wrap" id="wrap">
       <i class="b-shadow" id="bShadow"></i>
-      <div class="board" id="board"><i class="b-glow"></i><i class="b-flow"></i><video class="b-ignite" id="ignite" muted playsinline preload="auto" aria-hidden="true"></video></div>
+      <div class="board" id="board"><i class="b-glow"></i><video class="b-ignite" id="ignite" muted playsinline preload="auto" aria-hidden="true"></video></div>
       <div class="under" id="under"></div>
       <div class="syms" id="syms"></div>
       <div class="marks" id="marks"></div>
@@ -106,25 +105,25 @@
         <h2 id="bonusTitle">Buy bonus</h2>
         <div class="offers">
           <div class="offer awakens">
-            <img class="offer-art" src="assets/offer-awakens.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <img class="offer-art" src="assets/offer-awakens.webp" alt="" draggable="false">
             <span class="offer-tag">8 free spins</span>
             <div class="offer-body"><h3>The Forge Awakens</h3><p>3 Forge Eyes land: 8 free spins with every feature.</p>
               <div class="price" id="cost-awakens"></div><button class="go" data-buy="awakens">Get</button></div>
           </div>
           <div class="offer molten">
-            <img class="offer-art" src="assets/offer-molten.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <img class="offer-art" src="assets/offer-molten.webp" alt="" draggable="false">
             <span class="offer-tag">Every cell ×2+</span>
             <div class="offer-body"><h3>Molten Forge</h3><p>4 Forge Eyes: 10 free spins, every cell at least ×2.</p>
               <div class="price" id="cost-molten"></div><button class="go" data-buy="molten">Get</button></div>
           </div>
           <div class="offer whitehot">
-            <img class="offer-art" src="assets/offer-whitehot.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <img class="offer-art" src="assets/offer-whitehot.webp" alt="" draggable="false">
             <span class="offer-tag">Gauge from ×5</span>
             <div class="offer-body"><h3>White-Hot Forge</h3><p>5 Forge Eyes: 12 free spins, every cell ×2+, the gauge starts at ×5.</p>
               <div class="price" id="cost-whitehot"></div><button class="go" data-buy="whitehot">Get</button></div>
           </div>
           <div class="offer boost">
-            <img class="offer-art" src="assets/offer-boost.webp" alt="" draggable="false"><i class="offer-shine"></i>
+            <img class="offer-art" src="assets/offer-boost.webp" alt="" draggable="false">
             <span class="offer-tag">×3 chance</span>
             <div class="offer-body"><h3>Chance ×3</h3><p>Forge Eyes land 3× as often: the free spins start more often.</p>
               <div class="price"><span id="cost-boost"></span><small>per spin</small></div><button class="go" id="boostToggle" aria-pressed="false">Turn on</button></div>
@@ -163,7 +162,7 @@
 
     <!-- the free spins' intro: the bonus, its spins and its features on painted cards; a click (or Space) starts them -->
     <div class="fsi" id="fsIntro" hidden role="dialog" aria-modal="true" aria-labelledby="fsiTitle">
-      <i class="rays"></i><i class="fsi-heat"></i>
+      <i class="fsi-heat"></i>
       <div class="fsi-in">
         <h2 class="fsi-title" id="fsiTitle"></h2>
         <p class="fsi-spins"><b id="fsiSpins">8</b> <span>free spins</span></p>
@@ -181,7 +180,7 @@
     <!-- free spins: a retrigger's +3, +4 or +5 slams in over the board -->
     <div class="fs-banner" id="fsBanner" hidden aria-live="polite"><h2 id="fbTitle"></h2><p id="fbSub"></p></div>
     <!-- win screens: the tier's filmed title (Big, Mega, Epic, Legendary, Max), the amount counting up, coins bursting -->
-    <div class="bigwin" id="bigwin" hidden><video class="bw-erupt" id="bwErupt" muted loop playsinline preload="none" aria-hidden="true"></video><i class="rays"></i><div class="bw-fx" id="bwFx"></div>
+    <div class="bigwin" id="bigwin" hidden><div class="bw-fx" id="bwFx"></div>
       <div class="bw-in"><div class="bw-title" id="bwTitle" role="heading" aria-level="2"><img id="bwImg" alt=""><video id="bwVid" muted loop playsinline aria-hidden="true"></video></div>
         <div class="bw-amt" id="bwAmt"></div><div class="bw-maxx" id="bwMaxX" hidden></div><div class="bw-sub" id="bwSub"></div><p class="bw-skip">Tap to skip</p></div></div>
 

@@ -108,11 +108,9 @@ const sound = (() => {
 })();
 const click = () => { sound.init(); sound.play("click", .5); };
 
-// ---------- The living cave, its embers, the logo, the spin button's lava and the Forgemaster ----------
-const bgv = $("bgv");
-if (!RM) { bgv.src = `assets/bg.${VEXT}`; bgv.addEventListener("playing", () => bgv.classList.add("on"), { once: true }); bgv.play().catch(() => {}); }
-if (!RM) $("embers").append(...Array.from({ length: 34 }, (_, i) => {
-  const e = document.createElement("i"), s = 3 + Math.random() * 6;
+// ---------- The cave's embers, the spin button's lava and the Forgemaster ----------
+if (!RM) $("embers").append(...Array.from({ length: 14 }, (_, i) => {
+  const e = document.createElement("i"), s = 3 + Math.random() * 4; // a few small embers, no more
   e.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;--dx:${(Math.random() - .5) * 260}px;` +
     `animation-duration:${6 + Math.random() * 7}s;animation-delay:${-Math.random() * 13}s`;
   if (i % 2) e.className = "fs-only"; // half of them only in the free spins: the forge runs hotter
@@ -125,8 +123,6 @@ function liveClip(v, src) {
   v.addEventListener("error", () => v.remove(), { once: true });
   v.src = src; v.play().catch(() => {});
 }
-liveClip($("logoVid"), APPLE ? "" : "assets/logo-loop.webm");
-if (APPLE && !RM) { const im = new Image(); im.onload = () => { $("logo").querySelector("img").src = im.src; $("logo").classList.add("has-anim"); }; im.src = "assets/logo-loop.webp"; }
 liveClip($("spinLava"), `assets/lava.${VEXT}`);
 const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire on black, screen-blended over a coming column
 if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
@@ -418,16 +414,14 @@ function floatText(text, x, y, big) {
   f.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.1)", offset: .2 }, { opacity: 1, transform: "scale(1)", offset: .75 }, { opacity: 0, transform: "translateY(-40px)" }],
     { duration: T(big ? 1600 : 1300), easing: "ease-out" }).finished.then(() => f.remove());
 }
+// an impact: the board alone dips once in the direction of the blow and springs back (no random jitter, the cave
+// stays still). px sets its strength
 function shake(px = 8, dur = 300) {
   if (RM) return;
-  const k = [0, 1, 2, 3, 4, 5, 6].map(i => ({ translate: i === 6 ? "0 0" : `${(Math.random() - .5) * px * 2}px ${(Math.random() - .5) * px * 2}px` }));
-  [game.querySelector(".bg"), bgv, wrap].forEach(e => e.animate(k, { duration: dur }));
-}
-// a new spin: the board trembles while the old symbols drop away
-function rumble() {
-  if (RM) return;
-  wrap.animate([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const a = (1 - i / 8) * 5; return { translate: `${(Math.random() - .5) * a * 2}px ${(Math.random() - .5) * a}px`, rotate: `${(Math.random() - .5) * a * .12}deg` }; }),
-    { duration: T(420), easing: "linear" });
+  const a = Math.min(18, px * .7);
+  wrap.animate([{ translate: "0 0" }, { translate: `0 ${a}px`, offset: .16, easing: "cubic-bezier(.3, 0, .2, 1)" },
+    { translate: `0 ${-a * .3}px`, offset: .46, easing: "ease-in-out" }, { translate: `0 ${a * .08}px`, offset: .74, easing: "ease-in-out" }, { translate: "0 0" }],
+    { duration: T(Math.min(460, 240 + px * 8)) });
 }
 function flash(strength = .8) { if (!RM) $("flash").animate([{ opacity: strength }, { opacity: 0 }], { duration: T(600), easing: "ease-out" }); }
 // a ring of heat rolling out from a point of the board (the hammer's impact)
@@ -437,7 +431,6 @@ function shockwave(x, y, host = fxEl) {
   w.animate([{ transform: "translate(-50%,-50%) scale(.1)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }],
     { duration: T(700), easing: "cubic-bezier(.2,.7,.3,1)" }).finished.then(() => w.remove());
 }
-function pulseLogo() { const l = $("logo"); l.classList.remove("hit"); void l.offsetWidth; l.classList.add("hit"); }
 // the board ignites at the start of every free spin: a filmed burst of light over it (screen-blended, it turns with
 // the board), the cracks blaze
 function ignite() {
@@ -602,7 +595,7 @@ async function tilt() {
   grid = ng;
   boardEl.style.transform = marksEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); am.cancel(); as.cancel();
   uprightMarks();
-  shake(10); pulseLogo();
+  shake(10);
   tilts++; drawGauge(true); drawPips();
   sound.play("gauge", .7, 1 + Math.min(tilts, 8) * .05, 120);
   if (mult() > 1) floatText("×" + mult(), 410, 410, true);
@@ -638,7 +631,7 @@ async function forgeStrike() {
   await strike();
   $("fsPips").classList.remove("ready");
   sound.play("strike", 1);
-  flash(.9); shake(18, 520); shockwave(820, 470); pulseLogo();
+  flash(.9); shake(18, 520); shockwave(820, 470);
   const present = LOWS.filter(id => grid.flat().some(s => s?.id === id));
   const id = present.length ? pick(present) : null;
   fs.left += 1; fs.strikes++; hud(); bumpSpins();
@@ -721,11 +714,6 @@ async function eyesFull() {
 
 // MAX WIN on the board: the forge overloads. The gauge and the board go white-hot, every symbol melts at once from the
 // middle out, the Forgemaster strikes, a white flash, the cave shakes; then the Max Win screen
-// molten gold erupting on black (filmed, assets/maxwin.webm / .mp4), screen-blended behind the max win: used once the
-// file is there; without it a molten glow rises in CSS
-// (not filmed yet: set it to `assets/maxwin.${VEXT}` once those files are in assets; no HEAD check, the Stake Engine's
-// file server refuses HEAD requests)
-const eruptClip = "";
 async function maxOverload() {
   if (RM) return;
   game.classList.add("overload"); sound.play("eruption", 1); sound.duck(true);
@@ -751,7 +739,7 @@ async function spin(fromAuto = false) {
   }
   sound.init();
   busy = true; hud(); say(fs.on ? `Free spin, ${fs.left} left` : "Good luck!"); resetEyes();
-  sound.play("spin", .7); rumble();
+  sound.play("spin", .7);
   if (fs.on) coolMarks();
   await newBoard();
   if (fs.on && (forceErupt || Math.random() < .2)) { forceErupt = false; await eruption(); }
@@ -840,8 +828,6 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
     const maxScreen = () => {
       el.classList.add("maxed"); sound.play("eruption", 1); sound.play("bigwin", 1, .9);
       const mx = $("bwMaxX"); mx.textContent = `${MAX_WIN.toLocaleString(RGS.lang)}× ${RGS.socialText("the bet")}`; mx.hidden = false;
-      const v = $("bwErupt");
-      if (eruptClip) { if (!v.src) v.src = eruptClip; v.currentTime = 0; v.play().then(() => v.classList.add("on"), () => {}); }
       if (!RM) { burst(46); flash(1); shake(24, 900); clearInterval(coinT); coinT = setInterval(() => { if (!done) burst(2); }, 70); }
     };
     const burst = n => { // molten coins (the gold turnstone) burst up from the plate and fall away
@@ -864,7 +850,7 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
       if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
       el.classList.add("out"); setTimeout(() => {
         el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null;
-        el.classList.remove("maxed"); $("bwMaxX").hidden = true; $("bwErupt").pause(); $("bwErupt").classList.remove("on");
+        el.classList.remove("maxed"); $("bwMaxX").hidden = true;
         el.querySelector(".bw-skip").textContent = RGS.socialText("Tap to skip"); bwHold = false; res();
       }, 380);
     };
@@ -922,7 +908,7 @@ async function startFs(n, kind = "awakens") {
   const [name, floor, gauge0] = FS_INFO[kind];
   say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs");
   const s = strike();
-  await sleep(1400); flash(1); shake(18, 600); pulseLogo();
+  await sleep(1400); flash(1); shake(18, 600);
   game.classList.add("fs-mode");
   // the board catches fire and makes a full turn, then the intro shows the bonus, its spins and its features
   ignite();
@@ -1086,16 +1072,6 @@ addEventListener("keydown", e => {
   if (!fs.on) spin();
 });
 
-// idle: every few seconds a ripple of heat runs diagonally over the resting board, each symbol hops a little as it passes
-setInterval(() => {
-  if (document.hidden || busy || autoOn || fs.on || RM || introOpen) return;
-  grid.flat().forEach(s => {
-    if (!s || s.el.classList.contains("animating")) return;
-    s.art.animate([{ transform: "none" }, { transform: "translateY(-6%) scale(1.07)", offset: .45 }, { transform: "none" }],
-      { duration: 560, delay: (s.r + s.c) * 65, easing: "ease-in-out" });
-  });
-  boardEl.querySelector(".b-glow").animate([{ opacity: .1 }, { opacity: .8 }, { opacity: .1 }], { duration: 1400, easing: "ease-in-out" });
-}, 7000);
 
 
 // ---------- Stake Engine rounds: with an rgs_url the game plays the RGS's books (math-sdk/games/turnstone_forge),
@@ -1152,7 +1128,7 @@ async function evStrike(ev) {
   say("Forge Strike!"); drawPips(true); $("fsPips").classList.add("ready");
   await strike();
   $("fsPips").classList.remove("ready");
-  sound.play("strike", 1); flash(.9); shake(18, 520); shockwave(820, 470); pulseLogo();
+  sound.play("strike", 1); flash(.9); shake(18, 520); shockwave(820, 470);
   ev$.tot = ev.totalSpins; fs.left = ev$.tot - ev$.cur; fs.strikes++; hud(); bumpSpins();
   heroPlus(`+${ev.spinsAdded}`);
   for (const p of ev.positions) {
@@ -1183,7 +1159,7 @@ async function playEvents(events, mode = "BASE") {
       case "reveal":
         if (ev.gameType === "freegame") say(`Free spin, ${fs.left} left`); else { tilts = 0; drawGauge(); }
         resetEyes();
-        sound.play("spin", .7); rumble();
+  sound.play("spin", .7);
         await newBoard(idsOf(ev.board));
         break;
       case "winInfo": await evWins(ev); break;
@@ -1315,6 +1291,6 @@ drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
-if (!RM) LOADER.trackMedia([bgv, $("spinLava"), APPLE ? null : $("logoVid"), APPLE ? null : heroIdle]); // the loops start with the game
+if (!RM) LOADER.trackMedia([$("spinLava"), APPLE ? null : heroIdle]); // the loops start with the game
 LOADER.onGesture(() => sound.init());
 boot();
