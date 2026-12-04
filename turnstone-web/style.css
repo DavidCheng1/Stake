@@ -12,14 +12,16 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #0d0710; color: #f6e6cf; font-family: var(--text); font-synthesis: none; user-select: none; -webkit-user-select: none; }
 .game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #120a10; }
-.bg, .bg { transition: filter 1.2s; }
-/* the free spins: the forge runs hotter (the cave warms and brightens, a magma glow breathes up from below, more embers) */
-.fs-mode .bg, .fs-mode .heat { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 1.2s;
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.86) saturate(.88); transition: filter 1.2s; } /* a step back, so the board leads */
+/* the free spins: the forge runs hotter (the cave warms and brightens, a magma glow rises from below, more embers) */
+.fs-mode .bg { filter: saturate(1.12) brightness(.98) contrast(1.05); }
+.heat { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 1.2s;
   background: radial-gradient(120% 60% at 50% 108%, rgb(255 90 10 / .55), rgb(255 60 0 / .18) 45%, transparent 70%),
               radial-gradient(60% 50% at 82% 80%, rgb(255 140 30 / .25), transparent 70%); }
 .fs-mode .heat { opacity: .8; }
 @keyframes heatBreathe { 50% { opacity: .65; } }
-.erupt .bg, .erupt .erupt .heat { opacity: 1; animation: eruptPulse .32s ease-in-out 4; }
+.erupt .bg { filter: saturate(1.5) brightness(1.2) hue-rotate(-12deg) contrast(1.1); transition-duration: .15s; }
+.erupt .heat { opacity: 1; animation: eruptPulse .32s ease-in-out 4; }
 @keyframes eruptPulse { 50% { opacity: .4; } }
 .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .embers i { position: absolute; bottom: -20px; border-radius: 50%; background: radial-gradient(#fff6c0, rgb(var(--gold)) 35%, rgb(var(--magma)) 60%, transparent 72%);
