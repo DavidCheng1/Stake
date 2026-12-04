@@ -94,7 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 @keyframes markPop { from { transform: scale(1.5); filter: brightness(2.5); } }
 .syms, .marks { position: absolute; inset: 50.225px; overflow: hidden; border-radius: 4px; }
 .sym { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); will-change: transform; }
-.sym .art { position: absolute; inset: 7%; }
+.sym .art { position: absolute; inset: 4%; }
 .sym .art img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 3px rgb(0 0 0 / .6)); -webkit-user-drag: none; }
 /* a win: the winners pop (game.js winPop) with a warm rim, the rest of the board steps back */
 .sym.win .art img { filter: drop-shadow(0 0 6px rgb(255 214 140 / .95)) drop-shadow(0 4px 3px rgb(0 0 0 / .6)) brightness(1.1); }

@@ -1,0 +1,23 @@
+A symbol sheet for a premium slot game called Turnstone Forge (a dwarven forge theme), eleven separate game symbols laid
+out in a clean grid of 4 columns and 3 rows with generous empty space between them, on a perfectly flat pure magenta
+background. One consistent art style for all of them, as if drawn by one illustrator: bold, simple, highly readable
+shapes; clean cel shading with two or three tones per colour (no noisy texture, no tiny scratches, no photo detail);
+one thick, even, dark brown outline around every symbol; light from the top left with a small crisp white highlight;
+a subtle warm rim light on the right edge; saturated but limited colours. Every symbol front-facing, centred in its
+cell, filling about 85 percent of it, and all of them the same visual weight.
+Row 1 (the five low symbols are carved magical turnstones, each a different colour AND a different shape, each with
+one simple glowing rune carved in the middle):
+1. a red-orange TRIANGLE turnstone with a flame rune,
+2. an ice-blue DIAMOND (rhombus) turnstone with a snowflake rune,
+3. a violet HEXAGON turnstone with a spiral rune,
+4. a golden ROUND turnstone like a thick coin with a sun rune.
+Row 2:
+5. a jade-green SQUARE turnstone with a three-leaf knot rune,
+6. a black iron anvil with a glowing orange-hot metal bar lying on it,
+7. a bronze mechanical gauntlet, a closed fist with rivets and a small glowing orange core,
+8. a molten gold crown with one big red gem, drops of molten gold on its rim.
+Row 3:
+9. a fiery lava salamander curled into a circle, glowing orange cracks on its dark red body (the most precious symbol),
+10. the wild: a round orb of molten lava in a dark rock shell, bright yellow-orange glowing core,
+11. the scatter: a turquoise glowing eye in the middle of a round bronze gear.
+No text, no letters, no numbers, no labels, no frames around the symbols, no background scenery.
