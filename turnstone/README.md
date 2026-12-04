@@ -82,7 +82,8 @@ for phones, a light mode for older phones.
 - `sym/*.webp` (`prompts/tt-syms-high.txt`, `tt-syms-low.txt`; `tt-symbol-ideas.txt` is a prompt to brainstorm more);
   high-resolution stills in `turnstone/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
 - `win/*.webp` the painted win titles (`prompts/tf-win-*.txt`), `win/*.webm` their filmed loops (`tf-win-video.txt`).
-- `offer-*.webp`: the bonus cards (`prompts/tf-offer-*.txt`).
+- `offer-*.webp`: the bonus cards (`prompts/tf-offer2-*.txt`, painted again with the new Forgemaster, the current board and
+  Eye, without light rays or haze; takes awakens 1, molten 1, whitehot 2, boost 1; the old `tf-offer-*.txt` were the first set).
 - The Forgemaster (`prompts/tf-forgemaster-v2.txt`, take 2, on green): `forgemaster.webp` his still (the idle's first
   frame), `fm-idle.webm` the filmed idle loop (`prompts/tf-fm2-idle-video.txt`), `fm-strike.webm` the Forge Strike
   (`tf-fm2-strike-video.txt`, take 2; the hammer lands at 1.8 s), `fm-act-twirl/brow/arm.webm` the idle moments
