@@ -73,8 +73,9 @@ for phones, a light mode for older phones.
   keyed with `tools/video/alpha.py`), `logo-loop.webp` the animated WebP for Apple devices; `logo-glow.webp` its cracks as a
   mask (the light flowing through them when no clip plays).
 - `bg.webm` / `bg.mp4`: the user's cave painting filmed again (`prompts/tf-bg2-video.txt`, 8 s of slow, even motion, take 2) and looped with a 2.5 s crossfade, 48 fps (`tools/video/loop.py --fade 2.5 --fps 48`): the old 1 s crossfade showed as a correction.
-- `board.webp` and `board-glow.webp`; `ignite.webm` / `.mp4`: the board catching fire (`prompts/tf-board-ignite-video.txt`),
-  kept as the light it adds on black and screen-blended over the board, so it needs no alpha and plays on Apple too.
+- `board.webp` and `board-glow.webp`; `board-magma.webp`: the board heated for the free spins (`prompts/tf-board-magma.txt`,
+  take 2, its seams warped onto the cell lines) and `heat-1/2/3.webp`, the masks it heats up through (the lava creeps up
+  the seams from below, the tiles turn red-hot behind it; it cools the other way round): `turnstone/art/tf_board_magma.py`.
 - `burn.webp`: a filmed flame burst (`prompts/tf-flame-burst-video.txt`, keyed by its brightness) as an 18-frame sheet;
   it plays over every symbol that burns away.
 - `lava.webm` / `.mp4`: flowing lava inside the spin button (`prompts/tf-lava-video.txt`).

@@ -129,7 +129,6 @@ liveClip($("logoVid"), APPLE ? "" : "assets/logo-loop.webm");
 if (APPLE && !RM) { const im = new Image(); im.onload = () => { $("logo").querySelector("img").src = im.src; $("logo").classList.add("has-anim"); }; im.src = "assets/logo-loop.webp"; }
 liveClip($("spinLava"), `assets/lava.${VEXT}`);
 const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire on black, screen-blended over a coming column
-if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
@@ -392,15 +391,6 @@ function shockwave(x, y, host = fxEl) {
   const w = document.createElement("div"); w.className = "wave"; w.style.left = x + "px"; w.style.top = y + "px"; host.appendChild(w);
   w.animate([{ transform: "translate(-50%,-50%) scale(.1)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }],
     { duration: T(700), easing: "cubic-bezier(.2,.7,.3,1)" }).finished.then(() => w.remove());
-}
-// the board ignites at the start of every free spin: a filmed burst of light over it (screen-blended, it turns with
-// the board), the cracks blaze
-function ignite() {
-  if (RM) return;
-  const v = $("ignite");
-  wrap.classList.remove("igniting"); void wrap.offsetWidth; wrap.classList.add("igniting");
-  setTimeout(() => wrap.classList.remove("igniting"), T(1400));
-  if (v && v.readyState >= 2) { v.currentTime = 0; v.playbackRate = 1 / T(1); v.play().then(() => v.classList.add("on"), () => {}); v.onended = () => v.classList.remove("on"); }
 }
 
 // ---------- A win: the winners pop once and stand out while the rest of the board steps back; then each one flashes,
@@ -901,11 +891,10 @@ async function startFs(n, kind = "awakens") {
   say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs");
   const s = strike();
   await sleep(1400); flash(1); shake(18, 600);
-  game.classList.add("fs-mode");
-  // the board catches fire and makes a full turn, then the intro shows the bonus, its spins and its features
-  ignite();
-  if (!RM) await wrap.animate([{ rotate: "0deg", scale: 1 }, { rotate: "200deg", scale: .8, offset: .5 }, { rotate: "372deg", scale: 1.04, offset: .85 }, { rotate: "360deg", scale: 1 }],
-    { duration: T(1500), easing: "cubic-bezier(.5,0,.2,1)" }).finished;
+  // the board heats up into the magma board (the lava creeps up its seams, the stone turns red-hot: style.css
+  // .b-magma), then the intro shows the bonus, its spins and its features
+  game.classList.remove("cooling"); game.classList.add("fs-mode");
+  if (!RM) await sleep(1700);
   await s;
   await fsIntro(name, n, kind);
   fs.on = true; fs.left = n; fs.total = 0; fs.strikes = 0; fs.kind = kind; fs.floor = floor; tilts = gauge0; clearMarks();
@@ -917,6 +906,7 @@ async function endFs(maxed) {
   sound.play("fsend", .9);
   await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed, true);
   game.classList.remove("fs-mode"); clearMarks(); fs.floor = 0; sound.music("music-base");
+  game.classList.add("cooling"); setTimeout(() => game.classList.remove("cooling"), 1800); // the magma board cools down
   tilts = 0; drawGauge(); $("win").textContent = money(total); hud(); say("Press Spin");
 }
 
@@ -1280,7 +1270,7 @@ applyJurisdiction(RGS.jurisdiction);
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let id = randomSym(); while (id === "eye") id = randomSym(); grid[r][c] = makeSym(id, r, c); }
 drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
-LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
+LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/board-magma.webp", "assets/heat-1.webp", "assets/heat-2.webp", "assets/heat-3.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
 if (!RM) LOADER.trackMedia([bgv, $("spinLava"), APPLE ? null : $("logoVid"), APPLE ? null : heroIdle]); // the loops start with the game
 LOADER.onGesture(() => sound.init());

@@ -80,7 +80,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
   box-shadow: 0 34px 50px rgb(0 0 0 / .7), 0 0 60px rgb(var(--magma) / .32); }
 .board { position: absolute; inset: 0; background: url(assets/board.webp) center / 100% 100% no-repeat; }
 .b-glow { position: absolute; inset: 0; pointer-events: none; -webkit-mask: url(assets/board-glow.webp) center / 100% 100% no-repeat; mask: url(assets/board-glow.webp) center / 100% 100% no-repeat; }
-.b-glow { background: rgb(255 214 120); opacity: 0; } /* lit only by the ignite and the max win */
+.b-glow { background: rgb(255 214 120); opacity: 0; } /* lit only by the max win */
 @keyframes crackPulse { 0%, 100% { opacity: .1; } 50% { opacity: .5; } }
 /* molten light flowing through the cracks: a wide band of light slides across under the mask (a moving layer, so the
    browser only re-composites it; moving a background image would repaint the board every frame) */
@@ -114,13 +114,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .flame { position: absolute; width: var(--cs); height: var(--cs); overflow: hidden; pointer-events: none; z-index: 2; border-radius: 12px;
   -webkit-mask: radial-gradient(closest-side, #000 78%, transparent); mask: radial-gradient(closest-side, #000 78%, transparent); }
 .flame img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
-/* the board ignites at each free spin: filmed light screen-blended over it, the cracks blaze, then go dark again */
-.b-ignite { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.b-ignite.on { opacity: 1; }
-.wrap.igniting .b-glow { animation: igniteGlow 1.4s ease-out; }
-@keyframes igniteGlow { 0% { opacity: .2; } 30% { opacity: 1; } 100% { opacity: 0; } }
-.wrap.igniting .b-shadow { animation: igniteHalo 1.4s ease-out; }
-@keyframes igniteHalo { 30% { box-shadow: 0 34px 50px rgb(0 0 0 / .7), 0 0 140px 30px rgb(var(--magma) / .9); } }
+/* the free spins: the board heats up into the magma board (board-magma.webp): the lava creeps up the seams from below,
+   the tiles turn red-hot behind it; it cools down the other way round when they end. One picture in four layers: three
+   through the heat masks (turnstone/art/tf_board_magma.py), opening one after another, then the whole picture; once it
+   is in, only that one stays drawn */
+.b-magma { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: url(assets/board-magma.webp) center / 100% 100% no-repeat; }
+.b-magma.m1 { -webkit-mask: url(assets/heat-1.webp) center / 100% 100% no-repeat; mask: url(assets/heat-1.webp) center / 100% 100% no-repeat; }
+.b-magma.m2 { -webkit-mask: url(assets/heat-2.webp) center / 100% 100% no-repeat; mask: url(assets/heat-2.webp) center / 100% 100% no-repeat; }
+.b-magma.m3 { -webkit-mask: url(assets/heat-3.webp) center / 100% 100% no-repeat; mask: url(assets/heat-3.webp) center / 100% 100% no-repeat; }
+.b-magma.mf { transition: opacity .6s ease-in; }
+.fs-mode .b-magma.mf { opacity: 1; transition: opacity .5s ease-out 1.15s; }
+.fs-mode .b-magma.m1 { animation: heat1 1.7s ease-out both; }
+.fs-mode .b-magma.m2 { animation: heat2 1.3s .4s ease-out both; }
+.fs-mode .b-magma.m3 { animation: heat3 .9s .8s ease-out both; }
+@keyframes heat1 { 0% { opacity: 0; } 30% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes heat2 { 0% { opacity: 0; } 38% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes heat3 { 0% { opacity: 0; } 55% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+.cooling .b-magma.m3 { animation: cool3 .9s ease-in both; }
+.cooling .b-magma.m2 { animation: cool2 1.3s ease-in both; }
+.cooling .b-magma.m1 { animation: cool1 1.7s ease-in both; }
+@keyframes cool3 { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cool2 { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cool1 { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .b-magma { animation: none !important; transition: none !important; } }
 .sym.molten .art { animation: molten 1s ease-in-out infinite alternate; }
 @keyframes molten { from { filter: drop-shadow(0 0 6px rgb(var(--gold))); } to { filter: drop-shadow(0 0 20px rgb(var(--magma))) brightness(1.2); } }
 .sym.forged .art { animation: forged .7s ease-out; }
@@ -370,7 +386,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .intro-go { margin: 26px 0 0; font: italic 900 34px var(--big); text-transform: uppercase; letter-spacing: .06em; color: #fff4c8; text-shadow: 0 3px 0 #000; animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .45; } }
 
-/* the free spins' banner: the bonus's name and its spins slam in over the board while it ignites, then fly away */
+/* the free spins' banner: the bonus's name and its spins slam in over the board while it heats up, then fly away */
 .fs-banner { position: absolute; left: 520px; top: 34px; width: 820px; height: 820px; z-index: 12; display: grid; place-content: center; justify-items: center; gap: 6px;
   pointer-events: none; text-align: center; }
 .fs-banner[hidden] { display: none; }
