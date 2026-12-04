@@ -162,10 +162,10 @@ const heroSeek = (v, t) => new Promise(res => {
   const go = () => { clearTimeout(k); res(); }, k = setTimeout(go, 400);
   v.addEventListener("seeked", go, { once: true }); v.currentTime = t;
 });
-// Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
-// differs least from the clip's first or last frame); the handovers happen there. 0 is the loop's start: the moment
-// takes over as the loop wraps round
-const HERO_IN = 0, HERO_OUT = { twirl: 2.717, brow: 2.717, arm: 0, strike: 0 };
+// The joins are made in the clips (turnstone/art/tf_hero_seams.py): a moment begins on the loop's first frame (it takes
+// over as the loop wraps round) and every clip ends on a frame of the loop, so the loop comes back at the next frame,
+// HERO_OUT, with a hard cut between matching pictures: no fade, no doubled pose
+const HERO_IN = 0, HERO_OUT = { twirl: .6, brow: .65, arm: .6, strike: 2.95 };
 // now and then a short idle moment (filmed: he weighs the hammer across his chest, strokes his beard, his arm runes
 // flare), never the same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it
 // is ready at once.
@@ -191,23 +191,26 @@ function heroAct() {
   const name = pick(ready), v = heroActs[name]; lastAct = name; heroActing = v;
   v.currentTime = 0;
   const end = () => { if (heroActing === v) heroActEnd(); };
-  v.onended = v.onerror = end;
+  v.onerror = end; v.onended = () => { if (heroActing === v) heroActEnd(true); };
   let last = heroIdle.currentTime;
   const wait = () => {
     if (heroActing !== v) return;
     const t = heroIdle.currentTime;
     const there = HERO_IN > 0 ? last < HERO_IN && t >= HERO_IN : t < last; // the pose passes (or the loop wraps)
     if (!there) { last = t; requestAnimationFrame(wait); return; } // not there yet
-    heroIdle.pause(); // the loop holds the matching pose under the moment while it fades in (a late frame is set back)
-    heroSeek(heroIdle, HERO_IN).then(() => heroActing === v && v.play()).then(() => heroActing === v ? heroShow(v) : v.pause(), end);
+    heroIdle.pause(); // the loop holds the matching pose under the moment while it cuts in (a late frame is set back)
+    heroSeek(heroIdle, HERO_IN).then(() => heroActing === v && v.play())
+      .then(() => heroActing === v ? heroShow(v, 0) : v.pause(), end)
+      .then(() => heroActing === v && heroSeek(heroIdle, HERO_OUT[name])); // hidden under it, the loop waits where it resumes
   };
   requestAnimationFrame(wait);
 }
-// the moment is over (or failed): the loop comes back at the frame closest to the pose the moment ended in
-function heroActEnd() {
+// the moment is over: the loop comes back on the frame after the moment's last one, a hard cut (cut short or failed:
+// a dissolve from wherever it stood)
+function heroActEnd(clean = false) {
   const v = heroActing; heroActing = null;
   const shown = v && v.classList.contains("on");
-  const back = () => { heroIdle.play().catch(() => {}); if (!heroIdle.classList.contains("on") || shown) heroShow(heroIdle); };
+  const back = () => { heroIdle.play().catch(() => {}); if (!heroIdle.classList.contains("on") || shown) heroShow(heroIdle, clean ? 0 : 260); };
   if (shown) heroSeek(heroIdle, HERO_OUT[v.dataset.act] ?? 0).then(back); else back();
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
@@ -218,8 +221,9 @@ function strike() {
     if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
     heroActing = null; // a moment playing (or about to) gives way: the strike's cut hides and stops it
     heroStrike.currentTime = 0;
-    heroStrike.play().then(() => heroShow(heroStrike, 140), bounce);
-    heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle); });
+    heroStrike.play().then(() => heroShow(heroStrike, 140), bounce)
+      .then(() => { if (heroStrike.classList.contains("on") && !heroStrike.paused) { heroIdle.pause(); heroSeek(heroIdle, HERO_OUT.strike); } });
+    heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle, 0); });
     setTimeout(res, 1800); // the hammer lands 1.8 s into the clip
   });
 }
