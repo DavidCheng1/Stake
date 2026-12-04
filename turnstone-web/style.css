@@ -96,36 +96,21 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .sym { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); will-change: transform; }
 .sym .art { position: absolute; inset: 7%; }
 .sym .art img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 3px rgb(0 0 0 / .6)); -webkit-user-drag: none; }
-.sym.win .art { animation: symWin .5s ease-in-out infinite alternate; }
-/* a filmed animation plays on a canvas over the symbol (its still hidden); in a win a glow sits behind it */
-.sym-anim { position: absolute; pointer-events: none; z-index: 2; }
-.sym.animating .art img { visibility: hidden; }
-.sym.win.animating .art { animation: none; }
-/* the gauntlet has no filmed animation (the video model refuses its picture): in a win it flexes and its core flares */
-.sym.gauntlet.win .art { animation: gauntletFlex .42s ease-in-out infinite alternate; }
-@keyframes gauntletFlex { 0% { transform: rotate(-7deg) scale(1.02); filter: brightness(1.1); } 100% { transform: rotate(6deg) scale(1.16); filter: brightness(1.45) drop-shadow(0 0 14px rgb(var(--magma))); } }
-.sym.win::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, rgb(255 200 90 / .55), rgb(var(--magma) / .25) 50%, transparent 70%);
-  animation: winGlow .5s ease-in-out infinite alternate; }
-@keyframes winGlow { to { transform: scale(1.15); opacity: .7; } }
-.sym.animating { z-index: 3; }
-/* burning away: the symbol flares, chars and crumbles while a filmed flame burst (a sprite sheet) plays over it */
-.sym.burning .art { animation: burnAway var(--bd, .5s) ease-in forwards; }
-@keyframes burnAway { 22% { transform: scale(1.08); } 100% { opacity: 0; transform: scale(.62) translateY(8px); } }
-.sym.burning .art::after { content: ""; position: absolute; inset: -6%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgb(255 236 170 / .95), rgb(255 130 30 / .7) 45%, transparent 70%); opacity: 0; animation: burnFlare var(--bd, .5s) ease-out forwards; }
-@keyframes burnFlare { 25% { opacity: 1; } 100% { opacity: 0; } }
-/* the flame burst stays inside its cell: a 30-frame sheet stepped by transform (no repaint), soft at the cell's edges */
-.flame { position: absolute; width: var(--cs); height: var(--cs); overflow: hidden; pointer-events: none; z-index: 2; border-radius: 12px;
-  -webkit-mask: radial-gradient(closest-side, #000 78%, transparent); mask: radial-gradient(closest-side, #000 78%, transparent); }
-.flame img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; will-change: transform; }
-/* the board ignites at each free spin: filmed light screen-blended over it, the cracks blaze */
+/* a win: the winners pop (game.js winPop) with a warm rim, the rest of the board steps back */
+.sym.win .art img { filter: drop-shadow(0 0 6px rgb(255 214 140 / .95)) drop-shadow(0 4px 3px rgb(0 0 0 / .6)) brightness(1.1); }
+.syms.showing .sym:not(.win) .art { opacity: .42; transition: opacity .18s; }
+.sym .art { transition: opacity .25s; }
+.sym .art img { transform-origin: 50% 92%; }
+/* the shards a winner breaks into (game.js shatter): small facets of its colour */
+.shard { position: absolute; left: 0; top: 0; width: 18px; height: 18px; pointer-events: none; z-index: 3; background: currentColor;
+  clip-path: polygon(50% 0, 100% 62%, 34% 100%, 0 38%); filter: drop-shadow(0 0 3px currentColor); }
+/* the board ignites at each free spin: filmed light screen-blended over it, the cracks blaze, then go dark again */
 .b-ignite { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .b-ignite.on { opacity: 1; }
 .wrap.igniting .b-glow { animation: igniteGlow 1.4s ease-out; }
-@keyframes igniteGlow { 0% { opacity: .2; } 30% { opacity: 1; } 100% { opacity: .3; } }
+@keyframes igniteGlow { 0% { opacity: .2; } 30% { opacity: 1; } 100% { opacity: 0; } }
 .wrap.igniting .b-shadow { animation: igniteHalo 1.4s ease-out; }
 @keyframes igniteHalo { 30% { box-shadow: 0 34px 50px rgb(0 0 0 / .7), 0 0 140px 30px rgb(var(--magma) / .9); } }
-@keyframes symWin { to { transform: scale(1.14); filter: brightness(1.35) drop-shadow(0 0 12px rgb(var(--magma))); } }
 .sym.molten .art { animation: molten 1s ease-in-out infinite alternate; }
 @keyframes molten { from { filter: drop-shadow(0 0 6px rgb(var(--gold))); } to { filter: drop-shadow(0 0 20px rgb(var(--magma))) brightness(1.2); } }
 .sym.forged .art { animation: forged .7s ease-out; }

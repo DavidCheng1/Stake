@@ -240,49 +240,6 @@ function randomSym() {
 const symUrl = id => `assets/sym/${id}.webp`;
 Object.keys(SYMS).forEach(id => { new Image().src = symUrl(id); });
 
-// ---------- Filmed symbol animations (sprite sheets from tools/sprites/symanim.py --game tf): an idle now and then,
-// the win when a symbol is in a win. A canvas over the symbol plays the sheet from its first frame (the still). ----------
-const symAnim = { meta: {}, img: {} };
-fetch("assets/sym-anim/anim.json").then(r => r.ok ? r.json() : {}).then(m => {
-  symAnim.meta = m;
-  // each sheet is decoded once, off the main thread, into an ImageBitmap the canvas draws from directly: drawn from the
-  // picture itself, a sheet (up to 1470 px square) was decoded again on its first win, freezing a slow phone ~0.1 s each
-  for (const id in m) for (const kind in m[id]) {
-    const im = new Image(); im.src = `assets/sym-anim/${id}-${kind}.webp`;
-    im.decode().then(() => window.createImageBitmap ? createImageBitmap(im).catch(() => im) : im).then(b => { symAnim.img[id + "-" + kind] = b; }, () => {});
-  }
-}).catch(() => {});
-function playSymAnim(s, kind) {
-  const m = symAnim.meta[s.id]?.[kind], im = symAnim.img[s.id + "-" + kind];
-  if (RM || !m || !im) return false;
-  s.art.querySelector(".sym-anim")?.remove();
-  const cv = document.createElement("canvas"); cv.className = "sym-anim"; cv.width = cv.height = m.px;
-  const p = m.pad * 100; cv.style.left = cv.style.top = `${-p}%`; cv.style.width = cv.style.height = `${100 + 2 * p}%`;
-  s.art.appendChild(cv); s.el.classList.add("animating", "anim-" + kind);
-  const g = cv.getContext("2d"), step = m.px + 2, t0 = performance.now(), rate = kind === "win" ? 1.3 / T(1) : 1;
-  const len = m.n / m.fps * 1000, hold = kind === "win" ? 400 : 0; let last = -1;
-  const done = () => { if (s.art.querySelector(".sym-anim") === cv) s.el.classList.remove("animating", "anim-" + kind); };
-  const tick = now => {
-    if (!cv.isConnected) return done();
-    const t = (now - t0) * rate, pos = Math.min(m.n - 1, t / 1000 * m.fps), f = Math.floor(pos), k = pos - f, key = f + k.toFixed(2);
-    if (key !== last) {
-      last = key; g.clearRect(0, 0, m.px, m.px); g.globalAlpha = 1;
-      g.drawImage(im, (f % m.cols) * step + 1, Math.floor(f / m.cols) * step + 1, m.px, m.px, 0, 0, m.px, m.px);
-      if (k > .02 && f + 1 < m.n) { const n = f + 1; g.globalAlpha = k; g.drawImage(im, (n % m.cols) * step + 1, Math.floor(n / m.cols) * step + 1, m.px, m.px, 0, 0, m.px, m.px); g.globalAlpha = 1; }
-    }
-    if (t < len + hold) { requestAnimationFrame(tick); return; }
-    done(); cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).finished.then(() => cv.remove());
-  };
-  requestAnimationFrame(tick);
-  return true;
-}
-// now and then a resting symbol comes alive (at most two at a time)
-setInterval(() => {
-  if (document.hidden || busy || autoOn || document.querySelectorAll(".anim-idle").length >= 2) return;
-  const all = grid.flat().filter(s => s && !s.el.classList.contains("animating") && symAnim.img[s.id + "-idle"]);
-  if (all.length) playSymAnim(pick(all), "idle");
-}, 700);
-
 // ---------- Board state: grid[r][c] = { id, el, art, img, r, c } or null ----------
 const wrap = $("wrap"), boardEl = $("board"), symsEl = $("syms"), marksEl = $("marks"), fxEl = $("fx");
 let grid = Array.from({ length: N }, () => Array(N).fill(null)), boardAngle = 0;
@@ -296,7 +253,7 @@ function makeSym(id, r, c, yFrom) {
   const s = { id, el, art, img, r, c }; place(s, r, c, yFrom); return s;
 }
 function place(s, r, c, y = r * CS) { s.r = r; s.c = c; s.el.style.transform = `translate(${c * CS}px, ${y}px)`; }
-function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.art.querySelector(".sym-anim")?.remove(); s.img.dataset.retry = ""; s.img.src = symUrl(id); }
+function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.img.dataset.retry = ""; s.img.src = symUrl(id); }
 
 // ---------- HUD ----------
 let BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
@@ -411,8 +368,9 @@ function sparks(x, y, n = 10, spread = 1, host = fxEl) {
 function floatText(text, x, y, big) {
   const f = document.createElement("div"); f.className = "float" + (big ? " big" : ""); f.innerHTML = text; f.style.left = x + "px"; f.style.top = y + "px";
   fxEl.appendChild(f);
-  f.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.1)", offset: .2 }, { opacity: 1, transform: "scale(1)", offset: .75 }, { opacity: 0, transform: "translateY(-40px)" }],
-    { duration: T(big ? 1600 : 1300), easing: "ease-out" }).finished.then(() => f.remove());
+  f.animate([{ opacity: 0, transform: "translateY(12px) scale(.88)" }, { opacity: 1, transform: "none", offset: .16, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { opacity: 1, transform: "translateY(-8px)", offset: .74 }, { opacity: 0, transform: "translateY(-26px)" }],
+    { duration: T(big ? 1500 : 1200) }).finished.then(() => f.remove());
 }
 // an impact: the board alone dips once in the direction of the blow and springs back (no random jitter, the cave
 // stays still). px sets its strength
@@ -441,18 +399,36 @@ function ignite() {
   if (v && v.readyState >= 2) { v.currentTime = 0; v.playbackRate = 1 / T(1); v.play().then(() => v.classList.add("on"), () => {}); v.onended = () => v.classList.remove("on"); }
 }
 
-// ---------- Burning away: a winning symbol catches fire (a filmed flame burst over it) and burns to embers ----------
-// (the flame sheet: 30 frames in one row, stepped by moving the picture, so nothing is repainted while it burns)
-function burn(s) {
-  const dur = T(680);
-  if (!RM && burnOk) {
-    const f = document.createElement("div"); f.className = "flame"; f.style.left = PAD + s.c * CS + "px"; f.style.top = PAD + s.r * CS + "px";
-    const im = burnImg.cloneNode(); f.appendChild(im); fxEl.appendChild(f);
-    im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: dur, easing: "steps(30, jump-none)", fill: "forwards" });
-    f.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: dur }).finished.then(() => f.remove());
+// ---------- A win: the winners pop once and stand out while the rest of the board steps back; then each one flashes,
+// shrinks away and breaks into a few shards of its own colour that fly out and fall ----------
+const SHARD = { fire: "#ff6a2a", frost: "#a8e6ff", violet: "#a66bff", gold: "#ffd04a", jade: "#4fd08a", anvil: "#cfd2dc",
+  gauntlet: "#e6a556", crown: "#ffd04a", salamander: "#ff7a2a", wild: "#ff9a2a", eye: "#4fe8ff" };
+function winPop(cells) {
+  symsEl.classList.add("showing");
+  cells.forEach(s => {
+    s.el.classList.add("win");
+    if (!RM) s.art.animate([{ scale: 1 }, { scale: 1.2, offset: .35, easing: "cubic-bezier(.2,.8,.3,1)" }, { scale: 1.08 }], { duration: T(260), fill: "forwards" });
+  });
+}
+function unpop(s) { s.el.classList.remove("win"); s.art.getAnimations().forEach(a => a.cancel()); }
+function shatter(s) {
+  s.el.classList.remove("win");
+  if (!RM) {
+    const [x, y] = center(s.r, s.c), col = SHARD[s.id] || "#ffb060";
+    s.art.getAnimations().forEach(a => a.cancel());
+    s.art.animate([{ scale: 1.08, filter: "brightness(1)" }, { scale: 1.2, filter: "brightness(2.4)", offset: .3, easing: "ease-in" }, { scale: .35, filter: "brightness(2.6)", opacity: 0 }],
+      { duration: T(300), fill: "forwards" });
+    for (let i = 0; i < 7; i++) {
+      const p = document.createElement("i"); p.className = "shard"; p.style.left = x + "px"; p.style.top = y + "px"; p.style.color = col; fxEl.appendChild(p);
+      const a = (i / 7) * Math.PI * 2 + Math.random() * .7, v = 64 + Math.random() * 58, dx = Math.cos(a) * v, dy = Math.sin(a) * v;
+      const turn = (Math.random() - .5) * 600, k = .55 + Math.random() * .6;
+      p.animate([{ transform: `translate(-50%, -50%) rotate(0deg) scale(${k})`, opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx * .62}px), calc(-50% + ${dy * .62 - 12}px)) rotate(${turn * .6}deg) scale(${k})`, opacity: 1, offset: .45 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 54}px)) rotate(${turn}deg) scale(${k * .55})`, opacity: 0 }],
+        { duration: T(540 + Math.random() * 140), delay: T(60), easing: "cubic-bezier(.25,.6,.5,1)", fill: "backwards" }).finished.then(() => p.remove());
+    }
   }
-  s.el.classList.add("burning"); s.el.style.setProperty("--bd", T(500) + "ms");
-  setTimeout(() => s.el.remove(), T(500));
+  setTimeout(() => s.el.remove(), T(300));
 }
 
 // the old board drops away, a new one falls in column by column (each column lands with a thud)
@@ -524,19 +500,14 @@ function tease(from, firstDown, colDown) {
     colDown[N - 1].then(() => sleep(150)).then(() => { game.classList.remove("teasing"); stop(); sound.duck(false); });
   });
 }
-// a symbol falls to row r (and rights itself if the turn left it on its side)
-function fall(s, yFrom, r, delay = 0, rot = 0) {
+// a symbol falls to row r and gives a little as it lands
+function fall(s, yFrom, r, delay = 0) {
   const y = r * CS, dist = Math.abs(y - yFrom), dur = T(240 + Math.sqrt(dist) * 14);
   s.r = r;
   const a = s.el.animate([{ transform: `translate(${s.c * CS}px, ${yFrom}px)` }, { transform: `translate(${s.c * CS}px, ${y}px)`, offset: .82, easing: "ease-out" },
     { transform: `translate(${s.c * CS}px, ${y - Math.min(14, dist * .05)}px)`, offset: .91, easing: "ease-in" }, { transform: `translate(${s.c * CS}px, ${y}px)` }],
     { duration: dist ? dur : 1, delay: T(delay), easing: "cubic-bezier(.55,0,1,.45)", fill: "backwards" });
   s.el.style.transform = `translate(${s.c * CS}px, ${y}px)`;
-  if (rot) {
-    s.art.style.transform = "";
-    s.art.animate([{ transform: `rotate(${rot}deg)` }, { transform: `rotate(${-rot * .1}deg)`, offset: .72 }, { transform: "rotate(0deg)" }],
-      { duration: T(560), delay: T(delay), easing: "cubic-bezier(.35,.75,.4,1)", fill: "backwards" });
-  }
   // .touch: resolves in the frame it touches down (the fall reaches its landing keyframe), read off the fall itself
   // every frame: a busy device starts the fall late, and only the fall knows where it is
   const done = a.finished;
@@ -544,16 +515,17 @@ function fall(s, yFrom, r, delay = 0, rot = 0) {
     const tick = () => { if (a.playState !== "running" || a.effect.getComputedTiming().progress >= .82) res(); else requestAnimationFrame(tick); };
     requestAnimationFrame(tick); done.then(res, res);
   });
+  if (!RM && dist > 30) done.touch.then(() => s.img.animate([{ scale: "1 1" }, { scale: "1.09 .88", offset: .3, easing: "ease-out" }, { scale: ".97 1.03", offset: .66, easing: "ease-in-out" }, { scale: "1 1" }],
+    { duration: T(230) }));
   return done;
 }
 
-// the winners come alive (their filmed win) and their pay floats up, then they catch fire and burn away (in the free
-// spins a wild stays molten for one more win, and every burst cell heats up: Heat Marks)
+// the winners pop and their pay rises, then they shatter (in the free spins a wild stays molten for one more win, and
+// every burst cell heats up: Heat Marks)
 async function showWins(clusters, total, m) {
   const cells = new Set();
   clusters.forEach(cl => cl.cells.forEach(([r, c]) => { cells.add(grid[r][c]); }));
-  let filmed = false;
-  cells.forEach(s => { s.el.classList.add("win"); if (playSymAnim(s, "win")) filmed = true; });
+  winPop(cells);
   clusters.forEach(cl => {
     const [x, y] = cl.cells.reduce(([a, b], [r, c]) => { const [cx, cy] = center(r, c); return [a + cx / cl.cells.length, b + cy / cl.cells.length]; }, [0, 0]);
     floatText(money(cl.pay * bet() * m) + (cl.hot > 1 ? `<small>heat ×${cl.hot}</small>` : ""), x, y);
@@ -561,47 +533,50 @@ async function showWins(clusters, total, m) {
   sound.play("win", .8, 1 + Math.min(tilts, 6) * .04);
   $("win").textContent = money((fs.on ? fs.total : 0) + spinWin);
   say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
-  await sleep(filmed ? 1150 : 900);
+  await sleep(760);
+  symsEl.classList.remove("showing");
   sound.play("burn", .8);
   if (fs.on) sound.play("heat", .5, 1, 120);
   cells.forEach(s => {
-    s.el.classList.remove("win");
     if (fs.on) heat(s.r, s.c);
-    if (fs.on && s.id === "wild" && !s.el.classList.contains("molten")) { s.el.classList.add("molten"); return; } // stays for one more win
-    burn(s);
+    if (fs.on && s.id === "wild" && !s.el.classList.contains("molten")) { unpop(s); s.el.classList.add("molten"); return; } // stays for one more win
+    shatter(s);
     grid[s.r][s.c] = null;
   });
-  await sleep(560);
+  await sleep(380);
 }
 
-// THE TURN: the whole board winds up, turns 90 degrees clockwise as one block (lifted while it turns, its shadow
-// dropping away) and is set down hard
+// THE TURN: the board draws back a little, turns 90 degrees clockwise as one block (lifted while it turns, its shadow
+// dropping away), overshoots a touch and settles, and is set down with a thud. The symbols turn back the other way
+// while it turns, so they stay upright
 async function tilt() {
-  const dur = T(900);
-  const from = boardAngle; boardAngle += 90;
-  const keys = (a, b) => [{ transform: `rotate(${a}deg)`, easing: "ease-out" }, { transform: `rotate(${a - 4}deg)`, offset: .16, easing: "cubic-bezier(.45,0,.3,1)" },
-    { transform: `rotate(${b + 4}deg)`, offset: .76, easing: "ease-in-out" }, { transform: `rotate(${b - 1.2}deg)`, offset: .89, easing: "ease-out" }, { transform: `rotate(${b}deg)` }];
+  const dur = T(760), from = boardAngle, W = 4, O = 2.5; boardAngle += 90;
+  const keys = (a, b) => [{ transform: `rotate(${a}deg)`, easing: "cubic-bezier(.3,0,.4,1)" }, { transform: `rotate(${a - W}deg)`, offset: .2, easing: "cubic-bezier(.7,0,.25,1)" },
+    { transform: `rotate(${b + O}deg)`, offset: .8, easing: "cubic-bezier(.3,0,.3,1)" }, { transform: `rotate(${b}deg)` }];
+  const back = [{ rotate: "0deg", easing: "cubic-bezier(.3,0,.4,1)" }, { rotate: `${W}deg`, offset: .2, easing: "cubic-bezier(.7,0,.25,1)" },
+    { rotate: `${-90 - O}deg`, offset: .8, easing: "cubic-bezier(.3,0,.3,1)" }, { rotate: "-90deg" }];
   const opts = { duration: dur, fill: "forwards" };
   sound.play("turn", .9);
-  wrap.animate([{ scale: 1 }, { scale: .87, offset: .3, easing: "ease-in-out" }, { scale: .875, offset: .72, easing: "ease-in" }, { scale: 1.015, offset: .86 }, { scale: 1 }],
-    { duration: dur, easing: "ease-in-out" });
-  $("bShadow").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(36px) scale(1.06)", opacity: .55, offset: .3 }, { transform: "translateY(36px) scale(1.06)", opacity: .55, offset: .72 },
+  wrap.animate([{ scale: 1 }, { scale: .95, offset: .2, easing: "ease-out" }, { scale: .93, offset: .62, easing: "ease-in" }, { scale: 1.012, offset: .86 }, { scale: 1 }],
+    { duration: dur });
+  $("bShadow").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(30px) scale(1.05)", opacity: .55, offset: .25 }, { transform: "translateY(30px) scale(1.05)", opacity: .55, offset: .7 },
     { transform: "none", opacity: 1, offset: .86 }], { duration: dur, easing: "ease-in-out" });
   const ab = boardEl.animate(keys(from, boardAngle), opts), am = marksEl.animate(keys(from, boardAngle), opts), as = symsEl.animate(keys(0, 90), opts);
+  const upright = grid.flat().filter(Boolean).map(s => s.art.animate(back, opts));
   await ab.finished;
-  // the turned symbols move to their new cells (on their sides), the layer goes back to 0 in the same frame
+  // the symbols move to their new cells (upright), the layer goes back to 0 in the same frame
   const ng = Array.from({ length: N }, () => Array(N).fill(null));
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const s = grid[r][c]; if (s) { ng[c][N - 1 - r] = s; place(s, c, N - 1 - r); s.art.style.transform = "rotate(90deg)"; } }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const s = grid[r][c]; if (s) { ng[c][N - 1 - r] = s; place(s, c, N - 1 - r); } }
   grid = ng;
-  boardEl.style.transform = marksEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); am.cancel(); as.cancel();
+  boardEl.style.transform = marksEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); am.cancel(); as.cancel(); upright.forEach(a => a.cancel());
   uprightMarks();
-  shake(10);
+  shake(9); sound.play("land", .5, .85);
   tilts++; drawGauge(true); drawPips();
   sound.play("gauge", .7, 1 + Math.min(tilts, 8) * .05, 120);
   if (mult() > 1) floatText("×" + mult(), 410, 410, true);
 }
 
-// everything falls toward the new floor and rights itself, new symbols drop in from the new top
+// everything falls toward the new floor, new symbols drop in from the new top
 async function settle(newId) {
   const falls = [];
   for (let c = 0; c < N; c++) {
@@ -609,7 +584,7 @@ async function settle(newId) {
     for (let r = N - 1; r >= 0; r--) {
       const s = grid[r][c]; if (!s) continue;
       grid[r][c] = null; grid[w][c] = s;
-      falls.push(fall(s, r * CS, w, (N - 1 - w) * 12, 90)); w--;
+      falls.push(fall(s, r * CS, w, (N - 1 - w) * 12)); w--;
     }
     let eye = grid.some(row => row[c]?.id === "eye");
     for (let r = w, k = 0; r >= 0; r--, k++) {
@@ -720,7 +695,7 @@ async function maxOverload() {
   const st = strike(); shake(16, 1600);
   grid.flat().filter(Boolean).forEach(s => {
     const d = Math.hypot(s.r - 3, s.c - 3);
-    setTimeout(() => { if (grid[s.r]?.[s.c] !== s) return; const [x, y] = center(s.r, s.c); burn(s); grid[s.r][s.c] = null; sparks(x, y, 5, 1); }, T(250 + d * 120));
+    setTimeout(() => { if (grid[s.r]?.[s.c] !== s) return; shatter(s); grid[s.r][s.c] = null; }, T(250 + d * 120));
   });
   await sleep(950); shockwave(410, 410); sound.play("strike", 1);
   await sleep(450); flash(1); shake(26, 700);
@@ -1084,12 +1059,11 @@ const idsOf = board => Array.from({ length: N }, (_, r) => Array.from({ length: 
 const cellOf = p => grid[p.row]?.[p.reel];
 const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
 
-// winInfo: the winners glow and come alive, their pays float up (the turn event burns them)
+// winInfo: the winners pop and their pays rise (the turn event shatters them)
 async function evWins(ev) {
   const cells = new Set(), b = bet();
   ev.wins.forEach(w => w.positions.forEach(p => { const s = cellOf(p); if (s) cells.add(s); }));
-  let filmed = false;
-  cells.forEach(s => { s.el.classList.add("win"); if (playSymAnim(s, "win")) filmed = true; });
+  winPop(cells);
   ev.wins.forEach(w => {
     const n = w.positions.length, [x, y] = w.positions.reduce(([a, c], p) => { const [cx, cy] = center(p.row, p.reel); return [a + cx / n, c + cy / n]; }, [0, 0]);
     const hot = w.meta?.clusterMult || 1;
@@ -1098,15 +1072,15 @@ async function evWins(ev) {
   const m = ev.wins[0]?.meta?.globalMult || 1, total = ev.totalWin / 100 * b;
   sound.play("win", .8, 1 + Math.min(tilts, 6) * .04);
   say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
-  await sleep(filmed ? 1150 : 900);
-  cells.forEach(s => s.el.classList.remove("win"));
+  await sleep(760);
+  symsEl.classList.remove("showing");
 }
-// turn: the winners burn (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
+// turn: the winners shatter (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
 async function evTurn(ev) {
   sound.play("burn", .8); if (fs.on) sound.play("heat", .5, 1, 120);
-  ev.molten.forEach(p => cellOf(p)?.el.classList.add("molten"));
-  ev.exploding.forEach(p => { const s = cellOf(p); if (s) { burn(s); grid[p.row][p.reel] = null; } });
-  await sleep(560);
+  ev.molten.forEach(p => { const s = cellOf(p); if (s) { unpop(s); s.el.classList.add("molten"); } });
+  ev.exploding.forEach(p => { const s = cellOf(p); if (s) { shatter(s); grid[p.row][p.reel] = null; } });
+  await sleep(380);
   await collectEyes((ev.eyes || []).map(cellOf).filter(Boolean));
   if (ev.eyeCount != null && ev.eyeCount !== eyesGot) { eyesGot = ev.eyeCount; drawEyes(); }
   await tilt();
