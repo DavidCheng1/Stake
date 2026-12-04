@@ -376,15 +376,8 @@ function floatText(text, x, y, big) {
     { opacity: 1, transform: "translateY(-8px)", offset: .74 }, { opacity: 0, transform: "translateY(-26px)" }],
     { duration: T(big ? 1500 : 1200) }).finished.then(() => f.remove());
 }
-// an impact: the board alone dips once in the direction of the blow and springs back (no random jitter, the cave
-// stays still). px sets its strength
-function shake(px = 8, dur = 300) {
-  if (RM) return;
-  const a = Math.min(18, px * .7);
-  wrap.animate([{ translate: "0 0" }, { translate: `0 ${a}px`, offset: .16, easing: "cubic-bezier(.3, 0, .2, 1)" },
-    { translate: `0 ${-a * .3}px`, offset: .46, easing: "ease-in-out" }, { translate: `0 ${a * .08}px`, offset: .74, easing: "ease-in-out" }, { translate: "0 0" }],
-    { duration: T(Math.min(460, 240 + px * 8)) });
-}
+// impacts used to shake the board; now nothing shakes
+function shake() {} // no shaking: the scene stays still (the user: no background bumping); the board's turn is the only motion
 function flash(strength = .8) { if (!RM) $("flash").animate([{ opacity: strength }, { opacity: 0 }], { duration: T(600), easing: "ease-out" }); }
 // a ring of heat rolling out from a point of the board (the hammer's impact)
 function shockwave(x, y, host = fxEl) {
@@ -431,6 +424,21 @@ function burn(s) {
     const [x, y] = center(s.r, s.c); sparks(x, y, 3, .7);
   }
   setTimeout(() => s.el.remove(), T(460));
+}
+
+// ---------- Idle: now and then one or two symbols turn in depth while the board waits (the coin and the eye flip
+// round once, the rest rock and catch the light). Nothing moves during a spin, autoplay or a dialog.
+setInterval(() => {
+  if (RM || document.hidden || busy || autoOn || introOpen || fs.on) return;
+  const all = grid.flat().filter(s => s && !s.el.classList.contains("win") && !s.el.classList.contains("molten") && !s.art.getAnimations().length);
+  shuffle(all).slice(0, Math.random() < .4 ? 2 : 1).forEach((s, i) => idleTurn(s, i * 280));
+}, 2400);
+function idleTurn(s, delay = 0) {
+  const flip = s.id === "gold" || s.id === "eye";
+  const k = flip ? [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)", filter: "brightness(.85)", offset: .5 }, { transform: "rotateY(360deg)" }]
+    : [{ transform: "rotateY(0deg) scale(1)" }, { transform: "rotateY(24deg) scale(1.05)", filter: "brightness(1.12)", offset: .3 },
+       { transform: "rotateY(-14deg) scale(1.03)", filter: "brightness(.93)", offset: .62 }, { transform: "rotateY(5deg) scale(1.01)", offset: .84 }, { transform: "rotateY(0deg) scale(1)" }];
+  s.art.animate(k, { duration: flip ? 1000 : 1150, delay, easing: flip ? "cubic-bezier(.45, 0, .25, 1)" : "ease-in-out" });
 }
 
 // the old board drops away, a new one falls in column by column (each column lands with a thud)

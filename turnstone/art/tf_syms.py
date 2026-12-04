@@ -9,9 +9,9 @@ ROOT = r"C:\Users\DAJABS\Github\Stake"
 SRC = os.path.join(ROOT, "imagegen-out")
 OUT = os.path.join(ROOT, "turnstone-web", "assets", "sym")
 SCR = os.path.join(ROOT, "imagegen-out")  # previews (ignored by git)
-V3 = ("tf-symbols-v3", 4, 3)   # sheet folder, columns, rows (v3: the richer set, after "too simple, no character")
+V3 = ("tf-symbols-v4", 4, 3)   # sheet folder, columns, rows (v4: cut gems in engraved bezels, characterful high symbols)
 NAMES = [["fire", "frost", "violet", "gold"], ["jade", "anvil", "gauntlet", "crown"], ["salamander", "wild", "eye"]]
-PICK = {n: (V3, 2, r, c) for r, row in enumerate(NAMES) for c, n in enumerate(row)}   # name: (sheet, take, row, col)
+PICK = {n: (V3, 1, r, c) for r, row in enumerate(NAMES) for c, n in enumerate(row)}   # name: (sheet, take, row, col)
 WORK, STROKE = 768, 5
 # share of the canvas each symbol fills: the stones smaller (equal visual area), the high symbols bigger
 FILL = {"fire": .95, "frost": .95, "violet": .93, "gold": .92, "jade": .90, "anvil": 1.0, "gauntlet": .96, "crown": 1.0,
@@ -39,6 +39,15 @@ def cut(sh, t, r, c):
     rgba = im[y0:y1, x0:x1].copy()
     rgba[..., 3] = np.where(m[y0:y1, x0:x1], rgba[..., 3], 0)
     return rgba
+
+DEPINK = {"anvil", "salamander"}   # their fire glow picked up the magenta backdrop: pink turns to fire orange
+
+def depink(rgba):
+    f = rgba.astype(np.float32); r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    k = np.clip((b - g + 5) / 40, 0, 1) * (r > 140)                     # how magenta a pixel is (fire has less blue than green)
+    fire = np.dstack([np.full_like(r, 255), 120 + .35 * g, 40 + .1 * b])
+    f[..., :3] = f[..., :3] * (1 - k[..., None]) + fire * k[..., None]
+    return f.clip(0, 255).astype(np.uint8)
 
 def clean(rgba, fill):
     h, w = rgba.shape[:2]
@@ -87,7 +96,7 @@ def preview(done):
         sheet_.paste(big, (i * cell + 2, 2 * cell + 12), big)
     p = os.path.join(SCR, "syms_preview.png"); sheet_.save(p); print(p)
 
-done = {n: final(clean(cut(*PICK[n]), FILL[n])) for n in PICK}
+done = {n: final(clean(depink(cut(*PICK[n])) if n in DEPINK else cut(*PICK[n]), FILL[n])) for n in PICK}
 if "--preview" in sys.argv:
     preview(done)
     big = Image.new("RGBA", (FINAL * 6, FINAL * 2), (34, 22, 18, 255))

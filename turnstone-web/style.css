@@ -22,7 +22,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .fs-mode .heat { opacity: .8; }
 @keyframes heatBreathe { 50% { opacity: .65; } }
 .erupt .bg, .erupt .bgv { filter: saturate(1.5) brightness(1.2) hue-rotate(-12deg) contrast(1.1); transition-duration: .15s; }
-.erupt .heat { opacity: 1; animation: eruptPulse .32s ease-in-out 4; }
+.erupt .heat { opacity: 1; }
 @keyframes eruptPulse { 50% { opacity: .4; } }
 .embers { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .embers i { position: absolute; bottom: -20px; border-radius: 50%; background: radial-gradient(#fff6c0, rgb(var(--gold)) 35%, rgb(var(--magma)) 60%, transparent 72%);
@@ -101,7 +101,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .mark.pop { animation: markPop .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes markPop { from { transform: scale(1.5); filter: brightness(2.5); } }
 .syms, .marks { position: absolute; inset: 50.225px; overflow: hidden; border-radius: 4px; }
-.sym { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); will-change: transform; }
+.sym { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); will-change: transform; perspective: 420px; } /* the idle turns in depth */
 .sym .art { position: absolute; inset: 4%; }
 .sym .art img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 3px rgb(0 0 0 / .6)); -webkit-user-drag: none; }
 /* a win: the winners pop (game.js winPop) with a warm rim, the rest of the board steps back */
