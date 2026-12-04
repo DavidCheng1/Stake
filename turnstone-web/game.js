@@ -32,7 +32,7 @@ let turbo = false;
 const T = ms => (RM ? .5 : turbo ? .3 : 1 / 1.3) * ms;
 const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
 const money = v => RGS.formatMoney(v), balanceText = v => RGS.formatBalance(v);
-// a big amount in the win font: the currency symbol in its own span (Luckiest Guy has no currency signs)
+// a big amount in the win font: the currency symbol in its own span (set a little smaller, in the text cut)
 const bigMoney = v => money(v).replace(/^([^\d\s.,-]+)|([^\d\s.,-]+)$/g, m => `<span class="cur">${m}</span>`);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
