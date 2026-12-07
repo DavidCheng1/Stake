@@ -1,0 +1,21 @@
+A symbol sheet for an original slot game set in an ancient soul forge in a poisonous cave: seven separate game symbols
+laid out in a clean grid of 4 columns and 2 rows (the last cell of the bottom row stays empty) with generous empty
+space between them, on a perfectly flat pure magenta background. On screen each symbol is shown at about 110 pixels,
+so: bold, simple, highly readable shapes and big clear glowing runes, no fiddly detail.
+Style: exactly the hand-drawn style of the reference picture (our game's main character): rough black ink lines,
+flat muted colours, shadows as solid black shapes, a slightly gritty drawn texture, the glowing parts bright and
+saturated so they read on a dark board. One illustrator for all symbols, all the same visual weight, each front-facing,
+centred in its cell, filling about 85 percent of it, one clear dark outline around every symbol.
+Row 1, the low symbols: carved rune stones (turnstones) of dark weathered stone with chipped bone edges, each a
+different colour AND a different shape, each with one simple rune carved in the middle that glows in the stone's colour:
+1. a red-orange TRIANGLE turnstone with a flame rune,
+2. an ice-blue DIAMOND (rhombus) turnstone with a snowflake rune,
+3. a violet HEXAGON turnstone with a spiral rune,
+4. an amber-gold ROUND turnstone like a thick coin with a sun rune.
+Row 2:
+5. a jade-green SQUARE turnstone with a three-leaf knot rune,
+6. the wild, the most eye-catching symbol: a round orb of dark blue and indigo flame like the character's flame hair
+   (with small black holes in the flames and bright light-blue sparks), held in a cage of bone, a bright pale-blue core,
+7. the scatter: a round bone medallion with two small spikes on top like the character's mask, a single big glowing
+   acid-green eye in the middle and a ring of small carved runes round it.
+No text, no letters, no numbers, no labels, no frames or plates behind the symbols, no background scenery.

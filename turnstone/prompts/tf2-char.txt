@@ -1,0 +1,12 @@
+The reference picture is our own character drawing; use only the LEFT character in it (the bone-masked figure with
+dark blue flames). Redraw exactly this character, unchanged: the same design, proportions, pose, colours and the same
+rough hand-drawn ink style with flat colours, every detail kept: the bone mask with two tall spikes, its hollow eye and
+jagged mouth, the single glowing blue eye, the dark blue and indigo flame hair with its black holes and small light-blue
+sparks, the torn dark red scarf and the red cloak flap, the dark blue skin with the glowing pale-blue rune on the chest,
+the rope belt with the skull buckle, the hanging red sash, the ragged dark tunic with two diamond-shaped patches, the
+red forearm wraps, the clenched fists, the thin dark legs and pointed feet.
+Complete the part cut off at the left edge of the reference (the end of the red cloak flap) in the same style.
+Place him alone, the whole figure with a little space around it (flames and feet included), on a perfectly flat pure
+green background. Leave out the other character, all red and orange fire on the right, the ground, the shadow and the
+paper texture. Clean, crisp lines at a higher resolution, but no new details, no redesign, not smoother, not 3D.
+No text, no letters, no numbers.

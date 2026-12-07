@@ -1,0 +1,17 @@
+A wide background painting for an original slot game, 16:9 landscape: the inside of an ancient soul forge carved into a
+vast poisonous cavern. The square game board will cover the middle half of the picture, so the centre is calm: darker
+cave wall and soft mist, nothing important there.
+Left third: a massive old stone furnace built into the rock, cold blue soul-fire burning behind its heavy iron grate,
+thick chains hanging from the ceiling beside it, a stone anvil and a few old forge tools at its foot.
+Right third: an open, fairly flat rock ledge in the lower right (a character will stand there on his own platform, so
+keep that area simple), glowing acid-green crystals jutting from the walls, tall stalagmites with dull red and ochre
+shelf fungi growing on them.
+Floor: a shallow pool of glowing green water reflecting the light, low green mist drifting over it.
+Top: dark rock and stalactites. Depth: the far cave fades into deep teal haze.
+Palette: deep teal and murky green dominate, glowing acid-green light from the crystals and the pool, cold electric
+blue from the furnace, dark slate shadows; moody but not too dark, so the game board in front stays readable.
+Style: exactly the same dark comic-ink style as the reference picture (the game's main character): heavy black ink
+outlines of varying weight, flat colour areas with hard-edged cel shadows, simplified graphic shapes, a few ink
+hatching strokes, no soft airbrush, not a 3D render, not photographic. The reference is only for style, line weight
+and the blue glow: do not draw the character.
+No characters, no creatures, no skulls in the centre, no text, no letters, no numbers, no logos, no user interface.

@@ -1,0 +1,110 @@
+{
+ "anvil": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.2,
+   "px": 179,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.45,
+   "px": 243,
+   "settled": true
+  }
+ },
+ "crown": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.1,
+   "px": 154,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.4,
+   "px": 230,
+   "settled": true
+  }
+ },
+ "eye": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.05,
+   "px": 141,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.35,
+   "px": 218,
+   "settled": true
+  }
+ },
+ "gauntlet": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.1,
+   "px": 154,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.45,
+   "px": 243,
+   "settled": true
+  }
+ },
+ "salamander": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.2,
+   "px": 179,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.35,
+   "px": 218,
+   "settled": true
+  }
+ },
+ "wild": {
+  "idle": {
+   "cols": 6,
+   "fps": 12,
+   "n": 36,
+   "pad": 0.2,
+   "px": 179,
+   "settled": true
+  },
+  "win": {
+   "cols": 6,
+   "fps": 24,
+   "n": 31,
+   "pad": 0.2,
+   "px": 179,
+   "settled": true
+  }
+ }
+}

@@ -1,0 +1,9 @@
+Animate this picture: the hand-drawn ink-style character with a spiked bone mask and dark blue flame hair, standing on
+a flat pure green background. Static camera, 4 seconds, exactly the same rough ink lines and flat colours throughout
+(it stays a 2D drawing), the whole figure stays in frame at the same size and place, the green background stays
+perfectly flat. An idle loop: the dark blue and indigo flames on his head flicker and flow upward the whole time, their
+tips curling and breaking off into small light-blue sparks that drift up and fade; the single glowing blue eye in the
+mask pulses brighter and dimmer; the torn red scarf and the red cloak flap flutter softly as if in a warm draft; he
+breathes slowly and sways a little, his shoulders rising and falling; the pale-blue rune on his chest glows and dims;
+his fists clench a little tighter and relax; the hanging red sash swings gently. He ends in exactly the pose he starts
+in. No camera movement, no zoom, no new objects, no text, nothing green on the figure.

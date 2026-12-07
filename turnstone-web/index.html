@@ -21,15 +21,23 @@
   <div class="game" id="game">
     <!-- the forge cave: its painting; a few embers rise, the heat glows up in the free spins -->
     <img class="bg" src="assets/bg.webp" alt="" draggable="false">
+    <!-- the cave lives without moving the painting: the soul furnace flickers, the crystals breathe, mist drifts -->
+    <div class="amb" aria-hidden="true"><i class="amb-furnace"></i><span class="amb-fire" id="ambFire"></span><i class="amb-crystal c1"></i><i class="amb-crystal c2"></i><i class="amb-mist"></i></div>
+    <!-- the free spins: the cave gives way to the soul furnace's blazing arch -->
+    <img class="bg-fs" src="assets/bonus-bg.webp" alt="" draggable="false">
+    <video class="bg-fs-fire" id="bgFsFire" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <img class="bg-fs-chains" src="assets/bonus-chains.webp" alt="" draggable="false"><!-- the painting's chains, sharp over the filmed fire (the clip doubles them) -->
+    <!-- drawn cave smoke drifting slowly along the floor (a mirrored band, endless) -->
+    <div class="smoke" aria-hidden="true"><i></i></div>
     <i class="heat" aria-hidden="true"></i>
     <div class="embers" id="embers" aria-hidden="true"></div>
 
     <!-- top left: the logo -->
-    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"></h1>
+    <h1 class="logo" id="logo"><img src="assets/logo.webp" alt="Turnstone Forge" draggable="false"><video id="logoVid" muted loop playsinline aria-hidden="true"></video></h1>
 
-    <!-- left of the board: the magma gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
+    <!-- left of the board: the Soul Gauge, x1 at the bottom by the crucible, the glow climbs with every turn -->
     <div class="gauge" id="gauge" aria-label="Turn multiplier">
-      <img src="assets/gauge.webp" alt="" draggable="false">
+      <img src="assets/gauge.webp" alt="" draggable="false"><video id="gaugeVid" muted loop playsinline aria-hidden="true"></video>
       <div class="g-sockets" id="gSockets"></div>
     </div>
     <!-- free spins: spins left, the four turns to the next Forge Strike, the bonus win -->
@@ -39,9 +47,9 @@
       <small class="fs-cap">Forge Strike</small>
       <small class="fs-tot">Bonus win <span id="fsTot">€0.00</span></small>
     </div>
-    <!-- the Forge Eye counter: a spin's Eyes fly in here when the board turns; 3 start the free spins -->
+    <!-- the Soul Eye counter: a spin's Eyes fly in here when the board turns; 3 start the free spins -->
     <div class="eye-box" id="eyeBox" hidden aria-live="polite">
-      <small>Forge Eyes</small>
+      <small>Soul Eyes</small>
       <div class="eye-socks" id="eyeSocks"><i></i><i></i><i></i><i></i><i></i></div>
       <small class="eye-note" id="eyeNote">3 Eyes: free spins</small>
     </div>
@@ -49,7 +57,7 @@
     <!-- the board: picture, glowing magma cracks, the ignite light, symbols and Heat Marks turn as one block -->
     <div class="wrap" id="wrap">
       <i class="b-shadow" id="bShadow"></i>
-      <div class="board" id="board"><i class="b-glow"></i><video class="b-ignite" id="ignite" muted playsinline preload="auto" aria-hidden="true"></video></div>
+      <div class="b-fire" id="bFire" aria-hidden="true"><img src="assets/board-fire.webp" alt="" draggable="false"></div><div class="board" id="board"><i class="b-glow"></i></div>
       <div class="under" id="under"></div>
       <div class="syms" id="syms"></div>
       <div class="marks" id="marks"></div>
@@ -57,18 +65,20 @@
     </div>
     <div class="msg" id="msg">Press Spin</div>
 
-    <!-- the Forgemaster on his forge dais: a filmed idle loop over his still, a strike clip for the Forge Strike -->
-    <img class="dais" src="assets/dais.webp" alt="" draggable="false">
+    <!-- the Soulsmith on his forge dais: a filmed idle loop over his still, a strike clip for the Forge Strike -->
+    <div class="dais-front" id="daisFront" aria-hidden="true"></div>
+    <div class="dais" id="dais"><img src="assets/dais.webp" alt="" draggable="false"><img class="rune-glow" src="assets/dais-runes.webp" alt="" draggable="false"><video id="daisVid" muted loop playsinline aria-hidden="true"></video></div>
     <i class="dais-glow" aria-hidden="true"></i>
     <div class="hero" id="hero" aria-hidden="true">
       <img src="assets/forgemaster.webp" alt="" draggable="false">
       <video id="heroIdle" muted loop playsinline></video>
-      <video id="heroStrike" muted playsinline></video>
     </div>
+    <!-- his strike, filmed wide (the blast flies far to the left), lined up with his still -->
+    <video class="hero-strike" id="heroStrike" muted playsinline aria-hidden="true"></video>
 
     <!-- the dashboard (laid out like Night Drive's): bonus square, the bar, the lava spin button, autoplay and turbo -->
     <div class="dash">
-      <button class="bonus-btn" id="bonusBtn" aria-label="Buy bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"><span class="bonus-ribbon">Buy bonus</span></button>
+      <button class="bonus-btn" id="bonusBtn" aria-label="Buy bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"></button>
       <div class="dash-bar">
         <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
         <div class="stat bal"><small>Balance</small><span id="bal">€1,000.00</span></div>
@@ -107,25 +117,25 @@
           <div class="offer awakens">
             <img class="offer-art" src="assets/offer-awakens.webp" alt="" draggable="false">
             <span class="offer-tag">8 free spins</span>
-            <div class="offer-body"><h3>The Forge Awakens</h3><p>3 Forge Eyes land: 8 free spins with every feature.</p>
+            <div class="offer-body"><h3>The Forge Awakens</h3><p>3 Soul Eyes land: 8 free spins with every feature.</p>
               <div class="price" id="cost-awakens"></div><button class="go" data-buy="awakens">Get</button></div>
           </div>
           <div class="offer molten">
             <img class="offer-art" src="assets/offer-molten.webp" alt="" draggable="false">
             <span class="offer-tag">Every cell ×2+</span>
-            <div class="offer-body"><h3>Molten Forge</h3><p>4 Forge Eyes: 10 free spins, every cell at least ×2.</p>
+            <div class="offer-body"><h3>Molten Forge</h3><p>4 Soul Eyes: 10 free spins, every cell at least ×2.</p>
               <div class="price" id="cost-molten"></div><button class="go" data-buy="molten">Get</button></div>
           </div>
           <div class="offer whitehot">
             <img class="offer-art" src="assets/offer-whitehot.webp" alt="" draggable="false">
             <span class="offer-tag">Gauge from ×5</span>
-            <div class="offer-body"><h3>White-Hot Forge</h3><p>5 Forge Eyes: 12 free spins, every cell ×2+, the gauge starts at ×5.</p>
+            <div class="offer-body"><h3>White-Hot Forge</h3><p>5 Soul Eyes: 12 free spins, every cell ×2+, the gauge starts at ×5.</p>
               <div class="price" id="cost-whitehot"></div><button class="go" data-buy="whitehot">Get</button></div>
           </div>
           <div class="offer boost">
             <img class="offer-art" src="assets/offer-boost.webp" alt="" draggable="false">
             <span class="offer-tag">×3 chance</span>
-            <div class="offer-body"><h3>Chance ×3</h3><p>Forge Eyes land 3× as often: the free spins start more often.</p>
+            <div class="offer-body"><h3>Chance ×3</h3><p>Soul Eyes land 3× as often: the free spins start more often.</p>
               <div class="price"><span id="cost-boost"></span><small>per spin</small></div><button class="go" id="boostToggle" aria-pressed="false">Turn on</button></div>
           </div>
         </div>
@@ -143,19 +153,19 @@
         <button class="close" id="infoClose" aria-label="Close">×</button>
         <h2 id="infoTitle">Turnstone Forge</h2>
         <div class="rules">
-          <section><h3>Cluster pays</h3><p>Groups of <b>5 or more</b> matching symbols that touch horizontally or vertically pay. Bigger groups pay more (see the pay table). The <b>Lava Orb</b> is wild: it joins any group. Groups of several symbols each pay.</p></section>
-          <section><h3>The Turn</h3><p>After every win the winning symbols burn away and the <b>whole board turns a quarter turn clockwise</b>. Everything falls toward the new floor and new symbols drop in. Every turn in a spin raises the <b>magma gauge</b>: <b>×1, ×2, ×3, ×5, ×10</b>; the multiplier applies to every win.</p></section>
-          <section><h3>Forge Eyes</h3><p>A reel never shows two <b>Forge Eyes</b> at once. An Eye stays where it lands until the board turns, then flies into the <b>Eye counter</b>; the Eyes left on the board when the spin ends count too.</p></section>
-          <section><h3>The Forge Awakens</h3><p><b>3, 4 or 5+ Forge Eyes</b> in one spin start <b>8, 10 or 12 free spins</b>; 3, 4 or 5+ Forge Eyes in a free spin give <b>+3, +4 or +5 spins</b>. The gauge <b>never cools</b>: it climbs a step every two turns for the whole bonus (×1, ×2, ×3, ×4, ×5, ×6, ×8, up to ×10).</p></section>
-          <section><h3>Bonus features</h3><p><b>Molten Wilds</b>: a wild in a win stays for one more win. <b>Heat Marks</b>: every cell that bursts glows hotter, ×2 up to ×5; a group pays times the hottest mark under it; the marks turn with the board and cool a step each free spin. <b>Forge Strike</b>: every full turn (4 turns) +1 spin and up to 3 symbols of one kind forged into wilds. <b>Eruption</b>: now and then lava orbs rain onto the board as wilds.</p></section>
-          <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>The Forge Awakens</b> for <b id="rc-awakens"></b>× the bet (8 free spins), <b>Molten Forge</b> for <b id="rc-molten"></b>× the bet (10 free spins, every cell at least ×2), <b>White-Hot Forge</b> for <b id="rc-whitehot"></b>× the bet (12 free spins, every cell at least ×2, the gauge starts at ×5), and <b>Chance ×3</b>: while it is on, Forge Eyes land 3× as often, every spin costs <b id="rc-boost"></b>× the bet and the bet glows light blue; the same switch in the menu turns it off. Each one shows its cost and asks you to confirm.</p></section>
+          <section><h3>Cluster pays</h3><p>Groups of <b>5 or more</b> matching symbols that touch horizontally or vertically pay. Bigger groups pay more (see the pay table). The <b>Soul Orb</b> is wild: it joins any group. Groups of several symbols each pay.</p></section>
+          <section><h3>The Turn</h3><p>After every win the winning symbols burn away and the <b>whole board turns a quarter turn clockwise</b>. Everything falls toward the new floor and new symbols drop in. Every turn in a spin raises the <b>Soul Gauge</b>: <b>×1, ×2, ×3, ×5, ×10</b>; the multiplier applies to every win.</p></section>
+          <section><h3>Soul Eyes</h3><p>A reel never shows two <b>Soul Eyes</b> at once. An Eye stays where it lands until the board turns, then flies into the <b>Eye counter</b>; the Eyes left on the board when the spin ends count too.</p></section>
+          <section><h3>The Forge Awakens</h3><p><b>3, 4 or 5+ Soul Eyes</b> in one spin start <b>8, 10 or 12 free spins</b>; 3, 4 or 5+ Soul Eyes in a free spin give <b>+3, +4 or +5 spins</b>. The gauge <b>never cools</b>: it climbs a step every two turns for the whole bonus (×1, ×2, ×3, ×4, ×5, ×6, ×8, up to ×10).</p></section>
+          <section><h3>Bonus features</h3><p><b>Molten Wilds</b>: a wild in a win stays for one more win. <b>Heat Marks</b>: every cell that bursts glows hotter, ×2 up to ×5; a group pays times the hottest mark under it; the marks turn with the board and cool a step each free spin. <b>Forge Strike</b>: every full turn (4 turns) +1 spin and up to 3 symbols of one kind forged into wilds. <b>Eruption</b>: now and then soul orbs rain onto the board as wilds.</p></section>
+          <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>The Forge Awakens</b> for <b id="rc-awakens"></b>× the bet (8 free spins), <b>Molten Forge</b> for <b id="rc-molten"></b>× the bet (10 free spins, every cell at least ×2), <b>White-Hot Forge</b> for <b id="rc-whitehot"></b>× the bet (12 free spins, every cell at least ×2, the gauge starts at ×5), and <b>Chance ×3</b>: while it is on, Soul Eyes land 3× as often, every spin costs <b id="rc-boost"></b>× the bet and the bet glows light blue; the same switch in the menu turns it off. Each one shows its cost and asks you to confirm.</p></section>
           <section><h3>Maximum win</h3><p>A round pays at most <b>50,000×</b> the bet; it ends when the maximum win is reached.</p></section>
           <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode.</p>
             <table class="modes" id="modesTable"><thead><tr><th>Mode</th><th>Cost</th><th>RTP</th><th>Max win</th></tr></thead><tbody></tbody></table></section>
           <section class="wide"><h3>Pay table at your bet</h3><p>Pays for a group of 5, 7, 10 and 15 or more of a symbol (6 pays 1.5×, 8 2.5×, 9 3×, 11 5×, 12 6×, 13 8×, 14 10× the 5-pay).</p></section>
         </div>
         <div class="paytable" id="paytable"></div>
-        <div class="rules"><section class="wide"><h3>Controls</h3><p><b>Spin</b> (the lava button with two arrows, or the space bar) plays one round. The arrows <b>˅ ˄</b> next to the bet lower and raise it. <b>Autoplay</b> (the round button with the circular arrow): choose a number of spins and press Start; press it again or the space bar to stop. <b>Turbo</b> (the lightning bolt): faster animations, same results. <b>Buy bonus</b> (the square left of the bar): the bonus menu. <b>Menu</b> (three lines): game info, music and effects volume, sound on or off. A tap on a win screen skips it; a click (or the space bar) on the free spins' intro starts them, and one on the bonus win screen at their end continues.</p></section></div>
+        <div class="rules"><section class="wide"><h3>Controls</h3><p><b>Spin</b> (the soul-fire button with two arrows, or the space bar) plays one round. The arrows <b>˅ ˄</b> next to the bet lower and raise it. <b>Autoplay</b> (the round button with the circular arrow): choose a number of spins and press Start; press it again or the space bar to stop. <b>Turbo</b> (the lightning bolt): faster animations, same results. <b>Buy bonus</b> (the square left of the bar): the bonus menu. <b>Menu</b> (three lines): game info, music and effects volume, sound on or off. A tap on a win screen skips it; a click (or the space bar) on the free spins' intro starts them, and one on the bonus win screen at their end continues.</p></section></div>
         <p class="small">Malfunction voids all wins and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser.</p>
       </div>
     </div>
@@ -172,7 +182,7 @@
           <div class="fcard"><h3>Molten Wilds</h3><div class="fpic f-wild"><img src="assets/sym/wild.webp" alt=""></div><p>A wild in a win stays molten for one more win.</p></div>
           <div class="fcard"><h3>Heat Marks</h3><div class="fpic f-heat"><i><img src="assets/sym/fire.webp" alt=""><span>×5</span></i></div><p>Every burst heats its cell up to ×5; the marks turn with the board.</p></div>
           <div class="fcard"><h3>Forge Strike</h3><div class="fpic f-strike"><img src="assets/sym/anvil.webp" alt=""></div><p>Every full turn: +1 spin and up to 3 symbols forged into wilds.</p></div>
-          <div class="fcard"><h3>Eruption</h3><div class="fpic f-erupt"><img src="assets/sym/wild.webp" alt=""></div><p>Now and then lava orbs rain onto the board as wilds.</p></div>
+          <div class="fcard"><h3>Eruption</h3><div class="fpic f-erupt"><img src="assets/sym/wild.webp" alt=""></div><p>Now and then soul orbs rain onto the board as wilds.</p></div>
         </div>
         <p class="fsi-go">Click to start</p>
       </div>
@@ -191,7 +201,7 @@
         <div class="card"><h3>The Turn</h3><div class="pic turn-pic"><img src="assets/board.webp" alt=""></div>
           <p>Every win burns away and the whole board turns. Each turn raises the multiplier: ×1 ×2 ×3 ×5 ×10.</p></div>
         <div class="card"><h3>Free Spins</h3><div class="pic eyes"><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""></div>
-          <p>3, 4 or 5 Forge Eyes: The Forge Awakens, 8, 10 or 12 free spins with Heat Marks, Forge Strikes and Eruptions.</p></div>
+          <p>3, 4 or 5 Soul Eyes: The Forge Awakens, 8, 10 or 12 free spins with Heat Marks, Forge Strikes and Eruptions.</p></div>
         <div class="card"><h3>Max Win</h3><div class="pic maxwin"><b>50,000×</b><span>the bet</span></div>
           <p>Win up to 50,000× the bet in one round.</p></div>
       </div>

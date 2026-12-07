@@ -13,6 +13,40 @@
 const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Light mode for older phones and low power mode (html.lite, as in Ghost Duels after the Stake Engine team's iPhone 12
+// review): the game watches its own frame rate and, when it stays low, stops the decorative loops (the logo's, the
+// gauge's and the altar's clips, the cave's flicker and mist, the embers, the symbols' idles) and shows the Soulsmith
+// as a still. Spins, wins, the strike and the bonus keep all their animation. ?lite=1 / ?lite=0 force it; once on, it
+// stays on for the session.
+const PERF = (() => {
+  const forced = new URLSearchParams(location.search).get("lite"), root = document.documentElement;
+  const api = { lite: false, hooks: [], on(fn) { api.hooks.push(fn); if (api.lite) fn(); } };
+  const enable = () => {
+    if (api.lite) return;
+    api.lite = true; root.classList.add("lite"); api.hooks.forEach(fn => fn());
+    try { sessionStorage.setItem("tfLite", "1"); } catch (e) {}
+  };
+  let stored = null; try { stored = sessionStorage.getItem("tfLite"); } catch (e) {}
+  if (forced === "1" || (forced !== "0" && (stored === "1" || (navigator.deviceMemory && navigator.deviceMemory < 4)))) { api.lite = true; root.classList.add("lite"); }
+  if (forced === null && !api.lite && !RM) {
+    // windows of 60 frames while the page is visible: a median frame over 22 ms (under about 45 fps) twice in a row
+    let last = 0, ft = [], slow = 0;
+    const probe = t => {
+      if (api.lite) return;
+      if (document.hidden) { last = 0; ft = []; requestAnimationFrame(probe); return; }
+      if (last && t - last < 250) ft.push(t - last); // pauses (a tab switch, an alert) do not count
+      last = t;
+      if (ft.length >= 60) {
+        const med = ft.sort((a, b) => a - b)[30];
+        slow = med > 22 ? slow + 1 : 0; ft = [];
+        if (slow >= 2) return enable();
+      }
+      requestAnimationFrame(probe);
+    };
+    requestAnimationFrame(probe);
+  }
+  return api;
+})();
 // A browser may refuse to start a video before the player's first tap, even a muted one (Edge with autoplay set to
 // block, on the Stake Engine page). A play() refused for that is started again at the first tap or key, so every clip
 // the game starts early (background, logo, spin button, the Forgemaster) still comes alive.
@@ -32,7 +66,7 @@ let turbo = false;
 const T = ms => (RM ? .5 : turbo ? .3 : 1 / 1.3) * ms;
 const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
 const money = v => RGS.formatMoney(v), balanceText = v => RGS.formatBalance(v);
-// a big amount in the win font: the currency symbol in its own span (Luckiest Guy has no currency signs)
+// a big amount in the win font: the currency symbol in its own span (kept for the win font)
 const bigMoney = v => money(v).replace(/^([^\d\s.,-]+)|([^\d\s.,-]+)$/g, m => `<span class="cur">${m}</span>`);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -123,10 +157,37 @@ function liveClip(v, src) {
   v.addEventListener("error", () => v.remove(), { once: true });
   v.src = src; v.play().catch(() => {});
 }
-liveClip($("spinLava"), `assets/lava.${VEXT}`);
-const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of fire on black, screen-blended over a coming column
-if (!RM) $("ignite").src = `assets/ignite.${VEXT}`; // light on black, screen-blended: no alpha needed, so Apple gets it too
+// the spin button: a drawn pool of bubbling soul-fire (an animated WebP, so its loop never stalls)
+if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { $("spinLava").parentElement.style.backgroundImage = `url(${im.src})`; }; im.src = "assets/spin-pool.webp"; }
+// drawn idle loops over their stills: the logo (its flames, rune and banner), the Soul Gauge (the brazier and the soul
+// flames in its sockets) and the Soulsmith's altar (its ring of flames, smoke). VP9 with alpha; on Apple devices their
+// animated WebPs, swapped in once loaded. Light mode stops them and keeps the stills.
+function idleLoop(host, video, name, webp = false) {
+  if (RM || PERF.lite) return;
+  const img = host.querySelector("img"), still = img.src;
+  if (APPLE || webp) { const im = new Image(); im.onload = () => { if (!PERF.lite) img.src = im.src; }; im.src = `assets/${name}.webp`; PERF.on(() => { img.src = still; }); return; }
+  liveClip(video, `assets/${name}.webm`);
+  PERF.on(() => { video.pause(); host.classList.remove("has-vid"); });
+}
+idleLoop($("logo"), $("logoVid"), "logo-loop");
+// the gauge's brazier: three filmed flames in its bowl (behind the painted gauge, so the bowl's rim hides their feet).
+// One sheet of 184 frames that plays forward then backward: no jump anywhere, it never stops; each flame starts at a
+// different point of it, so the three never move as one
+(() => {
+  if (RM || PERF.lite) return;
+  const g = $("gauge"), box = document.createElement("div"); box.className = "g-flames"; box.setAttribute("aria-hidden", "true");
+  [["mid", -1.3], ["l", -4.1], ["r", -6.2]].forEach(([c, d]) => { const f = document.createElement("i"); f.className = c; f.style.animationDelay = d + "s"; box.appendChild(f); });
+  g.prepend(box); PERF.on(() => box.remove());
+})();
+const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of soul-fire on black, screen-blended over a coming column
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
+// the comic soul-fire burst a winning symbol burns away in (the filmed burst recoloured blue, 30 frames in a row)
+const soulBurst = new Image(); soulBurst.src = "assets/burn-soul.webp"; let soulBurstOk = false; soulBurst.decode().then(() => { soulBurstOk = true; }, () => {});
+// a connection: the symbol burns away in one filmed blue flame (36 frames: it catches, burns, goes out)
+const cellFlame = new Image(); cellFlame.src = "assets/cell-flame.webp"; let cellFlameOk = false; cellFlame.decode().then(() => { cellFlameOk = true; }, () => {});
+// (the free spins no longer have flames round the board: the background changes and the board's lines glow blue)
+// the soul furnace burns: its filmed fire, the painting laid over all but the fire, exactly in its place (no alpha needed)
+if (!RM && !PERF.lite) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause()); }
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
 // The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
@@ -160,12 +221,14 @@ const heroSeek = (v, t) => new Promise(res => {
 });
 // Where the idle loop stands in the pose a clip begins or ends in (measured on the clips: the frame of the loop that
 // differs least from the clip's first or last frame); the handovers happen there
-const HERO_IN = 2.817, HERO_OUT = { twirl: .517, brow: .5, arm: 2.817, strike: .7 };
-// now and then a short idle moment (filmed: he twirls the hammer, wipes his brow, flexes his mechanical arm), never the
-// same one twice in a row. Each has its own clip, loaded in the background once the idle shows, so it is ready at once.
-// It takes over as the loop passes the pose the moment begins in (the loop holds that frame under it), and hands back
-// to the loop at the frame closest to the pose it ends in. Not on Apple devices (no VP9 alpha there)
-const HERO_ACTS = ["twirl", "brow", "arm"], heroActs = {};
+// (the soul blast ends in the pose it starts in, the idle loop's first frame)
+const HERO_IN = 2.817, HERO_OUT = { strike: 0 };
+// now and then a short idle moment, never the same one twice in a row. Each has its own clip (assets/fm-act-<name>.webm),
+// loaded in the background once the idle shows, so it is ready at once. It takes over as the loop passes the pose the
+// moment begins in (the loop holds that frame under it), and hands back to the loop at the frame closest to the pose it
+// ends in. Not on Apple devices (no VP9 alpha there). The Soulsmith has none yet: the old Forgemaster's moments
+// (twirl, brow, arm) are not his
+const HERO_ACTS = [], heroActs = {};
 let heroActing = null, lastAct = "";
 function heroActsLoad() {
   HERO_ACTS.forEach(n => {
@@ -173,11 +236,12 @@ function heroActsLoad() {
     hero.appendChild(v); heroActs[n] = v; HERO_VIDS.push(v);
   });
 }
-if (!RM && APPLE) heroImg.src = "assets/fm-idle.webp";
-else if (!RM) {
-  heroIdle.src = "assets/fm-idle.webm"; heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm";
-  heroIdle.addEventListener("canplay", () => heroIdle.play().then(() => { heroShow(heroIdle); setTimeout(heroActsLoad, 3000); }, () => {}), { once: true });
-}
+// (light mode: the Soulsmith as a still; the strike then bounces him)
+// his idle is an animated WebP on every device (a looping video stalled a moment at each restart); the soul blast is a
+// clip that cuts in over it and out again (not on Apple devices: no VP9 alpha there; they get a bounce)
+if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { if (!PERF.lite) heroImg.src = im.src; }; im.src = "assets/fm-idle.webp"; }
+if (!RM && !PERF.lite && !APPLE) { heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm"; }
+PERF.on(() => { heroImg.src = "assets/forgemaster.webp"; });
 function heroAct() {
   if (RM || APPLE || !hero.classList.contains("has-vid") || heroActing || heroStrike.classList.contains("on") || document.hidden || heroIdle.paused) return;
   const ready = HERO_ACTS.filter(n => n !== lastAct && heroActs[n] && heroActs[n].readyState >= 4);
@@ -208,12 +272,12 @@ setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
 function strike() {
   return new Promise(res => {
     const bounce = () => { if (heroActing) heroActEnd(); hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
-    if (!hero.classList.contains("has-vid") || heroStrike.error) return bounce();
-    heroActing = null; // a moment playing (or about to) gives way: the strike's cut hides and stops it
+    if (RM || APPLE || PERF.lite || !heroStrike.src || heroStrike.error) return bounce();
     heroStrike.currentTime = 0;
-    heroStrike.play().then(() => heroShow(heroStrike, 140), bounce);
-    heroStrike.onended = () => heroSeek(heroIdle, HERO_OUT.strike).then(() => { heroIdle.play().catch(() => {}); heroShow(heroIdle); });
-    setTimeout(res, 1650); // the hammer lands about 1.7 s into the clip
+    // hard cuts both ways (no dissolve: two layers of him looked like a blur)
+    heroStrike.play().then(() => { heroStrike.classList.add("on"); hero.classList.add("has-vid"); }, bounce);
+    heroStrike.onended = () => { heroStrike.classList.remove("on"); hero.classList.remove("has-vid"); };
+    setTimeout(res, 1900); // the soul blast bursts from his fists about 1.9 s into the clip
   });
 }
 
@@ -225,7 +289,7 @@ const SYMS = {
   eye: { w: 1.5, pay: 0 }, wild: { w: 3.2, pay: 0 },
 };
 const NAMES = { fire: "Fire Turnstone", frost: "Frost Turnstone", violet: "Violet Turnstone", gold: "Gold Turnstone", jade: "Jade Turnstone",
-  anvil: "Sword and Anvil", gauntlet: "Forge Gauntlet", crown: "Molten Crown", salamander: "Lava Salamander", eye: "Forge Eye", wild: "Lava Orb" };
+  anvil: "Soul Blade", gauntlet: "Bound Fist", crown: "Hollow Skull", salamander: "Soulsmith's Mask", eye: "Soul Eye", wild: "Soul Orb" };
 const PAYING = Object.keys(SYMS).filter(k => SYMS[k].pay > 0), LOWS = Object.keys(SYMS).filter(k => SYMS[k].low);
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15]; // a cluster of 5, 6, ... 15+ pays this many times its 5-pay
 const BASE_LADDER = [1, 2, 3, 5, 10], FS_LADDER = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 10]; // the free spins' gauge: a step every 2 turns
@@ -240,8 +304,52 @@ function randomSym() {
 const symUrl = id => `assets/sym/${id}.webp`;
 Object.keys(SYMS).forEach(id => { new Image().src = symUrl(id); });
 
+// ---------- Filmed symbol animations (sprite sheets from tools/sprites/symanim.py --game tf): only the high symbols and
+// the Soul Orb have them (the stones keep their still and the code pop). An idle now and then, the win when the symbol
+// is in a win. A canvas over the symbol plays the sheet from its first frame (the still). ----------
+const symAnim = { meta: {}, img: {} };
+fetch("assets/sym-anim/anim.json").then(r => r.ok ? r.json() : {}).then(m => {
+  symAnim.meta = m;
+  // each sheet is decoded once, off the main thread, into an ImageBitmap the canvas draws from directly (a sheet drawn
+  // from the picture itself was decoded again on its first win, freezing a slow phone ~0.1 s each)
+  for (const id in m) for (const kind in m[id]) {
+    const im = new Image(); im.src = `assets/sym-anim/${id}-${kind}.webp`;
+    im.decode().then(() => window.createImageBitmap ? createImageBitmap(im).catch(() => im) : im).then(b => { symAnim.img[id + "-" + kind] = b; }, () => {});
+  }
+}).catch(() => {});
+function playSymAnim(s, kind) {
+  const m = symAnim.meta[s.id]?.[kind], im = symAnim.img[s.id + "-" + kind];
+  if (RM || !m || !im) return false;
+  s.art.querySelector(".sym-anim")?.remove();
+  const cv = document.createElement("canvas"); cv.className = "sym-anim"; cv.width = cv.height = m.px;
+  const p = m.pad * 100; cv.style.left = cv.style.top = `${-p}%`; cv.style.width = cv.style.height = `${100 + 2 * p}%`;
+  s.art.appendChild(cv); s.el.classList.add("animating", "anim-" + kind);
+  const g = cv.getContext("2d"), step = m.px + 2, t0 = performance.now(), rate = kind === "win" ? 1.3 / T(1) : 1;
+  const len = m.n / m.fps * 1000, hold = kind === "win" ? 400 : 0; let last = -1;
+  const done = () => { if (s.art.querySelector(".sym-anim") === cv) s.el.classList.remove("animating", "anim-" + kind); };
+  const tick = now => {
+    if (!cv.isConnected) return done();
+    const t = (now - t0) * rate, pos = Math.min(m.n - 1, t / 1000 * m.fps), f = Math.floor(pos), k = pos - f, key = f + k.toFixed(2);
+    if (key !== last) {
+      last = key; g.clearRect(0, 0, m.px, m.px); g.globalAlpha = 1;
+      g.drawImage(im, (f % m.cols) * step + 1, Math.floor(f / m.cols) * step + 1, m.px, m.px, 0, 0, m.px, m.px);
+      if (k > .02 && f + 1 < m.n) { const n = f + 1; g.globalAlpha = k; g.drawImage(im, (n % m.cols) * step + 1, Math.floor(n / m.cols) * step + 1, m.px, m.px, 0, 0, m.px, m.px); g.globalAlpha = 1; }
+    }
+    if (t < len + hold) { requestAnimationFrame(tick); return; }
+    done(); cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).finished.then(() => cv.remove());
+  };
+  requestAnimationFrame(tick);
+  return true;
+}
+// now and then a resting high symbol comes alive (at most two at a time)
+setInterval(() => {
+  if (PERF.lite || document.hidden || busy || autoOn || document.querySelectorAll(".anim-idle").length >= 2) return;
+  const all = grid.flat().filter(s => s && !s.el.classList.contains("animating") && symAnim.img[s.id + "-idle"]);
+  if (all.length) playSymAnim(pick(all), "idle");
+}, 900);
+
 // ---------- Board state: grid[r][c] = { id, el, art, img, r, c } or null ----------
-const wrap = $("wrap"), boardEl = $("board"), symsEl = $("syms"), marksEl = $("marks"), fxEl = $("fx");
+const wrap = $("wrap"), boardEl = $("board"), symsEl = $("syms"), marksEl = $("marks"), fxEl = $("fx"), fireEl = $("bFire");
 let grid = Array.from({ length: N }, () => Array(N).fill(null)), boardAngle = 0;
 // a picture that failed to load (a busy server refusing a connection) is asked for once more
 function retryImg(img) { img.onerror = () => { if (img.dataset.retry) return; img.dataset.retry = 1; setTimeout(() => { img.src = img.src.split("?")[0] + "?r=" + Date.now(); }, 250); }; }
@@ -272,7 +380,7 @@ function hud() {
   $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
   $("bet").parentElement.classList.toggle("boost", boostOn && !fs.on); // Chance x3 on: the bet (what a spin costs) glows light blue
   drawPips();
-  if (fs.on) game.classList.add("fs-mode");
+  if (fs.on && !game.classList.contains("fs-mode")) { game.classList.add("fs-mode"); bgFire(true); }
 }
 // no running text under the board; say(text, true) shows a notice the player must see (no balance, autoplay stopped,
 // a connection problem, resuming a round) for a few seconds
@@ -285,12 +393,12 @@ const say = (t, notice) => {
 const ladder = () => fs.on ? FS_LADDER : BASE_LADDER;
 const mult = () => { const l = ladder(); return l[Math.min(tilts, l.length - 1)]; };
 // the gauge: five glass windows from the bottom (x1 by the crucible) up; the reached ones glow, the current one is molten
-const SOCKET_Y = [.7812, .6371, .4930, .3483, .2024]; // centres of the glass windows in the painted gauge, bottom to top
+const SOCKET_Y = [.7609, .6188, .4751, .3289, .1837]; // centres of the five sockets in the painted Soul Gauge, bottom to top
 function drawGauge(bump) {
   const l = ladder(), i = Math.min(tilts, l.length - 1), from = Math.max(0, Math.min(i - 2, l.length - 5));
   $("gSockets").replaceChildren(...l.slice(from, from + 5).map((m, k) => {
     const d = document.createElement("div"); d.className = "sock" + (from + k < i ? " lit" : "") + (from + k === i ? " on" + (bump ? " bump" : "") : "");
-    d.style.top = SOCKET_Y[k] * 100 + "%"; d.textContent = "×" + m; return d;
+    d.style.top = SOCKET_Y[k] * 100 + "%"; d.innerHTML = "<b>×" + m + "</b>"; return d;
   }));
 }
 // the four turns to the next Forge Strike (free spins)
@@ -391,26 +499,58 @@ function shockwave(x, y, host = fxEl) {
 }
 // the board ignites at the start of every free spin: a filmed burst of light over it (screen-blended, it turns with
 // the board), the cracks blaze
+// the board bursts into soul-fire for the free spins: its flames roar out from under the frame and stay while the free
+// spins last (.fs-mode .b-fire); the old filmed ring of fire is gone
 function ignite() {
-  if (RM) return;
-  const v = $("ignite");
   wrap.classList.remove("igniting"); void wrap.offsetWidth; wrap.classList.add("igniting");
   setTimeout(() => wrap.classList.remove("igniting"), T(1400));
-  if (v && v.readyState >= 2) { v.currentTime = 0; v.playbackRate = 1 / T(1); v.play().then(() => v.classList.add("on"), () => {}); v.onended = () => v.classList.remove("on"); }
+  if (RM) return;
+  fireEl.querySelector("img").animate([{ scale: .6, opacity: 0 }, { scale: 1.08, opacity: 1, offset: .55 }, { scale: 1, opacity: 1 }],
+    { duration: T(700), easing: "cubic-bezier(.3,1.4,.5,1)" });
+  sound.play("burn", .9, .8);
 }
 
 // ---------- A win: the winners pop once and stand out while the rest of the board steps back; then each one flashes,
 // shrinks away and breaks into a few shards of its own colour that fly out and fall ----------
 const SHARD = { fire: "#ff6a2a", frost: "#a8e6ff", violet: "#a66bff", gold: "#ffd04a", jade: "#4fd08a", anvil: "#cfd2dc",
   gauntlet: "#e6a556", crown: "#ffd04a", salamander: "#ff7a2a", wild: "#ff9a2a", eye: "#4fe8ff" };
+// (a high symbol or the Soul Orb plays its filmed win instead of the pop; returns true if any did, so the win holds longer)
 function winPop(cells) {
-  symsEl.classList.add("showing");
+  symsEl.classList.add("showing"); let filmed = false;
   cells.forEach(s => {
     s.el.classList.add("win");
+    if (playSymAnim(s, "win")) { filmed = true; return; }
     if (!RM) s.art.animate([{ scale: 1 }, { scale: 1.2, offset: .35, easing: "cubic-bezier(.2,.8,.3,1)" }, { scale: 1.08 }], { duration: T(260), fill: "forwards" });
   });
+  return filmed;
 }
 function unpop(s) { s.el.classList.remove("win"); s.art.getAnimations().forEach(a => a.cancel()); }
+// the free spins begin: a ball of soul-fire streaks in, bursts and fills the whole screen, then burns back off the edges
+// the free spins' background lives: its wall of soul-fire burns (the painting laid over all but the fire), only while the
+// free spins last
+function bgFire(on) {
+  const v = $("bgFsFire"); if (RM || PERF.lite || !v) return;
+  if (on) { if (!v.src) v.src = `assets/bonus-fire.${VEXT}`; v.play().catch(() => {}); } else v.pause();
+}
+function fsFire() {
+  if (RM) return;
+  const box = document.createElement("div"); box.className = "grid-fire"; wrap.appendChild(box);
+  [3, 2, 4, 1, 5, 0, 6].forEach((c, k) => setTimeout(() => {
+    const col = document.createElement("div"); col.className = "tease-col"; col.style.left = c * CS + "px";
+    if (teaseClip) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.src = teaseClip; v.play().catch(() => {}); col.appendChild(v); }
+    col.insertAdjacentHTML("beforeend", '<i class="tb l"></i><i class="tb r"></i>'); box.appendChild(col);
+    sound.play("burn", .35, .9 + k * .05);
+  }, k * 90));
+  setTimeout(() => { box.querySelectorAll(".tease-col").forEach(c => c.classList.add("out")); setTimeout(() => box.remove(), 520); }, 2300);
+  heroAura();
+}
+// the Soulsmith's fire aura bursts up behind him (the soul-fire burst, big); his aura then breathes for the whole bonus
+function heroAura() {
+  if (RM || !soulBurstOk) return;
+  hero.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.6)", offset: .25 }, { filter: "brightness(1)" }], { duration: 700, easing: "ease-out" });
+  const b = document.createElement("div"); b.className = "hero-burst"; const im = soulBurst.cloneNode(); b.appendChild(im); game.appendChild(b);
+  im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: 900, easing: "steps(30, jump-none)", fill: "forwards" }).finished.then(() => b.remove());
+}
 function shatter(s) {
   s.el.classList.remove("win");
   if (!RM) {
@@ -428,15 +568,25 @@ function shatter(s) {
         { duration: T(540 + Math.random() * 140), delay: T(60), easing: "cubic-bezier(.25,.6,.5,1)", fill: "backwards" }).finished.then(() => p.remove());
     }
   }
+  if (!RM && cellFlameOk) { // the symbol burns away in one blue soul-fire flame
+    const [x, y] = center(s.r, s.c), b = document.createElement("div"); b.className = "cell-flame"; b.style.left = x + "px"; b.style.top = y + "px";
+    const im = cellFlame.cloneNode(); b.appendChild(im); fxEl.appendChild(b);
+    im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-35 / 36 * 100}%)` }], { duration: T(520), easing: "steps(36, jump-none)", fill: "forwards" }).finished.then(() => b.remove());
+  }
   setTimeout(() => s.el.remove(), T(300));
 }
 
-// the old board drops away, a new one falls in column by column (each column lands with a thud)
+// the old board drops away (each symbol hops up a little, then whips down stretched by its speed and tipping over, in a
+// quick wave from left to right), a new one falls in column by column (each column lands with a thud and a puff of dust)
 async function newBoard(given) {
   const old = grid.flat().filter(Boolean);
-  old.forEach(s => s.el.animate([{ transform: s.el.style.transform }, { transform: `translate(${s.c * CS}px, ${820 + s.r * 20}px)` }],
-    { duration: T(380), easing: "cubic-bezier(.5,0,1,.6)", delay: T(s.c * 30) }).finished.then(() => s.el.remove()));
-  await sleep(old.length ? 420 : 0);
+  old.forEach(s => {
+    const x = s.c * CS, y = s.r * CS, d = T(s.c * 26 + (N - 1 - s.r) * 7), rot = (Math.random() - .5) * 16, dur = T(430);
+    s.el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: `translate(${x}px, ${y - 14}px)`, offset: .2, easing: "cubic-bezier(.55,0,1,.5)" },
+      { transform: `translate(${x}px, ${820 + s.r * 26}px) rotate(${rot}deg)` }], { duration: dur, delay: d, fill: "forwards" }).finished.then(() => s.el.remove());
+    if (!RM) s.img.animate([{ scale: "1 1" }, { scale: ".94 1.07", offset: .2 }, { scale: ".84 1.3" }], { duration: dur, delay: d, fill: "forwards" });
+  });
+  await sleep(old.length ? 470 : 0);
   grid = Array.from({ length: N }, () => Array(N).fill(null));
   const ids = given || Array.from({ length: N }, () => Array.from({ length: N }, randomSym));
   if (forceWin && !given) { const id = pick(LOWS), r0 = 2 + Math.floor(Math.random() * 3); [[r0, 1], [r0, 2], [r0, 3], [r0 + 1, 3], [r0 + 1, 4], [r0 + 2, 4]].forEach(([r, c]) => { ids[r][c] = id; }); forceWin = false; }
@@ -471,14 +621,27 @@ async function newBoard(given) {
       const f = fall(s, r * CS - 780, r, d + (N - 1 - r) * 18); falls.push(f); down.push(f.touch);
       if (ids[r][c] === "eye") {
         const k = eyeNo++;
-        f.touch.then(() => { sound.play("eyeland", .8, 1 + k * .09); s.el.classList.add("eye-land"); const [x, y] = center(r, c); sparks(x, y, 12, 1.1); shockwave(x, y); });
+        f.touch.then(() => { sound.play("eyeland", .8, 1 + k * .09); s.el.classList.add("eye-land"); heroAura(); const [x, y] = center(r, c); sparks(x, y, 12, 1.1); shockwave(x, y); });
       }
     }
-    down[0].then(() => sound.play("land", .35, 1 + (Math.random() - .5) * .1));
+    down[0].then(() => { sound.play("land", .35, 1 + (Math.random() - .5) * .1); const [x, y] = center(N - 1, c); puff(x, y + CS * .42); });
     firstDown.push(down[0]); colDown.push(Promise.all(down));
   }
   if (teaseFrom >= 0) tease(teaseFrom, firstDown, colDown);
+  colDown[N - 1].then(() => shake(4, 180)); // the last column sets the board down
   await Promise.all(falls);
+}
+// a puff of drawn dust where a column lands: a few ink-outlined clouds burst sideways and fade
+function puff(x, y) {
+  if (RM) return;
+  for (let i = 0; i < 4; i++) {
+    const p = document.createElement("i"), side = i % 2 ? 1 : -1, k = .55 + Math.random() * .5;
+    p.className = "puff"; p.style.left = x + "px"; p.style.top = y + "px"; fxEl.appendChild(p);
+    const dx = side * (18 + Math.random() * 34), dy = -6 - Math.random() * 16;
+    p.animate([{ transform: `translate(-50%, -50%) scale(${k * .3})`, opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .7}px), calc(-50% + ${dy * .7}px)) scale(${k})`, opacity: 1, offset: .45 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${k * 1.15})`, opacity: 0 }],
+      { duration: T(420 + Math.random() * 120), easing: "cubic-bezier(.2,.7,.4,1)" }).finished.then(() => p.remove());
+  }
 }
 // once the column with the second Forge Eye is down: the forge darkens, the board zooms in, a rumble builds; the next
 // column lights up (under the symbols, so they are seen dropping in), its symbols drop in, it goes out with a flare as
@@ -515,8 +678,12 @@ function fall(s, yFrom, r, delay = 0) {
     const tick = () => { if (a.playState !== "running" || a.effect.getComputedTiming().progress >= .82) res(); else requestAnimationFrame(tick); };
     requestAnimationFrame(tick); done.then(res, res);
   });
-  if (!RM && dist > 30) done.touch.then(() => s.img.animate([{ scale: "1 1" }, { scale: "1.09 .88", offset: .3, easing: "ease-out" }, { scale: ".97 1.03", offset: .66, easing: "ease-in-out" }, { scale: "1 1" }],
-    { duration: T(230) }));
+  // stretched by its speed while it falls, then squashed as it lands and springing back
+  if (!RM && dist > 120) s.img.animate([{ scale: "1 1" }, { scale: ".9 1.16", offset: .55 }, { scale: ".9 1.16", offset: .8 }, { scale: "1 1" }],
+    { duration: dur * .82, delay: T(delay), easing: "ease-in" });
+  if (!RM && dist > 30 && !SYMS[s.id]?.low) done.touch.then(() => { if (document.querySelectorAll(".anim-idle").length < 8) playSymAnim(s, "idle"); });
+  if (!RM && dist > 30) done.touch.then(() => s.img.animate([{ scale: "1 1" }, { scale: "1.14 .84", offset: .28, easing: "ease-out" }, { scale: ".95 1.05", offset: .62, easing: "ease-in-out" }, { scale: "1 1" }],
+    { duration: T(260) }));
   return done;
 }
 
@@ -525,7 +692,7 @@ function fall(s, yFrom, r, delay = 0) {
 async function showWins(clusters, total, m) {
   const cells = new Set();
   clusters.forEach(cl => cl.cells.forEach(([r, c]) => { cells.add(grid[r][c]); }));
-  winPop(cells);
+  const filmed = winPop(cells);
   clusters.forEach(cl => {
     const [x, y] = cl.cells.reduce(([a, b], [r, c]) => { const [cx, cy] = center(r, c); return [a + cx / cl.cells.length, b + cy / cl.cells.length]; }, [0, 0]);
     floatText(money(cl.pay * bet() * m) + (cl.hot > 1 ? `<small>heat ×${cl.hot}</small>` : ""), x, y);
@@ -533,7 +700,7 @@ async function showWins(clusters, total, m) {
   sound.play("win", .8, 1 + Math.min(tilts, 6) * .04);
   $("win").textContent = money((fs.on ? fs.total : 0) + spinWin);
   say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
-  await sleep(760);
+  await sleep(filmed ? 1150 : 760);
   symsEl.classList.remove("showing");
   sound.play("burn", .8);
   if (fs.on) sound.play("heat", .5, 1, 120);
@@ -562,13 +729,14 @@ async function tilt() {
   $("bShadow").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(30px) scale(1.05)", opacity: .55, offset: .25 }, { transform: "translateY(30px) scale(1.05)", opacity: .55, offset: .7 },
     { transform: "none", opacity: 1, offset: .86 }], { duration: dur, easing: "ease-in-out" });
   const ab = boardEl.animate(keys(from, boardAngle), opts), am = marksEl.animate(keys(from, boardAngle), opts), as = symsEl.animate(keys(0, 90), opts);
+  const af = fireEl.animate(keys(from, boardAngle), opts); // the free spins' flames turn with the board
   const upright = grid.flat().filter(Boolean).map(s => s.art.animate(back, opts));
   await ab.finished;
   // the symbols move to their new cells (upright), the layer goes back to 0 in the same frame
   const ng = Array.from({ length: N }, () => Array(N).fill(null));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const s = grid[r][c]; if (s) { ng[c][N - 1 - r] = s; place(s, c, N - 1 - r); } }
   grid = ng;
-  boardEl.style.transform = marksEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); am.cancel(); as.cancel(); upright.forEach(a => a.cancel());
+  boardEl.style.transform = marksEl.style.transform = fireEl.style.transform = `rotate(${boardAngle}deg)`; ab.cancel(); am.cancel(); as.cancel(); af.cancel(); upright.forEach(a => a.cancel());
   uprightMarks();
   shake(9); sound.play("land", .5, .85);
   tilts++; drawGauge(true); drawPips();
@@ -650,14 +818,32 @@ function lavaDrop(s, delay) {
 let eyesGot = 0;
 const eyeBox = $("eyeBox"), eyeSocks = [...$("eyeSocks").children];
 function drawEyes(pop) {
-  eyeBox.hidden = !eyesGot; eyeBox.classList.toggle("full", eyesGot >= 3);
+  eyeBox.hidden = false; eyeBox.classList.toggle("full", eyesGot >= 3); // the tray is always there
   $("eyeNote").textContent = RGS.socialText(fs.on ? "3-5 Eyes: +3 to +5 spins" : "3 Eyes: free spins");
   eyeSocks.forEach((k, i) => {
     k.classList.toggle("on", i < eyesGot);
     if (pop && i === eyesGot - 1) { k.classList.remove("pop"); void k.offsetWidth; k.classList.add("pop"); }
   });
 }
-function resetEyes() { eyesGot = 0; eyeBox.classList.remove("fire"); drawEyes(); }
+function resetEyes() { if (eyesGot && !RM) { burnEyes(); return; } eyesGot = 0; eyeBox.classList.remove("fire"); drawEyes(); }
+// a spin's Eyes that did not start the free spins burn away in their sockets (a comic soul-fire burst each)
+let eyesBurning = false;
+async function burnEyes() {
+  if (eyesBurning) return; eyesBurning = true;
+  const lit = eyeSocks.filter(k => k.classList.contains("on"));
+  // one small flame lights in each socket, the mask fades away in it, then the flame goes out (style.css .burning)
+  lit.forEach((k, i) => setTimeout(() => k.classList.add("burning"), i * 110));
+  if (lit.length) sound.play("burn", .6, 1.1);
+  await new Promise(r => setTimeout(r, 950 + lit.length * 110));
+  eyesGot = 0; eyeSocks.forEach(k => k.classList.remove("burning")); eyeBox.classList.remove("fire"); drawEyes(); eyesBurning = false;
+}
+// the soul-fire burst anywhere on the stage (game coordinates)
+function soulBurstAt(x, y, size) {
+  if (RM || !soulBurstOk) return;
+  const b = document.createElement("div"); b.className = "burst-at"; b.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
+  const im = soulBurst.cloneNode(); b.appendChild(im); game.appendChild(b);
+  im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: 600, easing: "steps(30, jump-none)", fill: "forwards" }).finished.then(() => b.remove());
+}
 // game coordinates of an element's centre (the game is scaled to the window; its stage is 1920 or 1080 wide)
 function gamePoint(el) {
   const g = game.getBoundingClientRect(), r = el.getBoundingClientRect(), k = g.width / game.offsetWidth;
@@ -744,9 +930,10 @@ async function spin(fromAuto = false) {
   if (eyeTotal >= 3) {
     await collectEyes(eyes); await eyesFull();
     const n = { 3: 8, 4: 10 }[eyeTotal] ?? 12;
-    if (fs.on) { const add = Math.min(eyeTotal, 5); fs.left += add; hud(); bumpSpins(); await fsBanner(`+${add} Free spins`, `${eyeTotal} Forge Eyes`); }
+    if (fs.on) { const add = Math.min(eyeTotal, 5); fs.left += add; hud(); bumpSpins(); await fsBanner(`+${add} Free spins`, `${eyeTotal} Soul Eyes`); }
     else await startFs(n, pendingBuy || "awakens");
   }
+  else if (eyesGot) await burnEyes(); // no free spins: the spin's Eyes burn away
   pendingBuy = null;
   busy = false; hud();
   if (fs.on) { if (fs.left > 0) { fs.left--; hud(); await sleep(350); spin(true); } else endFs(maxed); }
@@ -795,7 +982,7 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
       aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("pop");
       tEl.classList.remove("slam"); void tEl.offsetWidth; tEl.classList.add("slam");
       if (!RM) { shake(k ? 16 : 10, 420); flash(k ? .8 : .5); burst(14 + k * 8); }
-      if (k) { strike(); sound.play("tierup", .9); }
+      if (k) sound.play("tierup", .9); // (the Soulsmith stays still, behind the win screen)
       if (steps[k].cls === "max") maxScreen();
     };
     // the max win: a filmed eruption of molten gold fills the screen behind the title, the rays blaze, the plaque says
@@ -865,7 +1052,7 @@ let fsIntroGo = null, bwHold = false; // bwHold: a win screen waits for its clic
 function heroPlus(text) {
   const el = document.createElement("div"); el.className = "hero-plus";
   const f = document.createElement("i"); f.className = "hp-fire";
-  if (burnOk && !RM) { const im = burnImg.cloneNode(); f.appendChild(im); im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: T(900), easing: "steps(30, jump-none)", fill: "forwards" }); }
+  if (soulBurstOk && !RM) { const im = soulBurst.cloneNode(); /* the +1 bursts out of blue soul-fire */ f.appendChild(im); im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-29 / 30 * 100}%)` }], { duration: T(900), easing: "steps(30, jump-none)", fill: "forwards" }); }
   const b = document.createElement("b"); b.textContent = text; b.dataset.t = text;
   el.append(f, b); game.appendChild(el);
   el.animate([{ opacity: 0, transform: "translate(-50%, -50%) scale(.3)" }, { opacity: 1, transform: "translate(-50%, -50%) scale(1.25)", offset: .18 },
@@ -883,8 +1070,8 @@ async function startFs(n, kind = "awakens") {
   const [name, floor, gauge0] = FS_INFO[kind];
   say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs");
   const s = strike();
-  await sleep(1400); flash(1); shake(18, 600);
-  game.classList.add("fs-mode");
+  await sleep(1400); fsFire(); await new Promise(r => setTimeout(r, RM ? 0 : 1500)); flash(.4); shake(18, 600); // the fire covers the screen (1.25-2.75 s): the board changes under it
+  game.classList.add("fs-mode"); bgFire(true);
   // the board catches fire and makes a full turn, then the intro shows the bonus, its spins and its features
   ignite();
   if (!RM) await wrap.animate([{ rotate: "0deg", scale: 1 }, { rotate: "200deg", scale: .8, offset: .5 }, { rotate: "372deg", scale: 1.04, offset: .85 }, { rotate: "360deg", scale: 1 }],
@@ -899,7 +1086,7 @@ async function endFs(maxed) {
   const total = fs.total; if (!ONLINE) balance += total; fs.on = false; hud();
   sound.play("fsend", .9);
   await winScreen(total, "Bonus Win", `Bonus win · ${fs.strikes} Forge Strike${fs.strikes === 1 ? "" : "s"}`, maxed, true);
-  game.classList.remove("fs-mode"); clearMarks(); fs.floor = 0; sound.music("music-base");
+  game.classList.remove("fs-mode"); bgFire(false); clearMarks(); fs.floor = 0; sound.music("music-base");
   tilts = 0; drawGauge(); $("win").textContent = money(total); hud(); say("Press Spin");
 }
 
@@ -907,9 +1094,9 @@ async function endFs(maxed) {
 // costs in x the bet as in the math's release.py (every mode returns 96.00 %)
 const MODES = {
   BASE: { name: "Base game", cost: 1 }, BOOST: { name: "Chance ×3", cost: 2 },
-  awakens: { name: "The Forge Awakens", cost: 150, eyes: 3, spins: 8, text: "3 Forge Eyes: 8 free spins. Start it for" },
-  molten: { name: "Molten Forge", cost: 350, eyes: 4, spins: 10, text: "4 Forge Eyes: 10 free spins, every cell at least ×2. Start it for" },
-  whitehot: { name: "White-Hot Forge", cost: 850, eyes: 5, spins: 12, text: "5 Forge Eyes: 12 free spins, every cell at least ×2, the gauge starts at ×5. Start it for" },
+  awakens: { name: "The Forge Awakens", cost: 150, eyes: 3, spins: 8, text: "3 Soul Eyes: 8 free spins. Start it for" },
+  molten: { name: "Molten Forge", cost: 350, eyes: 4, spins: 10, text: "4 Soul Eyes: 10 free spins, every cell at least ×2. Start it for" },
+  whitehot: { name: "White-Hot Forge", cost: 850, eyes: 5, spins: 12, text: "5 Soul Eyes: 12 free spins, every cell at least ×2, the gauge starts at ×5. Start it for" },
 };
 const modeCost = mode => (MODES[mode] || MODES[mode.toLowerCase()] || { cost: 1 }).cost;
 let pendingBuy = null;
@@ -952,7 +1139,7 @@ $("boostToggle").addEventListener("click", async () => {
   click();
   if (busy || autoOn) return;
   if (boostOn) { setBoost(false); return; }
-  if (!await ask("Chance ×3", `Forge Eyes land 3× as often, so the free spins start more often. While it is on, every spin is ${MODES.BOOST.cost}× the bet:`, `${money(MODES.BOOST.cost * bet())} per spin`, "Turn on")) return;
+  if (!await ask("Chance ×3", `Soul Eyes land 3× as often, so the free spins start more often. While it is on, every spin is ${MODES.BOOST.cost}× the bet:`, `${money(MODES.BOOST.cost * bet())} per spin`, "Turn on")) return;
   setBoost(true); closeBonus();
 });
 
@@ -1063,7 +1250,7 @@ const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
 async function evWins(ev) {
   const cells = new Set(), b = bet();
   ev.wins.forEach(w => w.positions.forEach(p => { const s = cellOf(p); if (s) cells.add(s); }));
-  winPop(cells);
+  const filmed = winPop(cells);
   ev.wins.forEach(w => {
     const n = w.positions.length, [x, y] = w.positions.reduce(([a, c], p) => { const [cx, cy] = center(p.row, p.reel); return [a + cx / n, c + cy / n]; }, [0, 0]);
     const hot = w.meta?.clusterMult || 1;
@@ -1072,7 +1259,7 @@ async function evWins(ev) {
   const m = ev.wins[0]?.meta?.globalMult || 1, total = ev.totalWin / 100 * b;
   sound.play("win", .8, 1 + Math.min(tilts, 6) * .04);
   say(m > 1 ? `Win ${money(total)} (×${m})` : `Win ${money(total)}`);
-  await sleep(760);
+  await sleep(filmed ? 1150 : 760);
   symsEl.classList.remove("showing");
 }
 // turn: the winners shatter (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
@@ -1157,7 +1344,7 @@ async function playEvents(events, mode = "BASE") {
         if (ev.eyes != null) { eyesGot = ev.eyes; drawEyes(); }
         await eyesFull();
         ev$.tot = ev.totalFs; fs.left = ev$.tot - ev$.cur; hud(); bumpSpins();
-        await fsBanner(`+${add} Free spins`, `${eyesGot} Forge Eyes`);
+        await fsBanner(`+${add} Free spins`, `${eyesGot} Soul Eyes`);
         break;
       }
       case "updateFreeSpin": ev$.cur = ev.amount; ev$.tot = ev.total; fs.left = ev$.tot - ev$.cur; hud(); break;
@@ -1265,6 +1452,7 @@ drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
-if (!RM) LOADER.trackMedia([$("spinLava"), APPLE ? null : heroIdle]); // the loops start with the game
+// (the spin button's pool and the Soulsmith's idle are animated WebPs now, not clips the loader would wait for)
+if (!RM && !PERF.lite) LOADER.track(["assets/spin-pool.webp", "assets/fm-idle.webp"]);
 LOADER.onGesture(() => sound.init());
 boot();

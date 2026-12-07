@@ -1,0 +1,8 @@
+Animate this hand-drawn comic ink game logo as a seamless idle loop, static camera, 4 seconds. It must stay a hand-drawn 2D drawing the whole time and move like classic hand-made limited animation: the same rough black ink lines and flat colours in every frame, held drawings, gentle frame-by-frame changes, nothing smooth or computer-morphed.
+What stays still: the words TURNSTONE and FORGE, every letter, the diamond rune stone and the two chains keep exactly their shape, size, colour and place; the letters never move, bend, wobble or change.
+What moves, and nothing else:
+1. the dark indigo flames on top of the letters of FORGE flicker and curl upward in big flat drawn flame shapes with small black holes, now and then a flame tip breaks off, rises a little and fades;
+2. the pale-blue rune carved in the diamond stone slowly glows brighter and dimmer once, as a flat shape;
+3. the torn maroon cloth banner behind the stone ripples gently at its ends, as if in a slow draft.
+Strictly no sparkles, no glints, no light sweeps or shine passing over the letters, no stars or twinkles, no lens flares, no glow halos, no floating particles or dust, no smoke.
+It ends exactly as it starts, so it loops. The background stays perfectly flat pure green the whole time, no other objects, no text.

@@ -1,67 +1,71 @@
 {
- "_about": "Symbol animations for Turnstone Forge (tools/sprites/symanim.py --game tf): what each symbol is, its backdrop, its idle loop and its win. Style: bold vector-like 2D cartoon, thick dark outlines, magma orange with cyan accents. Fire-heavy symbols on magenta (green would turn their flames lime), the violet stone on green. The gauntlet is left out: the video model refuses its picture (a clenched fist), whatever the prompt; it gets a CSS glow instead.",
+ "_about": "Symbol animations for Turnstone Forge, soul forge reskin (tools/sprites/symanim.py --game tf): what each symbol is, its backdrop, its idle loop and its win. Style: the user's hand-drawn comic ink character: rough black ink lines, flat muted colours, dark indigo soul-fire, pale-blue glow; the motion like hand-made 2D animation, never sparkles or glitter. Only the high symbols, the wild and the scatter are filmed; the five stones stay still (their wins are animated in the game). Blue-flame symbols on green (no green in them), the green-eyed scatter on magenta.",
  "symbols": {
   "salamander": {
-   "bg": "magenta",
-   "what": "a fierce little cartoon lava salamander curled in a coil, obsidian-black scales with glowing magma cracks, flames on its back",
-   "idle": "It blinks its yellow eyes, flicks its tongue, the flames on its back flicker and the magma cracks glow softly.",
-   "win": "It rears up and roars, the flames on its back flare up high, its magma cracks blaze bright and embers burst around it."
+   "bg": "green",
+   "what": "a hand-drawn comic ink bone mask with two tall spikes, one hollow eye and one glowing blue eye, dark indigo flame hair blazing behind it and a bit of torn red scarf below",
+   "idle": "The dark indigo flames flicker and curl upward in flat drawn shapes, the blue eye glows brighter and dimmer, the torn red scarf stirs slightly. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The dark indigo flames on the mask roar up twice as tall in big flat drawn flame shapes and the mask jolts upward, its blue eye glowing brighter, then it settles. Strictly no flash, no light rays, no starburst, no lasers or beams, no orange or red fire: only flat drawn flame shapes in dark indigo and pale blue."
   },
   "crown": {
-   "bg": "magenta",
-   "what": "a cartoon royal crown fresh from the forge, gleaming gold with white-hot molten edges and a big red gem",
-   "idle": "A drip of molten gold runs slowly down, a glint slides across the gold, the red gem glows softly.",
-   "win": "The crown bounces up and spins half a turn, the red gem flashes brightly, molten gold sparks and a golden glow burst around it.",
-   "warm": true
+   "bg": "green",
+   "what": "a hand-drawn comic ink bone skull with a torn dark red scarf tied round it, a coil of old rope behind it, a faint blue glow in its eye sockets",
+   "idle": "The blue glow in its eye sockets pulses slowly, the torn scarf flutters gently. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The skull's jaw clacks open and shut twice, blue light flares in its eye sockets, the scarf whips in a gust and a puff of flat drawn blue flame bursts around it, then it settles. No sparkles, no glitter."
+  },
+  "gauntlet": {
+   "bg": "green",
+   "what": "a hand-drawn comic ink dark blue hand bound in torn dark red cloth wraps, small light-blue flame flecks around it",
+   "idle": "The red cloth wraps flutter softly and small flat blue flames flicker around the knuckles. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The hand jolts forward towards us and blue soul-fire bursts from the knuckles in flat drawn flame shapes, the red wraps whip around, then it settles back. No sparkles, no glitter."
   },
   "anvil": {
-   "bg": "magenta",
-   "what": "a cartoon white-hot glowing sword blade lying across a black iron anvil",
-   "idle": "The sword blade glows and dims softly, a few small sparks drift up.",
-   "win": "An unseen hammer strikes the blade: a bright flash and a big burst of sparks flies off the anvil, the blade glows white-hot."
-  },
-  "eye": {
-   "bg": "magenta",
-   "what": "a large glowing cyan cartoon eye with a slit pupil in a heavy bronze gear ring with flames around it",
-   "idle": "The eye looks left and right, the slit pupil narrows, the flames around the ring flicker.",
-   "win": "The eye opens wide, the bronze gear ring turns, cyan light blazes out and the flames around the ring roar up."
+   "bg": "green",
+   "what": "a hand-drawn comic ink black iron anvil with a pale-blue glowing sword lying across it, the sword's bone hilt wrapped in red cloth",
+   "idle": "The sword blade glows brighter and dimmer, a thin curl of pale-blue flame drifts up from the blade, the red cloth on the hilt stirs. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The blade glows brighter and a tall flat drawn tongue of pale-blue fire licks up off the blade, the anvil jolts, then the flame sinks back and it settles. Strictly no flash, no light rays, no starburst, no lasers or beams, no orange or red fire: only flat drawn flame shapes in dark indigo and pale blue."
   },
   "wild": {
-   "bg": "magenta",
-   "what": "a cartoon glowing orb of liquid lava held in a bronze cage, dripping magma",
-   "idle": "The lava inside bubbles and churns slowly, a drop of magma drips from the bottom.",
-   "win": "The lava orb flares up blazing bright, bubbles burst, the bronze cage glows hot and drops of magma splash outward."
+   "bg": "green",
+   "what": "a hand-drawn comic ink orb of dark blue and indigo flame held in a cage of bone, a pale-blue core",
+   "idle": "The flames inside swirl and flicker, the pale-blue core pulses, flame tips lick out between the bones. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The flames inside the bone cage swell and roar out between the bones in big flat drawn flame shapes, the pale-blue core grows bigger, then it settles. Strictly no flash, no light rays, no starburst, no lasers or beams, no orange or red fire: only flat drawn flame shapes in dark indigo and pale blue."
+  },
+  "eye": {
+   "bg": "green",
+   "what": "a hand-drawn comic ink cracked bone mask fragment with two short spikes, one big glowing acid-green eye and dark indigo flames behind it",
+   "idle": "The green eye looks left and right and blinks once, the indigo flames flicker. Drawn like hand-made 2D animation, no sparkles, no glitter.",
+   "win": "The green eye opens wide and glows brighter, the dark indigo flames behind the mask roar up twice as tall in big flat drawn flame shapes, the mask jolts upward, then it settles. Strictly no flash, no light rays, no starburst, no lasers or beams, no sparkles: only flat drawn flames."
   },
   "fire": {
    "bg": "magenta",
-   "what": "a triangular cartoon rune stone of red-hot obsidian cracked with glowing magma, a glowing orange spiral rune, bronze corner caps",
-   "idle": "The magma cracks pulse softly, the spiral rune glows brighter and dimmer.",
-   "win": "The rune blazes bright orange, the magma cracks flare and little flames lick up from the stone."
+   "what": "a hand-drawn comic ink red-orange triangle rune stone with chipped bone edges and a glowing flame rune",
+   "idle": "The flame rune glows softly.",
+   "win": "The flame rune blazes bright."
   },
   "frost": {
    "bg": "magenta",
-   "what": "a diamond-shaped cartoon rune stone of frosty pale-blue crystal rock with a glowing icy cyan rune and bronze clasps",
-   "idle": "A glint slides across the frosty crystal, the cyan rune glows softly.",
-   "win": "The icy cyan rune flashes bright, frost sparkles and small ice crystals burst out around the stone."
+   "what": "a hand-drawn comic ink ice-blue diamond rune stone with chipped bone edges and a glowing snowflake rune",
+   "idle": "The snowflake rune glows softly.",
+   "win": "The snowflake rune blazes bright."
   },
   "violet": {
    "bg": "green",
-   "what": "a hexagonal cartoon rune stone of deep violet amethyst rock with a glowing bright violet rune and bronze clasps",
-   "idle": "The violet rune pulses softly, a glint slides over the amethyst.",
-   "win": "The violet rune blazes bright, violet sparks and a ring of violet light burst out around the stone."
+   "what": "a hand-drawn comic ink violet hexagon rune stone with chipped bone edges and a glowing spiral rune",
+   "idle": "The spiral rune glows softly.",
+   "win": "The spiral rune blazes bright."
   },
   "gold": {
    "bg": "magenta",
-   "what": "a round cartoon rune stone disc of gleaming gold ore like a heavy coin, a glowing spiral rune, a riveted bronze rim",
-   "idle": "A glint slides across the gold, the spiral rune glows softly.",
-   "win": "The coin flips around once and lands facing us, the spiral rune blazes, golden sparkles burst around it.",
-   "warm": true
+   "what": "a hand-drawn comic ink amber-gold round coin-like rune stone with a glowing sun rune",
+   "idle": "The sun rune glows softly.",
+   "win": "The sun rune blazes bright."
   },
   "jade": {
    "bg": "magenta",
-   "what": "a square cartoon rune stone of polished green jade with rounded corners, a glowing emerald rune and bronze corner caps",
-   "idle": "The emerald rune pulses softly, a glint slides across the jade.",
-   "win": "The emerald rune blazes bright, green sparkles and a glow burst out around the stone."
+   "what": "a hand-drawn comic ink jade-green square rune stone with chipped bone edges and a glowing knot rune",
+   "idle": "The knot rune glows softly.",
+   "win": "The knot rune blazes bright."
   }
  }
 }

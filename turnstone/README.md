@@ -16,6 +16,51 @@ math-sdk/games/turnstone_forge/library/publish_files --game turnstone_forge` and
 `rgs_url` (any static server in `turnstone-web/`) it plays locally with random boards, the same rules; test keys there:
 **W** a guaranteed win, **B** free spins at no cost.
 
+## Soul forge reskin (December 2026, in progress)
+
+The look moved from the bronze-and-lava cartoon forge to a hand-drawn comic-ink **soul forge**: the user's own character
+drawing (`ref/character-blue-flame.png`, the left figure: a spiked bone mask, one glowing blue eye, dark indigo flame hair,
+a torn red scarf) is the hero and the style reference of every new picture: rough brush-ink lines, flat muted colours
+(navy, maroon, bone), glow only as flat pale-blue shapes; no gloss, bloom, sparkles or particles. The mechanics and the
+math are unchanged; file names stay, so the game's wiring stays.
+
+- **Hero** (the Soulsmith): the user's drawing put on a flat backdrop at 2K (`prompts/tf2-char.txt`), its idle filmed
+  (`tf2-char-idle.txt`, `fm-idle.webm`, `fm-idle.webp` for Apple) and the Forge Strike as a soul-fire blast from his fists
+  (`tf2-char-action.txt`, `fm-strike.webm`, impact at 1.9 s). He has no feet: he hovers over his altar (`dais.webp`,
+  `tf2-altar.txt`, its drawn loop `dais-loop.webm` / `.webp`, `tf2-altar-loop.txt`), his legs fading into its flames
+  (style.css `.hero`; no bob). His clips run at their filmed 24 fps (in-between frames smeared) and hand over with hard
+  cuts. The old Forgemaster's idle moments (`fm-act-*.webm`) are switched off (`HERO_ACTS = []`).
+- **Cave**: an original painting in the mood of a reference screenshot (not used itself: another game's art), `bg.webp`
+  (`tf2-bg.txt`). A filmed loop of it drifted (it looked like bouncing): the painting stays still and drawn layers live over
+  it instead (`.amb`: the furnace flickers in steps, the crystals breathe, mist drifts).
+- **Symbols** (`tf2-syms-low-b.txt`, `tf2-syms-high-b.txt`, cut by `art/tf2_syms.py`, no smoothing): the five turnstones in
+  the new style; highs: Soul Blade (anvil), Bound Fist (gauntlet), Hollow Skull (crown), the Soulsmith's Mask (salamander,
+  the top symbol); the wild is the Soul Orb; the scatter (Soul Eye, was Forge Eye) is a cracked mask fragment with a green
+  eye, one of three candidates (`tf2-scatter.txt`: lantern, mask fragment, sigil stone; `tf2_syms.py --scatter T C`).
+  Filmed idle and win only for the highs and the Soul Orb (`tools/sprites/symanim-tf.json`, played by `playSymAnim`).
+- **Board** (`tf2-board.txt`): its frame is wider than the old bands, so `.board` reaches 48 px past the wrap and the cells
+  keep the game's geometry; the board shows at 88 % (`.wrap`); in the free spins blue soul-fire licks out from under its
+  frame (`board-fire.webp` from `tf2-board-fs.txt`, a layer behind the board that turns with it; the old filmed fire ring is
+  gone); **Soul Gauge** (`tf2-gauge.txt`, sockets at 15/30/44/59/73 % of its height, its drawn loop `gauge-loop.webm`,
+  `tf2-gauge-loop.txt`); the **bonus menu** has its own painted backdrop (`bonus-bg.webp`, `tf2-bonus-bg.txt`); **logo**
+  (`tf2-logo.txt`) and its drawn idle loop (`tf2-logo-loop.txt`: only the flames, the rune and the banner move, no
+  sparkles or glints; the still's letters are laid back over every frame, since the video model bent them); **win titles** (`tf2-win-*.txt`, loops `tf2-win-loop.txt`); **bonus cards** (`tf2-offer-*.txt`),
+  the **intro card** (`tf2-card.txt`); the free-spins **tease column** (`tf2-tease.txt`).
+- **Sounds**: a new palette in `audio-src/turnstone-soul/audio.json` (same 23 effect names, cold ghost fire, bone, stone,
+  chains, dark cello, no voices) and two new songs (32 bars at a fixed tempo); they loop a matching section from their
+  middle (`tools/audio_section_loop.py`), since a song that develops never ends the way it starts.
+- **Code**: the interface colours follow `--magma` (now the pale-blue soul-fire) and `--gold` (bone), the old orange palette
+  mapped to blues; a more dynamic spin (the old symbols hop and whip down, stretched, in a wave) and drop (stretch while
+  falling, squash on landing, a drawn dust puff under each column, a thump when the last lands); the edging (2 Soul Eyes
+  down): the board beats like a heart, the eyes throb green, the hero flares and leans in, the coming columns burn with the
+  drawn soul-fire column.
+- **Light mode** (`PERF`, `html.lite`, as in Ghost Duels): below about 45 fps the decorative loops stop and the Soulsmith
+  shows as a still; `?lite=1` / `?lite=0` force it. No filters over playing clips.
+- Test the bonus against the real math, not the local random boards (they rarely trigger a feature): `python
+  tools/mock_rgs.py --web turnstone-web --publish _UPLOAD_TURNSTONE/1_math --game turnstone_forge`.
+- Still open: the scatter pick, the bonus names (Molten Forge, White-Hot Forge are still lava words), the board-ignite and
+  burn clips (hue-shifted to blue for now), the studio bonus button art, a light mode for older phones.
+
 "Tilt Temple" was dropped (close to Relax Gaming's "Temple Tumble"). Other name ideas: Forge Turn, Magma Turn, Gearfall
 Forge. Check the final name against live titles (review item 253).
 

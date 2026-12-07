@@ -1,0 +1,133 @@
+{
+  "_about": "Turnstone Forge, soul forge reskin (tools/night_drive_audio.py --src audio-src/turnstone-soul --web <assets>): the same 23 effect names as audio-src/turnstone-forge (the game's wiring stays), a new palette: an ancient soul forge in a poisonous cave: cold blue ghost fire, bone and old stone, iron chains, cave echo; dark cello, low woodwinds and deep frame drums; key of D minor; hand-made and moody, never harsh, no voices.",
+  "style": "hand-crafted dark fantasy slot game sound, ghostly but warm, an ancient soul forge in a poisonous cave: cold blue ghost fire, bone and old stone, iron chains, a little cave echo, clean, no distortion, no clipping, no harsh or piercing highs, no hiss, in D minor, no voice",
+  "sfx": [
+    {
+      "name": "click",
+      "s": 0.5,
+      "prompt": "a soft short click of a bone button pressed on stone, a small dry tick"
+    },
+    {
+      "name": "spin",
+      "s": 1.0,
+      "prompt": "a short low whoosh of cold ghostly wind sweeping across a stone board with a soft rattle of bones"
+    },
+    {
+      "name": "land",
+      "s": 0.5,
+      "prompt": "a single punchy thud of heavy rune stones landing on a stone slab, with a faint hollow cave echo"
+    },
+    {
+      "name": "win",
+      "s": 1.2,
+      "prompt": "a soft eerie chime of a struck bone and a breath of blue spirit fire, a small win"
+    },
+    {
+      "name": "burn",
+      "s": 1.0,
+      "prompt": "a quick whoosh of cold blue ghost fire flaring up and dissolving into a soft hiss, things turning to smoke"
+    },
+    {
+      "name": "turn",
+      "s": 1.6,
+      "prompt": "a huge stone slab grinding as it rotates a quarter turn with iron chains rattling, ending in a deep heavy boom as it slams down"
+    },
+    {
+      "name": "gauge",
+      "s": 1.0,
+      "prompt": "a rising ghostly whoomp of spirit energy flowing up a stone column, ending in a hollow resonant bone chime, a multiplier rising"
+    },
+    {
+      "name": "scatter",
+      "s": 1.4,
+      "prompt": "a mysterious spirit light igniting: an eerie glassy chime, a soft whoosh of green ghost fire and a low hum, a special symbol landing"
+    },
+    {
+      "name": "wild",
+      "s": 1.0,
+      "prompt": "a ball of blue spirit fire bursting into flame with a deep warm whoomp and a crackle"
+    },
+    {
+      "name": "strike",
+      "s": 1.8,
+      "prompt": "a huge blast of ghostly blue fire shooting out of two fists: a deep roaring whoosh, a rumbling impact and rattling chains"
+    },
+    {
+      "name": "forge",
+      "s": 0.6,
+      "prompt": "a quick sharp flare of blue spirit fire with a short hollow knock of bone, a stone turned into a wild"
+    },
+    {
+      "name": "eruption",
+      "s": 2.4,
+      "prompt": "an ancient furnace erupting: a deep rumble building into a roaring burst of ghostly fire, then balls of flame whooshing down"
+    },
+    {
+      "name": "orb",
+      "s": 0.8,
+      "prompt": "a ball of blue spirit fire falling through the air with a whoosh and landing with a soft fiery thump"
+    },
+    {
+      "name": "heat",
+      "s": 0.6,
+      "prompt": "a short ghostly hiss with a faint hollow tone, a glowing rune mark appearing on stone"
+    },
+    {
+      "name": "fsstart",
+      "s": 3.0,
+      "prompt": "an ancient soul forge awakening: a huge rush of ghostly wind and blue fire roaring up, a deep drum hit and a dark low brass chord"
+    },
+    {
+      "name": "spinsplus",
+      "s": 1.0,
+      "prompt": "two hollow bone chimes rising with a soft whoosh of spirit fire, an extra free spin gained"
+    },
+    {
+      "name": "tierup",
+      "s": 1.4,
+      "prompt": "a big deep drum hit with a roaring blast of blue fire and a dark brass stab, the win getting bigger"
+    },
+    {
+      "name": "count",
+      "s": 2.0,
+      "prompt": "a steady stream of old coins and small bones tinkling and clinking into a pile, even and continuous"
+    },
+    {
+      "name": "bigwin",
+      "s": 2.6,
+      "prompt": "a triumphant short dark fanfare of low brass and deep drums with a roaring blue fire whoosh, a big win, smooth"
+    },
+    {
+      "name": "fsend",
+      "s": 2.6,
+      "prompt": "spirit fire dying down: a long soft whoosh fading into a gentle cave echo and a warm resolving low chord, a bonus round ends"
+    },
+    {
+      "name": "buy",
+      "s": 1.2,
+      "prompt": "a heavy old coin dropped onto stone with a satisfying ring and a whoosh of blue fire"
+    },
+    {
+      "name": "tease",
+      "s": 4.0,
+      "prompt": "a tense rising ghostly drone with cold wind and blue fire slowly building, a deep rumble underneath, suspense before a big moment"
+    },
+    {
+      "name": "eyeland",
+      "s": 1.2,
+      "prompt": "a deep hollow boom with an eerie glassy chime and a whoosh of green ghost fire, a special symbol slamming into place"
+    }
+  ],
+  "music": [
+    {
+      "name": "music-base",
+      "ms": 80000,
+      "prompt": "Seamlessly looping instrumental background music for a dark fantasy slot game set in an ancient soul forge deep in a poisonous cave: exactly 96 BPM in 4/4, D minor, 32 bars. Slow deep frame drums and low taiko, soft rattling bone percussion on the off beats, a dark cello and bass clarinet ostinato, eerie low drones, a haunting memorable melody on low flute and hammered dulcimer, mysterious and moody but warm, a hand-made acoustic feel, medium-low energy. Built to loop: a constant tempo the whole time, it starts directly on the first beat with the full groove (no intro, no count-in), keeps one steady texture and never fades out or slows down, and ends exactly at the end of bar 32 in the middle of the groove so it flows straight back into its first bar. Instrumental only, no vocals, no choir."
+    },
+    {
+      "name": "music-fs",
+      "ms": 64000,
+      "prompt": "Seamlessly looping instrumental music for the free spins of a dark fantasy slot game in an ancient soul forge: exactly 120 BPM in 4/4, D minor, 32 bars. Driving deep taiko and frame drums, an urgent cello and low string ostinato, dark low brass swells, a haunting heroic melody on horns and low flute, ghostly and exciting, high but steady energy. Built to loop: a constant tempo the whole time, it starts directly on the first beat with the full groove (no intro, no count-in), keeps one steady texture and never fades out or slows down, and ends exactly at the end of bar 32 in the middle of the groove so it flows straight back into its first bar. Instrumental only, no vocals, no choir."
+    }
+  ]
+}
