@@ -1001,10 +1001,10 @@ html.lite .dais > img.rune-glow { animation: none; opacity: .45; }
   box-shadow: 0 6px 14px rgb(0 0 0 / .5), 0 0 0 3px #0a0c18, inset 0 0 0 2px #0a0c18, inset 0 -6px 16px rgb(112 168 255 / .45), 0 0 16px rgb(112 168 255 / .55); }
 .rbtn.rbtn[aria-pressed="true"] svg { fill: #e4eeff; filter: drop-shadow(0 2px 0 #070a1c) drop-shadow(0 0 6px rgb(112 168 255)); }
 
-/* the Soulsmith's strike, filmed wide: his figure lined up with his still (fitted on the clip's first frame), the blast
+/* the Soulsmith's strike, filmed wide at 1080p (shown at about 1:1, sharp): his figure lined up with his still (fitted on the clip's first frame), the blast
    free to fly far to the left; his legs fade out like the still's, the clip's left end too */
-.hero-strike { position: absolute; left: 298.4px; top: 14.3px; width: 1582.4px; height: 890.1px; z-index: 4; pointer-events: none; opacity: 0;
-  -webkit-mask: linear-gradient(#000 86.8%, transparent 95.7%), linear-gradient(90deg, transparent, #000 14%); -webkit-mask-composite: source-in;
-  mask: linear-gradient(#000 86.8%, transparent 95.7%), linear-gradient(90deg, transparent, #000 14%); mask-composite: intersect; }
+.hero-strike { position: absolute; left: 295px; top: 13px; width: 1586.7px; height: 892.5px; z-index: 4; pointer-events: none; opacity: 0;
+  -webkit-mask: linear-gradient(#000 86.6%, transparent 95.5%), linear-gradient(90deg, transparent, #000 14%); -webkit-mask-composite: source-in;
+  mask: linear-gradient(#000 86.6%, transparent 95.5%), linear-gradient(90deg, transparent, #000 14%); mask-composite: intersect; }
 .hero-strike.on { opacity: 1; }
-.port .hero-strike { left: -176.1px; top: calc(-63px + var(--dy, 0px) * .4); width: 1274.2px; height: 716.7px; }
+.port .hero-strike { left: -178.8px; top: calc(-64px + var(--dy, 0px) * .4); width: 1277.6px; height: 718.7px; }
