@@ -198,12 +198,18 @@
     <div class="intro" id="intro" role="dialog" aria-label="Turnstone Forge features">
       <img class="intro-logo" src="assets/logo.webp" alt="Turnstone Forge">
       <div class="cards">
-        <div class="card"><h3>The Turn</h3><div class="pic turn-pic"><img src="assets/board.webp" alt=""></div>
-          <p>Every win burns away and the whole board turns. Each turn raises the multiplier: ×1 ×2 ×3 ×5 ×10.</p></div>
-        <div class="card"><h3>Free Spins</h3><div class="pic eyes"><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""></div>
-          <p>3, 4 or 5 Soul Eyes: The Forge Awakens, 8, 10 or 12 free spins with Heat Marks, Forge Strikes and Eruptions.</p></div>
-        <div class="card"><h3>Max Win</h3><div class="pic maxwin"><b>50,000×</b><span>the bet</span></div>
-          <p>Win up to 50,000× the bet in one round.</p></div>
+        <!-- a small live board: a cluster burns away, the board turns, the multiplier climbs (cells from game.js) -->
+        <div class="card c-turn"><h3>The Turn</h3>
+          <div class="mini" aria-hidden="true"><img src="assets/board.webp" alt=""><div class="mini-cells" id="miniCells"></div></div>
+          <div class="ladder" aria-label="Multiplier ×1 ×2 ×3 ×5 ×10"><i>×1</i><i>×2</i><i>×3</i><i>×5</i><i>×10</i></div>
+          <p>Every win burns away and the board turns. Each turn raises the multiplier.</p></div>
+        <div class="card c-fs"><h3>Free Spins</h3>
+          <div class="eye-drop" aria-hidden="true"><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""><img src="assets/sym/eye.webp" alt=""></div>
+          <div class="fs-big"><b>8 · 10 · 12</b><span>free spins</span></div>
+          <p>for 3, 4 or 5 Soul Eyes<small>Heat Marks · Forge Strikes · Eruptions</small></p></div>
+        <div class="card c-max"><h3>Max Win</h3>
+          <div class="max-art" aria-hidden="true"><img src="assets/forgemaster.webp" alt=""></div>
+          <div class="max-num"><b id="maxNum">50,000×</b><span>the bet</span></div></div>
       </div>
       <p class="intro-go">Press anywhere to continue</p>
     </div>

@@ -1,4 +1,4 @@
-Turnstone Forge - files for the Stake Engine dashboard (built 2026-12-03 from branch ghost-duels)
+Turnstone Forge - files for the Stake Engine dashboard (math built 2026-12-03, unchanged; frontend 2026-12-08, soul forge reskin)
 
 1_math       Upload all 11 files as the math version: index.json plus a books file (.jsonl.zst)
              and a lookup table (.csv) for each mode.

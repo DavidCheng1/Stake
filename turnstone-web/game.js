@@ -14,22 +14,32 @@ const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Light mode for older phones and low power mode (html.lite, as in Ghost Duels after the Stake Engine team's iPhone 12
-// review): the game watches its own frame rate and, when it stays low, stops the decorative loops (the logo's, the
+// review): on a phone or tablet the game watches its own frame rate and, when it stays low, stops the decorative loops (the logo's, the
 // gauge's and the altar's clips, the cave's flicker and mist, the embers, the symbols' idles) and shows the Soulsmith
 // as a still. Spins, wins, the strike and the bonus keep all their animation. ?lite=1 / ?lite=0 force it; once on, it
-// stays on for the session.
+// stays on until the page is reloaded.
 const PERF = (() => {
   const forced = new URLSearchParams(location.search).get("lite"), root = document.documentElement;
   const api = { lite: false, hooks: [], on(fn) { api.hooks.push(fn); if (api.lite) fn(); } };
-  const enable = () => {
+  const enable = med => {
     if (api.lite) return;
     api.lite = true; root.classList.add("lite"); api.hooks.forEach(fn => fn());
-    try { sessionStorage.setItem("tfLite", "1"); } catch (e) {}
+    console.info(`Turnstone Forge: light mode on (median frame ${med.toFixed(1)} ms); ?lite=0 turns it off`);
   };
-  let stored = null; try { stored = sessionStorage.getItem("tfLite"); } catch (e) {}
-  if (forced === "1" || (forced !== "0" && (stored === "1" || (navigator.deviceMemory && navigator.deviceMemory < 4)))) { api.lite = true; root.classList.add("lite"); }
-  if (forced === null && !api.lite && !RM) {
-    // windows of 60 frames while the page is visible: a median frame over 22 ms (under about 45 fps) twice in a row
+  // (not remembered for the session: on the Stake Engine one slow moment would otherwise keep every loop off until
+  // the tab is closed)
+  // Only phones and tablets switch on their own (a touch screen as the main pointer, or an iOS/Android browser; an iPad
+  // says Macintosh but has touch points). On a computer the loops always play: on the Stake Engine page a PC measured
+  // slow frames a few seconds in (the browser's energy saver or the casino page around the game's frame) and every
+  // animation stopped, though it played smoothly
+  const ua = navigator.userAgent;
+  const handheld = matchMedia("(pointer: coarse)").matches || /Android|iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (forced === "1" || (forced !== "0" && handheld && navigator.deviceMemory && navigator.deviceMemory < 4)) { api.lite = true; root.classList.add("lite"); }
+  if (forced === null && !api.lite && !RM && handheld) {
+    // windows of 60 frames while the page is visible: a median frame over 22 ms (under about 45 fps) twice in a row.
+    // Measured only once the loading screen has gone and 3 s more have passed: while the game's 55 MB stream in from
+    // the Stake Engine's servers and the big animated WebPs decode, frames are slow on any machine (locally the files
+    // arrive at once, so this never showed there), and the probe switched the animations off on fast PCs
     let last = 0, ft = [], slow = 0;
     const probe = t => {
       if (api.lite) return;
@@ -39,11 +49,12 @@ const PERF = (() => {
       if (ft.length >= 60) {
         const med = ft.sort((a, b) => a - b)[30];
         slow = med > 22 ? slow + 1 : 0; ft = [];
-        if (slow >= 2) return enable();
+        if (slow >= 2) return enable(med);
       }
       requestAnimationFrame(probe);
     };
-    requestAnimationFrame(probe);
+    const start = () => setTimeout(() => requestAnimationFrame(probe), 3000);
+    if (typeof LOADER !== "undefined" && LOADER.fading) LOADER.fading.then(start); else start();
   }
   return api;
 })();
@@ -63,8 +74,26 @@ const PERF = (() => {
 })();
 let turbo = false;
 // the game runs 1.3x its designed speed; turbo about 3.3x
-const T = ms => (RM ? .5 : turbo ? .3 : 1 / 1.3) * ms;
-const sleep = ms => new Promise(r => setTimeout(r, T(ms)));
+// Slam stop (as in Ghost Duels): a click on Spin or the board, or Space, during a spin plays the sequence that is running
+// (the drop, a win, the turn, an eruption, a Forge Strike) SLAM times faster; the next sequence plays at normal speed
+// again. The win screens and the bonus intro keep their own click to skip. Not where the jurisdiction disables it.
+const SLAM = 6;
+let slam = false;
+const T = ms => (RM ? .5 : turbo ? .3 : 1 / 1.3) * ms / (slam ? SLAM : 1);
+const waits = new Set(); // pending sleeps, so a skip can bring them forward
+const sleep = ms => new Promise(res => {
+  const d = T(ms), w = { res, end: performance.now() + d };
+  w.t = setTimeout(() => { waits.delete(w); res(); }, d); waits.add(w);
+});
+function nextSequence() { slam = false; }
+// re-time what is already running: pending sleeps and scripted animations finish SLAM times sooner (CSS loops keep theirs)
+function hurry() {
+  const now = performance.now();
+  waits.forEach(w => { clearTimeout(w.t); const left = Math.max(0, w.end - now) / SLAM; w.end = now + left; w.t = setTimeout(() => { waits.delete(w); w.res(); }, left); });
+  document.getAnimations().forEach(a => { if (!(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)) a.updatePlaybackRate(a.playbackRate * SLAM); });
+}
+const canSkip = () => !loading && !RGS.jurisdiction?.disabledSlamstop;
+function skip() { if (!busy || slam || !canSkip() || !$("bigwin").hidden || fsIntroGo) return; slam = true; hurry(); }
 const money = v => RGS.formatMoney(v), balanceText = v => RGS.formatBalance(v);
 // a big amount in the win font: the currency symbol in its own span (kept for the win font)
 const bigMoney = v => money(v).replace(/^([^\d\s.,-]+)|([^\d\s.,-]+)$/g, m => `<span class="cur">${m}</span>`);
@@ -183,7 +212,8 @@ const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of soul-f
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 // the comic soul-fire burst a winning symbol burns away in (the filmed burst recoloured blue, 30 frames in a row)
 const soulBurst = new Image(); soulBurst.src = "assets/burn-soul.webp"; let soulBurstOk = false; soulBurst.decode().then(() => { soulBurstOk = true; }, () => {});
-// a connection: the symbol burns away in one filmed blue flame (36 frames: it catches, burns, goes out)
+// a connection: the symbol burns away in one filmed blue flame (40 frames, prompts/tf2-cell-flame-video.txt take 2:
+// it catches, leans and whips, tears off in wisps and goes out; never the same shape twice)
 const cellFlame = new Image(); cellFlame.src = "assets/cell-flame.webp"; let cellFlameOk = false; cellFlame.decode().then(() => { cellFlameOk = true; }, () => {});
 // (the free spins no longer have flames round the board: the background changes and the board's lines glow blue)
 // the soul furnace burns: its filmed fire, the painting laid over all but the fire, exactly in its place (no alpha needed)
@@ -361,7 +391,9 @@ function makeSym(id, r, c, yFrom) {
   const s = { id, el, art, img, r, c }; place(s, r, c, yFrom); return s;
 }
 function place(s, r, c, y = r * CS) { s.r = r; s.c = c; s.el.style.transform = `translate(${c * CS}px, ${y}px)`; }
-function setId(s, id) { s.id = id; s.el.className = "sym " + id; s.img.dataset.retry = ""; s.img.src = symUrl(id); }
+// (a symbol that changes stops its filmed animation: an idle still running would keep drawing the old symbol over the
+// new one, e.g. the Bound Fist inside a Soul Orb that an eruption dropped on it)
+function setId(s, id) { s.art.querySelector(".sym-anim")?.remove(); s.id = id; s.el.className = "sym " + id; s.img.dataset.retry = ""; s.img.src = symUrl(id); }
 
 // ---------- HUD ----------
 let BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
@@ -376,7 +408,8 @@ function hud() {
   $("betLine").style.setProperty("--p", betIdx / (BETS.length - 1));
   const lock = busy || fs.on || autoOn;
   $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
-  $("spin").disabled = busy || fs.on || autoOn || RGS.replay; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock; // a replay never bets
+  if (!busy) slam = false;
+  $("spin").disabled = busy ? !canSkip() : fs.on || autoOn || RGS.replay; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock; // during a spin: skip; a replay never bets
   $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
   $("bet").parentElement.classList.toggle("boost", boostOn && !fs.on); // Chance x3 on: the bet (what a spin costs) glows light blue
   drawPips();
@@ -570,8 +603,10 @@ function shatter(s) {
   }
   if (!RM && cellFlameOk) { // the symbol burns away in one blue soul-fire flame
     const [x, y] = center(s.r, s.c), b = document.createElement("div"); b.className = "cell-flame"; b.style.left = x + "px"; b.style.top = y + "px";
+    // mirrored at random and a little bigger or smaller, so the flames of a cluster never burn as copies of one
+    const k = .92 + Math.random() * .16; b.style.scale = `${Math.random() < .5 ? -k : k} ${k}`;
     const im = cellFlame.cloneNode(); b.appendChild(im); fxEl.appendChild(b);
-    im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-35 / 36 * 100}%)` }], { duration: T(520), easing: "steps(36, jump-none)", fill: "forwards" }).finished.then(() => b.remove());
+    im.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-39 / 40 * 100}%)` }], { duration: T(680), easing: "steps(40, jump-none)", fill: "forwards" }).finished.then(() => b.remove());
   }
   setTimeout(() => s.el.remove(), T(300));
 }
@@ -579,6 +614,7 @@ function shatter(s) {
 // the old board drops away (each symbol hops up a little, then whips down stretched by its speed and tipping over, in a
 // quick wave from left to right), a new one falls in column by column (each column lands with a thud and a puff of dust)
 async function newBoard(given) {
+  nextSequence();
   const old = grid.flat().filter(Boolean);
   old.forEach(s => {
     const x = s.c * CS, y = s.r * CS, d = T(s.c * 26 + (N - 1 - s.r) * 7), rot = (Math.random() - .5) * 16, dur = T(430);
@@ -690,6 +726,7 @@ function fall(s, yFrom, r, delay = 0) {
 // the winners pop and their pay rises, then they shatter (in the free spins a wild stays molten for one more win, and
 // every burst cell heats up: Heat Marks)
 async function showWins(clusters, total, m) {
+  nextSequence();
   const cells = new Set();
   clusters.forEach(cl => cl.cells.forEach(([r, c]) => { cells.add(grid[r][c]); }));
   const filmed = winPop(cells);
@@ -717,6 +754,7 @@ async function showWins(clusters, total, m) {
 // dropping away), overshoots a touch and settles, and is set down with a thud. The symbols turn back the other way
 // while it turns, so they stay upright
 async function tilt() {
+  nextSequence();
   const dur = T(760), from = boardAngle, W = 4, O = 2.5; boardAngle += 90;
   const keys = (a, b) => [{ transform: `rotate(${a}deg)`, easing: "cubic-bezier(.3,0,.4,1)" }, { transform: `rotate(${a - W}deg)`, offset: .2, easing: "cubic-bezier(.7,0,.25,1)" },
     { transform: `rotate(${b + O}deg)`, offset: .8, easing: "cubic-bezier(.3,0,.3,1)" }, { transform: `rotate(${b}deg)` }];
@@ -770,6 +808,7 @@ async function settle(newId) {
 // FORGE STRIKE (free spins, every full turn): the Forgemaster's hammer lands, a shockwave rolls over the board, +2 spins,
 // and up to 5 symbols of one low kind are hammered into wilds, one after the other
 async function forgeStrike() {
+  nextSequence();
   say("Forge Strike!"); drawPips(true); $("fsPips").classList.add("ready");
   await strike();
   $("fsPips").classList.remove("ready");
@@ -792,6 +831,7 @@ async function forgeStrike() {
 
 // ERUPTION (free spins, now and then at the start of a spin): the cave rumbles and lava orbs rain onto the board as wilds
 async function eruption() {
+  nextSequence();
   say("Eruption!"); sound.play("eruption", .9);
   game.classList.add("erupt"); shake(14, 900); flash(.45);
   await sleep(450);
@@ -1067,6 +1107,7 @@ const FS_INFO = {
   awakens: ["The Forge Awakens", 0, 0], molten: ["Molten Forge", 1, 0], whitehot: ["White-Hot Forge", 1, 8], // name, Heat Mark floor, gauge step (8 = x5)
 };
 async function startFs(n, kind = "awakens") {
+  nextSequence();
   const [name, floor, gauge0] = FS_INFO[kind];
   say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs");
   const s = strike();
@@ -1211,13 +1252,40 @@ function closeIntro() {
   $("intro").classList.add("out"); setTimeout(() => { $("intro").hidden = true; }, 500);
 }
 $("intro").addEventListener("click", closeIntro);
+// The Turn's small board: a 5-cluster of fire runes (it burns away before every turn, style.css miniBurn), the other cells
+// mixed so that no second cluster shows
+(() => {
+  const hit = new Set(["2,2", "3,2", "4,2", "4,3", "4,4"]), others = ["frost", "violet", "jade", "gold", "anvil", "crown", "gauntlet", "salamander"];
+  const ids = [];
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    let id = hit.has(`${r},${c}`) ? "fire" : pick(others);
+    while (!hit.has(`${r},${c}`) && (id === ids[r * 7 + c - 1] || id === ids[(r - 1) * 7 + c])) id = pick(others); // no two alike side by side
+    ids.push(id);
+  }
+  $("miniCells").append(...ids.map((id, k) => {
+    const i = document.createElement("i"), im = new Image(); im.src = symUrl(id); im.alt = ""; i.appendChild(im);
+    if (hit.has(`${Math.floor(k / 7)},${k % 7}`)) i.className = "hit";
+    return i;
+  }));
+})();
+// Max Win: the amount counts up once as its card lands
+(() => {
+  const el = $("maxNum"), fmt = v => Math.round(v).toLocaleString("en-US") + "×";
+  if (RM) return;
+  el.textContent = fmt(0);
+  const t0 = performance.now() + 900, D = 1500;
+  const tick = t => { const k = Math.min(1, Math.max(0, (t - t0) / D)); el.textContent = fmt(MAX_WIN * (1 - (1 - k) ** 3)); if (k < 1 && introOpen) requestAnimationFrame(tick); else el.textContent = fmt(MAX_WIN); };
+  requestAnimationFrame(tick);
+})();
 
 // ---------- Controls ----------
-$("spin").addEventListener("click", () => spin());
+$("spin").addEventListener("click", () => busy ? skip() : spin());
+// a click anywhere on the stage during a spin skips too (not on the buttons, menus, dialogs or win screens)
+game.addEventListener("pointerdown", e => { if (busy && !e.target.closest("button, #bigwin, #fsIntro, #confirm, #bonusDlg, #info, #menu, #autoMenu, #intro")) skip(); });
 $("betMinus").addEventListener("click", () => { if (!busy && !autoOn && !fs.on && betIdx > 0) { betIdx--; hud(); click(); } });
 $("betPlus").addEventListener("click", () => { if (!busy && !autoOn && !fs.on && betIdx < BETS.length - 1) { betIdx++; hud(); click(); } });
 $("turbo").addEventListener("click", () => { turbo = !turbo; $("turbo").setAttribute("aria-pressed", turbo); click(); });
-// Space: closes the intro, skips a win screen, continues an overlay, stops autoplay, otherwise spins (not while a menu
+// Space: closes the intro, skips a win screen, continues an overlay, stops autoplay, skips a spin that is playing, otherwise spins (not while a menu
 // or dialog is open). Tests: W a guaranteed win, B free spins (no cost)
 addEventListener("keydown", e => {
   if (e.repeat) return;
@@ -1231,6 +1299,7 @@ addEventListener("keydown", e => {
   if (fsIntroGo) return fsIntroGo();
   if (autoOn) return stopAuto("Autoplay stopped");
   if ([$("confirm"), bonusDlg, $("info"), autoMenu, menu].some(d => !d.hidden)) return;
+  if (busy) return skip();
   if (!fs.on) spin();
 });
 
@@ -1248,6 +1317,7 @@ const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
 
 // winInfo: the winners pop and their pays rise (the turn event shatters them)
 async function evWins(ev) {
+  nextSequence();
   const cells = new Set(), b = bet();
   ev.wins.forEach(w => w.positions.forEach(p => { const s = cellOf(p); if (s) cells.add(s); }));
   const filmed = winPop(cells);
@@ -1264,6 +1334,7 @@ async function evWins(ev) {
 }
 // turn: the winners shatter (molten wilds stay), the board turns, everything falls and the book's new symbols drop in
 async function evTurn(ev) {
+  nextSequence();
   sound.play("burn", .8); if (fs.on) sound.play("heat", .5, 1, 120);
   ev.molten.forEach(p => { const s = cellOf(p); if (s) { unpop(s); s.el.classList.add("molten"); } });
   ev.exploding.forEach(p => { const s = cellOf(p); if (s) { shatter(s); grid[p.row][p.reel] = null; } });
