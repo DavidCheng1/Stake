@@ -259,17 +259,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 @keyframes ovIn { from { transform: translateY(80px) scale(.6); opacity: 0; } }
 
 /* win screens: the tier's filmed title (painted still on Apple devices) slams in over the plate, the amount counts up on
-   the plate, molten coins burst out; each tier hotter */
+   the plate; each tier hotter */
 .bigwin { cursor: pointer; }
 .bigwin.out { animation: bwOut .38s ease-in forwards; }
 @keyframes bwOut { to { opacity: 0; } }
 .bw-fx { position: absolute; left: 50%; top: 52%; width: 0; height: 0; pointer-events: none; z-index: 1; }
-.coin { position: absolute; left: 0; top: 0; width: 90px; height: 90px; filter: drop-shadow(0 0 10px rgb(var(--gold) / .8)); }
 .bw-in { position: relative; z-index: 2; display: grid; justify-items: center; margin-top: -20px; }
 /* the title stays inside its 400 px box (the clip 820 x 461, the title in it at most 360 px high) and the amount sits
    below it with room to spare: they never overlap */
 .bw-title { position: relative; width: 1200px; height: 470px; display: grid; place-items: center; margin-bottom: 34px; z-index: 2; }
 .bw-title img { max-width: 1000px; max-height: 450px; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .6)); }
+.bw-title img.ph { width: 1000px; height: 450px; object-fit: contain; filter: none; } /* the moving title on Apple devices (640 wide, shown at the still's size; no shadow redrawn every frame) */
 /* a painted title without its clip (Apple devices, or before the clip loads) glows and breathes */
 /* the title's drawn loop exactly over its still (same box, contained): no fading mask */
 .bw-title video { position: absolute; left: 100px; top: 10px; width: 1000px; height: 450px; object-fit: contain; opacity: 0; pointer-events: none; }
@@ -623,6 +623,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .port .gauge { left: 12px; top: calc(679px + var(--dy, 0px) * .6); transform: scale(.85); transform-origin: 0 0; }
 .port .logo { left: 34px; top: calc(24px + var(--dy, 0px) * .35); width: 430px; transition: opacity .4s; }
 .port.fs-mode .logo { opacity: 0; pointer-events: none; }
+/* upright the cave is its own painting (bg-port.webp, 1080 x 1935): it fills the stage, cut at the sides on the tallest
+   phones (more on the right, so the furnace stays); the furnace's filmed fire and the crystals' glow belong to the wide
+   painting and step back */
+.port .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 0; }
+.port .amb-fire, .port .amb-crystal, .port .amb-furnace { display: none; }
+/* so are the free spins' arch of soul-fire (bonus-bg-port.webp): the wide painting's filmed fire and chains step back */
+.port .bg-fs { object-position: 50% 0; }
+.port .bg-fs-fire, .port .bg-fs-chains { display: none; }
 .port .hero { left: 690px; top: calc(-60px + var(--dy, 0px) * .4); width: 400px; height: 711px; z-index: 1; }
 .port .dais, .port .dais-glow { display: none; }
 .port .hero-plus { left: 938px; top: calc(107px + var(--dy, 0px) * .4); }
@@ -673,6 +681,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 /* win screens */
 .port .bw-amt { font-size: 124px; }
 .port .bw-title { width: 1000px; }
+.port .bw-title video { left: 0; } /* (its box is 1000 wide upright: the clip sits in it, not 100 px to the right and over the screen's edge) */
+/* upright the title and amount sit on the board's middle (it is at 898 + .6 dy; the screen's middle at 960 + .5 dy), not
+   below it */
+.port .bw-in { translate: 0 calc(-106px + var(--dy, 0px) * .1); }
 
 /* Chance x3 on: the bet (what a spin costs, 2x) glows light blue; it is switched off where it was switched on, in the
    bonus menu */
@@ -976,27 +988,37 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
 .bg-fs-chains { position: absolute; left: 98px; top: 0; width: 1645px; height: 797px; z-index: 1; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
 .fs-mode .bg-fs-chains { opacity: 1; }
 
-/* the free spins counter, in the game's own look: a carved slate tile with a bone rim; the count in the gothic letters;
-   the four turns to the next Forge Strike as bone-ringed sockets, each lit with a small soul flame */
-.fs-box { width: 250px; padding: 0 !important; border-radius: 0; box-shadow: none; background: none; filter: drop-shadow(0 8px 0 #070a1c) drop-shadow(0 18px 24px rgb(0 0 0 / .55));
-  border: 30px solid transparent; border-image: url(assets/btn-tile.webp) 60 fill / 30px / 0 stretch; }
-.fs-box > * { position: relative; }
-.fs-box small:first-child { margin-top: -6px; font: 900 30px/1 var(--win); text-transform: none; letter-spacing: .02em; color: #efe4cc; -webkit-text-stroke: 1.5px #070a1c; paint-order: stroke fill;
-  text-shadow: 0 3px 0 #070a1c; }
-.fs-box b { margin: 2px 0 0; font: 900 96px/1 var(--win); color: #efe4cc; -webkit-text-stroke: 4px #070a1c; paint-order: stroke fill;
-  text-shadow: 0 5px 0 #070a1c, 0 0 26px rgb(var(--magma) / .8); }
-.fs-pips { gap: 12px; margin-top: 10px; }
-.fs-pips i { position: relative; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1d2436, #0a0d16 75%);
-  box-shadow: inset 0 3px 6px #000, 0 0 0 3px #d6c39a, 0 0 0 5px #070a1c; }
-.fs-pips i.on { background: radial-gradient(circle at 50% 55%, rgb(var(--magma) / .55), #141a3a 75%); box-shadow: inset 0 2px 5px #000, 0 0 0 3px #efe4cc, 0 0 0 5px #070a1c, 0 0 14px rgb(var(--magma) / .8); }
-.fs-pips i.on::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 34px; height: 34px; translate: -50% 0; pointer-events: none;
-  background: url(assets/flame2-grid.webp) 0 0 / 2300% 800% no-repeat; animation: flameX23 .9575s steps(23, jump-none) infinite, flameY8 7.66s steps(8, jump-none) infinite; }
+/* the free spins counter: a painted slate tablet (assets/fs-counter.webp, 640 x 918, tf2-fs-counter): a spiked skull on
+   the bone rim, chains, iron bands; the spins left on its sunken plate, the four turns to the next Forge Strike in its
+   four bone sockets (a soul flame burns in each one reached), the bonus win on the bone plaque. The words and numbers
+   are text, sized to the tablet (container units), so the same layout serves the landscape and the portrait tablet */
+.fs-box { width: 250px; aspect-ratio: 640 / 918; display: block; padding: 0 !important; border: none; border-radius: 0; box-shadow: none;
+  background: url(assets/fs-counter.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .55)); container-type: inline-size; }
+.fs-box > * { position: absolute; margin: 0; }
+.fs-box small:first-child { left: 17.6%; width: 63.4%; top: 22.6%; text-align: center; font: 900 11.6cqw/1 var(--win); text-transform: none; letter-spacing: .02em;
+  color: #efe4cc; -webkit-text-stroke: .6cqw #070a1c; paint-order: stroke fill; text-shadow: 0 .9cqw 0 #070a1c; }
+.fs-box b { left: 17.6%; width: 63.4%; top: 31%; height: 26%; display: grid; place-items: center; font: 900 44cqw/1 var(--win); color: #efe4cc;
+  -webkit-text-stroke: 1.8cqw #070a1c; paint-order: stroke fill; text-shadow: 0 2cqw 0 #070a1c; }
+.fs-pips { left: 0; top: 67.9%; width: 100%; height: 9.1%; display: block; gap: 0; }
+.fs-pips i { position: absolute; top: 0; width: 12.5%; height: 100%; border-radius: 50%; background: none; box-shadow: none; animation: none; }
+.fs-pips i:nth-child(1) { left: 14.2%; } .fs-pips i:nth-child(2) { left: 34%; } .fs-pips i:nth-child(3) { left: 53.8%; } .fs-pips i:nth-child(4) { left: 73.6%; }
+.fs-pips i.on { background: none; box-shadow: none; }
+/* a reached turn: a soul flame rises from the socket's hole (the game's filmed flame, as in the gauge) */
+.fs-pips i.on::before { content: ""; position: absolute; left: 50%; bottom: 6%; width: 150%; height: 150%; translate: -50% 0; pointer-events: none;
+  background: url(assets/flame2-grid.webp) 0 0 / 2300% 800% no-repeat; animation: flameX23 .9575s steps(23, jump-none) infinite, flameY8 7.66s steps(8, jump-none) infinite;
+  transition: scale .2s; transform-origin: 50% 100%; }
 .fs-pips i:nth-child(2)::before { animation-delay: -2.3s; } .fs-pips i:nth-child(3)::before { animation-delay: -4.6s; } .fs-pips i:nth-child(4)::before { animation-delay: -6.1s; }
-@keyframes pipReady { to { filter: brightness(1.6); box-shadow: inset 0 2px 5px #000, 0 0 0 3px #fff, 0 0 0 5px #070a1c, 0 0 22px 4px rgb(var(--magma)); } }
-.fs-box .fs-cap { margin-top: 10px; font: 800 15px/1 var(--num); letter-spacing: .16em; color: #d6c39a; text-shadow: 0 2px 0 #070a1c; }
-.fs-box .fs-tot { margin: 8px 0 -6px; font: 700 19px/1.1 var(--num); letter-spacing: .03em; color: #e6dcc6; text-shadow: 0 2px 0 #070a1c; }
-.fs-box .fs-tot span { font-weight: 900; color: #fff4dc; }
-.port .fs-box { width: 400px; }
+/* all four reached: the Forge Strike comes, the four flames burn tall */
+.fs-pips.ready i { animation: none; filter: none; }
+.fs-pips.ready i.on::before { scale: 1.3; }
+.fs-box .fs-cap { left: 0; width: 100%; top: 79.6%; text-align: center; font: 800 5.4cqw/1 var(--num); letter-spacing: .18em; text-transform: uppercase;
+  color: #d6c39a; text-shadow: 0 .6cqw 0 #070a1c; }
+/* the bonus win, cut into the bone plaque: dark ink on bone */
+.fs-box .fs-tot { left: 26.3%; width: 47.4%; top: 87%; height: 11%; display: grid; place-content: center; justify-items: center; text-align: center;
+  color: #1a1206; text-shadow: none; text-transform: none; letter-spacing: 0; }
+.fs-box .fs-tot em { font: 800 3.6cqw/1 var(--num); font-style: normal; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.fs-box .fs-tot span { font: 900 7.4cqw/1.05 var(--num); color: #1a1206; white-space: nowrap; }
+.port .fs-box { width: 340px; padding: 0 !important; } .port .fs-box b { font-size: 44cqw; }
 /* the round buttons when on (turbo, autoplay running): no flat bright disc; the slate stays dark, a soul-blue fire glows
    inside it, the bone rim goes pale and the icon burns blue-white */
 .rbtn.rbtn[aria-pressed="true"] { border-color: #f2e8d2; background: radial-gradient(circle at 50% 55%, #3550b8 0, #1c2a6a 45%, #0e1534 80%);

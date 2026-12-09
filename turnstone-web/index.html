@@ -20,11 +20,12 @@
   <script src="loader.js"></script>
   <div class="game" id="game">
     <!-- the forge cave: its painting; a few embers rise, the heat glows up in the free spins -->
-    <img class="bg" src="assets/bg.webp" alt="" draggable="false">
+    <!-- upright (phones) a painting of its own, the cave stood on end -->
+    <picture><source media="(orientation: portrait)" srcset="assets/bg-port.webp"><img class="bg" src="assets/bg.webp" alt="" draggable="false"></picture>
     <!-- the cave lives without moving the painting: the soul furnace flickers, the crystals breathe, mist drifts -->
     <div class="amb" aria-hidden="true"><i class="amb-furnace"></i><span class="amb-fire" id="ambFire"></span><i class="amb-crystal c1"></i><i class="amb-crystal c2"></i><i class="amb-mist"></i></div>
     <!-- the free spins: the cave gives way to the soul furnace's blazing arch -->
-    <img class="bg-fs" src="assets/bonus-bg.webp" alt="" draggable="false">
+    <picture><source media="(orientation: portrait)" srcset="assets/bonus-bg-port.webp"><img class="bg-fs" src="assets/bonus-bg.webp" alt="" draggable="false"></picture>
     <video class="bg-fs-fire" id="bgFsFire" muted loop playsinline preload="none" aria-hidden="true"></video>
     <img class="bg-fs-chains" src="assets/bonus-chains.webp" alt="" draggable="false"><!-- the painting's chains, sharp over the filmed fire (the clip doubles them) -->
     <!-- drawn cave smoke drifting slowly along the floor (a mirrored band, endless) -->
@@ -45,7 +46,7 @@
       <small>Free spins</small><b id="fsLeft">0</b>
       <div class="fs-pips" id="fsPips" aria-label="Turns to the next Forge Strike"><i></i><i></i><i></i><i></i></div>
       <small class="fs-cap">Forge Strike</small>
-      <small class="fs-tot">Bonus win <span id="fsTot">€0.00</span></small>
+      <small class="fs-tot"><em>Bonus win</em><span id="fsTot">€0.00</span></small>
     </div>
     <!-- the Soul Eye counter: a spin's Eyes fly in here when the board turns; 3 start the free spins -->
     <div class="eye-box" id="eyeBox" hidden aria-live="polite">
@@ -189,7 +190,7 @@
     </div>
     <!-- free spins: a retrigger's +3, +4 or +5 slams in over the board -->
     <div class="fs-banner" id="fsBanner" hidden aria-live="polite"><h2 id="fbTitle"></h2><p id="fbSub"></p></div>
-    <!-- win screens: the tier's filmed title (Big, Mega, Epic, Legendary, Max), the amount counting up, coins bursting -->
+    <!-- win screens: the tier's filmed title (Big, Mega, Epic, Legendary, Max), the amount counting up -->
     <div class="bigwin" id="bigwin" hidden><div class="bw-fx" id="bwFx"></div>
       <div class="bw-in"><div class="bw-title" id="bwTitle" role="heading" aria-level="2"><img id="bwImg" alt=""><video id="bwVid" muted loop playsinline aria-hidden="true"></video></div>
         <div class="bw-amt" id="bwAmt"></div><div class="bw-maxx" id="bwMaxX" hidden></div><div class="bw-sub" id="bwSub"></div><p class="bw-skip">Tap to skip</p></div></div>

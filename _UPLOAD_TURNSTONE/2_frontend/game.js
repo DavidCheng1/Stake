@@ -443,7 +443,7 @@ function hud() {
   $("betMinus").disabled = lock || betIdx === 0; $("betPlus").disabled = lock || betIdx === BETS.length - 1;
   if (!busy) slam = false;
   $("spin").disabled = busy ? !canSkip() : fs.on || autoOn || RGS.replay; $("spin").classList.toggle("go", busy); $("bonusBtn").disabled = lock; // during a spin: skip; a replay never bets
-  $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; $("fsTot").textContent = money(fs.total);
+  $("fsBox").hidden = !fs.on; $("fsLeft").textContent = fs.left; fitPlaque($("fsTot"), money(fs.total));
   $("bet").parentElement.classList.toggle("boost", boostOn && !fs.on); // Chance x3 on: the bet (what a spin costs) glows light blue
   drawPips();
   if (fs.on && !game.classList.contains("fs-mode")) { game.classList.add("fs-mode"); bgFire(true); }
@@ -466,6 +466,13 @@ function drawGauge(bump) {
     const d = document.createElement("div"); d.className = "sock" + (from + k < i ? " lit" : "") + (from + k === i ? " on" + (bump ? " bump" : "") : "");
     d.style.top = SOCKET_Y[k] * 100 + "%"; d.innerHTML = "<b>×" + m + "</b>"; return d;
   }));
+}
+// the bonus win on the counter's bone plaque: a long amount is set smaller rather than running over the plaque
+function fitPlaque(el, text) {
+  if (el.textContent === text) return;
+  el.textContent = text; el.style.scale = "";
+  const room = el.parentElement.clientWidth * .92, w = el.scrollWidth;
+  if (room && w > room) el.style.scale = (room / w).toFixed(3); // (no room yet while the counter is hidden)
 }
 // the four turns to the next Forge Strike (free spins)
 function drawPips(all) { const n = all ? 4 : tilts % 4; [...$("fsPips").children].forEach((p, i) => p.classList.toggle("on", i < n)); }
@@ -596,7 +603,8 @@ function unpop(s) { s.el.classList.remove("win"); s.art.getAnimations().forEach(
 // free spins last
 function bgFire(on) {
   const v = $("bgFsFire"); if (RM || PERF.at(2) || !v) return;
-  if (on) { if (!v.src) v.src = `assets/bonus-fire.${VEXT}`; v.play().catch(() => {}); } else v.pause();
+  // (upright the free spins have a painting of their own, without the clip)
+  if (on && !game.classList.contains("port")) { if (!v.src) v.src = `assets/bonus-fire.${VEXT}`; v.play().catch(() => {}); } else v.pause();
 }
 function fsFire() {
   if (RM) return;
@@ -1027,7 +1035,7 @@ function fsBanner(title, sub, hold = 2200) {
 }
 
 // win screens: the tier's filmed title (Big 15x, Mega 40x, Epic 100x, Legendary 400x, Max at the max win), the amount
-// counting up, each tier slammed in with the hammer, molten coins bursting; a click jumps to the end, a second one (or
+// counting up, each tier slammed in with the hammer; a click jumps to the end, a second one (or
 // 3 s) closes. The bonus total uses it too.
 const TIERS = [{ x: 15, name: "Big Win", cls: "big" }, { x: 40, name: "Mega Win", cls: "mega" }, { x: 100, name: "Epic Win", cls: "epic" }, { x: 400, name: "Legendary Win", cls: "legendary" }];
 const tierArt = {}; // which tiers have a filmed title (assets/win/<tier>.webm) and a painted one (<tier>.webp)
@@ -1035,10 +1043,17 @@ function setTierArt(cls, name) {
   const box = $("bwTitle"), v = $("bwVid"), im = $("bwImg");
   box.dataset.t = name; box.setAttribute("aria-label", name);
   box.classList.toggle("text", !tierArt[cls]?.img);
-  im.src = tierArt[cls]?.img ? `assets/win/${cls}.webp` : "";
+  im.src = tierArt[cls]?.img ? `assets/win/${cls}.webp` : ""; im.classList.remove("ph");
   v.classList.remove("on");
   if (!RM && !APPLE && tierArt[cls]?.vid) { v.src = `assets/win/${cls}.webm`; v.currentTime = 0; v.play().then(() => v.classList.add("on"), () => {}); }
+  // Apple phones and tablets can't play a clip with alpha: they get the same loop as an animated WebP (12 fps, 640 wide), loaded the
+  // first time the tier is reached (the still stands in until then); in light mode too, as the game pauses for it
+  if (!RM && APPLE && PERF.handheld && tierArt[cls]?.img) winPh(cls).then(() => { if (box.dataset.t === name && !$("bigwin").hidden) { im.src = `assets/win/${cls}-ph.webp`; im.classList.add("ph"); } }, () => {});
 }
+const winPhs = {};
+const winPh = cls => winPhs[cls] ||= new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = `assets/win/${cls}-ph.webp`; });
+// the two most often reached are fetched once the game is up
+if (APPLE && PERF.handheld && !RM) (typeof LOADER !== "undefined" && LOADER.fading || Promise.resolve()).then(() => setTimeout(() => ["big", "mega"].forEach(c => winPh(c).catch(() => {})), 4000));
 ["big", "mega", "epic", "legendary", "max"].forEach(cls => {
   const im = new Image(); im.onload = () => { (tierArt[cls] ||= {}).img = true; }; im.src = `assets/win/${cls}.webp`;
   if (!APPLE) (tierArt[cls] ||= {}).vid = true; // every tier has its clip; one that fails to load leaves the still (no HEAD check: Stake's file server refuses it)
@@ -1051,7 +1066,7 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
     if (maxed) reached = [...reached, { x: MAX_WIN, name: "Max Win", cls: "max" }];
     const steps = reached.length ? reached : [{ name: title || "Win", cls: "plain", x: 0 }];
     const ends = steps.map((t, i) => i + 1 < steps.length ? steps[i + 1].x * b : amount); // count to the next tier, then to the amount
-    let i = 0, from = 0, t0 = performance.now(), done = false, closing = false, coinT = 0, closeT = 0;
+    let i = 0, from = 0, t0 = performance.now(), done = false, closing = false, closeT = 0;
     const seg = T(RM ? 400 : maxed ? 1300 : 1800);
     $("bwSub").textContent = sub; el.hidden = false; el.classList.remove("out");
     sound.duck(true); sound.play("bigwin", .9); const stopCount = sound.loop("count", .35);
@@ -1059,26 +1074,15 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
       setTierArt(steps[k].cls, steps[k].name); el.dataset.tier = steps[k].cls;
       aEl.classList.remove("pop"); void aEl.offsetWidth; aEl.classList.add("pop");
       tEl.classList.remove("slam"); void tEl.offsetWidth; tEl.classList.add("slam");
-      if (!RM) { shake(k ? 16 : 10, 420); flash(k ? .8 : .5); burst(14 + k * 8); }
+      if (!RM) { shake(k ? 16 : 10, 420); flash(k ? .8 : .5); }
       if (k) sound.play("tierup", .9); // (the Soulsmith stays still, behind the win screen)
       if (steps[k].cls === "max") maxScreen();
     };
-    // the max win: a filmed eruption of molten gold fills the screen behind the title, the rays blaze, the plaque says
-    // what it is, the coins pour
+    // the max win: the title erupts, the plaque says what it is
     const maxScreen = () => {
       el.classList.add("maxed"); sound.play("eruption", 1); sound.play("bigwin", 1, .9);
       const mx = $("bwMaxX"); mx.textContent = `${MAX_WIN.toLocaleString(RGS.lang)}× ${RGS.socialText("the bet")}`; mx.hidden = false;
-      if (!RM) { burst(46); flash(1); shake(24, 900); clearInterval(coinT); coinT = setInterval(() => { if (!done) burst(2); }, 70); }
-    };
-    const burst = n => { // molten coins (the gold turnstone) burst up from the plate and fall away
-      for (let j = 0; j < n; j++) {
-        const c = document.createElement("img"); c.src = symUrl("gold"); c.alt = ""; c.className = "coin"; fx.appendChild(c);
-        const dx = (Math.random() - .5) * 1500, up = 300 + Math.random() * 420, sz = .45 + Math.random() * .6, rot = (Math.random() - .5) * 900;
-        c.animate([{ transform: `translate(-50%, -50%) translate(0, 0) scale(${sz}) rotate(0deg)`, opacity: 1 },
-          { transform: `translate(-50%, -50%) translate(${dx * .55}px, ${-up}px) scale(${sz}) rotate(${rot * .5}deg)`, offset: .4, easing: "ease-in" },
-          { transform: `translate(-50%, -50%) translate(${dx}px, 700px) scale(${sz}) rotate(${rot}deg)`, opacity: .9 }],
-          { duration: T(1500 + Math.random() * 700), easing: "cubic-bezier(.2,.6,.5,1)" }).finished.then(() => c.remove());
-      }
+      if (!RM) { flash(1); shake(24, 900); }
     };
     const finish = () => {
       if (done) return; done = true; i = steps.length - 1; stopCount();
@@ -1087,7 +1091,7 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
       closeT = setTimeout(close, autoOn ? (maxed ? 4000 : 1800) : T(maxed ? 7000 : 3200));
     };
     const close = () => {
-      if (closing) return; closing = true; clearTimeout(closeT); clearInterval(coinT); stopCount(); sound.duck(false);
+      if (closing) return; closing = true; clearTimeout(closeT); stopCount(); sound.duck(false);
       el.classList.add("out"); setTimeout(() => {
         el.hidden = true; aEl.classList.remove("final", "pop"); fx.replaceChildren(); $("bwVid").pause(); el.onclick = null;
         el.classList.remove("maxed"); $("bwMaxX").hidden = true;
@@ -1096,10 +1100,9 @@ function winScreen(amount, title, sub = "", maxed = false, hold = false) {
     };
     el.onclick = () => { if (!done) { if (i < steps.length - 1) { i = steps.length - 1; setTier(i); } finish(); } else close(); };
     setTier(0);
-    if (!RM) coinT = setInterval(() => { if (!done) burst(1); }, 90);
     const tick = now => {
       if (done) return;
-      const p = Math.min(1, (now - t0) / seg), e = 1 - Math.pow(1 - p, 2.4);
+      const p = Math.min(1, Math.max(0, (now - t0) / seg)), e = 1 - Math.pow(1 - p, 2.4); // (a frame can be stamped before t0)
       aEl.innerHTML = bigMoney(RGS.roundMoney(from + (ends[i] - from) * e));
       if (p >= 1) { if (i + 1 < steps.length) { from = ends[i]; i++; t0 = now; setTier(i); } else return finish(); }
       requestAnimationFrame(tick);
@@ -1559,7 +1562,7 @@ applyJurisdiction(RGS.jurisdiction);
 for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { let id = randomSym(); while (id === "eye") id = randomSym(); grid[r][c] = makeSym(id, r, c); }
 drawGauge(); hud(); $("win").textContent = money(0);
 // the loader waits for the first screen's pictures and the fonts
-LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
+LOADER.track([matchMedia("(orientation: portrait)").matches ? "assets/bg-port.webp" : "assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
 // (the spin button's pool and the Soulsmith's idle are animated WebPs now, not clips the loader would wait for)
 if (!RM && !PERF.lite) LOADER.track(["assets/spin-pool.webp", ph("fm-idle")]);
