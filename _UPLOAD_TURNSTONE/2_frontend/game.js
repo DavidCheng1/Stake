@@ -19,7 +19,7 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 //   step 1 (html.lite1): the floor smoke, the embers, the altar's flames, the cave's flicker, the auras;
 //   step 2 (html.lite2): the logo's loop, the socket and gauge flames, the furnace's clip, the board's fire, the symbols'
 //           idles, the intro cards' loops;
-//   step 3 (html.lite, PERF.lite): the Soulsmith as a still, his strike a bounce.
+//   step 3 (html.lite, PERF.lite): the Soulsmith as a still, his strike a bounce (upright his aura still bursts).
 // Spins, wins, the turn and the bonus keep all their animation. ?lite=1 / ?lite=0 force all or nothing; a step once
 // taken stays until the page is reloaded.
 const PERF = (() => {
@@ -27,6 +27,9 @@ const PERF = (() => {
   const CLS = ["", "lite1", "lite2", "lite"];
   const api = { level: 0, hooks: [[], [], [], []], get lite() { return api.level >= 3; },
     at: n => api.level >= n,
+    // the big set pieces (his strike, the free spins' start, a win screen) are slow on any phone for a moment: the
+    // measuring pauses for them
+    quietUntil: 0, quiet(ms) { api.quietUntil = Math.max(api.quietUntil, performance.now() + ms); },
     // fn runs once the light mode reaches step n (at once if it is there already); default: the last step
     on(fn, n = 3) { if (api.level >= n) fn(); else api.hooks[n].push(fn); } };
   const step = (to, med) => {
@@ -57,9 +60,11 @@ const PERF = (() => {
     // (a window is 60 frames or 1.5 s, whichever comes first: a phone at 10 fps takes a step every few seconds, not
     // every 18)
     let last = 0, ft = [], slow = 0, w0 = 0;
+    const bw = document.getElementById("bigwin"), fi = document.getElementById("fsIntro");
+    const busyScreen = () => (bw && !bw.hidden) || (fi && !fi.hidden);
     const probe = t => {
       if (api.lite) return;
-      if (document.hidden) { last = 0; ft = []; w0 = 0; requestAnimationFrame(probe); return; }
+      if (document.hidden || t < api.quietUntil || busyScreen()) { last = 0; ft = []; w0 = 0; requestAnimationFrame(probe); return; }
       if (last && t - last < 250) ft.push(t - last); // pauses (a tab switch, an alert) do not count
       last = t; if (!w0) w0 = t;
       if (ft.length >= 60 || (ft.length >= 10 && t - w0 >= 1500)) {
@@ -331,10 +336,39 @@ function heroActEnd() {
   if (shown) heroSeek(heroIdle, HERO_OUT[v.dataset.act] ?? 0).then(back); else back();
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
-// the strike: the clip takes over while it plays (Apple and reduced motion: a bounce); resolves on impact
+// upright (phones) the strike is a soul-fire aura bursting round him: a clip, on Apple devices (no VP9 alpha) a sheet of
+// its burst, 32 frames at 12 fps from 1 s in, stepped by hand (so it starts over every time)
+const auraVid = $("heroAura"), auraSheet = $("heroAuraSheet"), AURA_URL = "assets/phone/fm-aura-sheet.webp";
+let auraSheetOk = false;
+if (!RM && (PERF.handheld || matchMedia("(orientation: portrait)").matches)) { // (in light mode too: one short moment, the game waits for it)
+  if (!APPLE) { auraVid.preload = "auto"; auraVid.src = "assets/fm-aura.webm"; }
+  else { const im = new Image(); im.onload = () => { auraSheetOk = true; auraSheet.style.backgroundImage = `url(${AURA_URL})`; }; im.src = AURA_URL; }
+}
+function aura(res, bounce) {
+  if (!APPLE) {
+    if (!auraVid.src || auraVid.error) return bounce();
+    auraVid.currentTime = 0;
+    auraVid.play().then(() => { auraVid.classList.add("on"); hero.classList.add("has-vid"); }, bounce);
+    auraVid.onended = () => { auraVid.classList.remove("on"); hero.classList.remove("has-vid"); };
+    return setTimeout(res, 1500); // the aura bursts about 1.5 s in
+  }
+  if (!auraSheetOk) return bounce();
+  const N = 32, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(N - 1, Math.max(0, Math.floor((now - t0) / 1000 * 12)));
+    auraSheet.style.backgroundPosition = `${(k % 8) / 7 * 100}% ${Math.floor(k / 8) / 3 * 100}%`;
+    if ((now - t0) / 1000 * 12 < N) return requestAnimationFrame(step);
+    auraSheet.classList.remove("on"); hero.classList.remove("has-vid");
+  };
+  step(t0); auraSheet.classList.add("on"); hero.classList.add("has-vid");
+  setTimeout(res, 500); // (the sheet starts just before the burst)
+}
+// the strike: the clip takes over while it plays (upright: the aura; reduced motion: a bounce); resolves on impact
 function strike() {
   return new Promise(res => {
     const bounce = () => { if (heroActing) heroActEnd(); hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
+    PERF.quiet(3500);
+    if (!RM && game.classList.contains("port")) return aura(res, bounce);
     if (RM || APPLE || PERF.lite || !heroStrike.src || heroStrike.error) return bounce();
     heroStrike.currentTime = 0;
     // hard cuts both ways (no dissolve: two layers of him looked like a blur)
@@ -1150,7 +1184,7 @@ const FS_INFO = {
 async function startFs(n, kind = "awakens") {
   nextSequence();
   const [name, floor, gauge0] = FS_INFO[kind];
-  say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs");
+  say("The forge awakens!"); sound.play("fsstart", 1); sound.music("music-fs"); PERF.quiet(9000);
   const s = strike();
   await sleep(1400); fsFire(); await new Promise(r => setTimeout(r, RM ? 0 : 1500)); flash(.4); shake(18, 600); // the fire covers the screen (1.25-2.75 s): the board changes under it
   game.classList.add("fs-mode"); bgFire(true);

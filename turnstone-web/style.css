@@ -1031,7 +1031,14 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
   -webkit-mask: linear-gradient(#000 86.6%, transparent 95.5%), linear-gradient(90deg, transparent, #000 14%); -webkit-mask-composite: source-in;
   mask: linear-gradient(#000 86.6%, transparent 95.5%), linear-gradient(90deg, transparent, #000 14%); mask-composite: intersect; }
 .hero-strike.on { opacity: 1; }
-.port .hero-strike { left: -178.8px; top: calc(-64px + var(--dy, 0px) * .4); width: 1277.6px; height: 718.7px; }
+/* upright the strike is a soul-fire aura bursting round him (fm-aura.webm, filmed from his still at .68 of the frame:
+   the clip's 1080 px = 588.2 stage px), lined up with his still, behind the board like him; his legs fade as the still's */
+.hero-aura { display: none; }
+.port .hero-aura { display: block; position: absolute; left: 595.8px; top: calc(-239.8px + var(--dy, 0px) * .4); width: 588.2px; height: 1045.8px;
+  z-index: 1; pointer-events: none; opacity: 0; -webkit-mask: linear-gradient(#000 76.4%, transparent 82.5%); mask: linear-gradient(#000 76.4%, transparent 82.5%); }
+.port .hero-aura.on { opacity: 1; }
+#heroAuraSheet { background: 0 0 / 800% 400% no-repeat; } /* (its picture set by the game on Apple devices only) */
+.port .hero-strike { left: -178.8px; top: calc(-64px + var(--dy, 0px) * .4); width: 1277.6px; height: 718.7px; z-index: 1; } /* (upright he stands behind the board: so does his blast, never over the grid) */
 
 /* ---------- the intro cards, round 3: pictures that play instead of text (card 440 x 555, its dark panel 95-345 x 81-480).
    The Turn: a small live board (a cluster burns away, the board winds up and turns as in the game, the symbols stay
