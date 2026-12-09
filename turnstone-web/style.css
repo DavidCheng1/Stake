@@ -10,6 +10,7 @@
 @font-face { font-family: "Barlow Condensed"; src: url(assets/fonts/BarlowCondensed-700-latin.woff2) format("woff2"); font-style: normal; font-weight: 700; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Barlow Condensed"; src: url(assets/fonts/BarlowCondensed-800-latin-ext.woff2) format("woff2"); font-style: normal; font-weight: 800; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Barlow Condensed"; src: url(assets/fonts/BarlowCondensed-800-latin.woff2) format("woff2"); font-style: normal; font-weight: 800; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Anton"; src: url(assets/fonts/Anton-400-latin.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: block; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
 @font-face { font-family: "Grenze Gotisch"; src: url(assets/fonts/GrenzeGotisch-500-latin-ext.woff2) format("woff2"); font-style: normal; font-weight: 500; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Grenze Gotisch"; src: url(assets/fonts/GrenzeGotisch-500-latin.woff2) format("woff2"); font-style: normal; font-weight: 500; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Grenze Gotisch"; src: url(assets/fonts/GrenzeGotisch-500-latin-ext.woff2) format("woff2"); font-style: normal; font-weight: 700; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
@@ -567,15 +568,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .fsi-go { margin: 24px 0 0; font: 44px/1 var(--win); text-transform: uppercase; letter-spacing: .04em; color: #fff4c8; -webkit-text-stroke: 6px #0b1030; paint-order: stroke fill;
   text-shadow: 0 4px 0 #0b1030, 0 0 24px rgb(var(--magma)); animation: featIn .5s 1.3s cubic-bezier(.3, 1.4, .5, 1) both, blink 1.5s 1.8s ease-in-out infinite; }
 
-/* "+1" above the Forgemaster: red fire letters over a flame burst */
-.hero-plus { position: absolute; left: 1495px; top: 110px; z-index: 7; width: 260px; height: 260px; display: grid; place-items: center; pointer-events: none; }
+/* "+1" above the Soulsmith: tall bone capitals (Anton, like the painted win titles) in thick ink over a soul-fire burst */
+.hero-plus { position: absolute; left: 1495px; top: 190px; z-index: 7; width: 260px; height: 260px; display: grid; place-items: center; pointer-events: none; }
 .hp-fire { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 70%, transparent); mask: radial-gradient(closest-side, #000 70%, transparent); }
 .hp-fire img { position: absolute; left: 0; top: 0; height: 100%; width: auto; max-width: none; }
-.hero-plus b { position: relative; font: 900 170px/1 var(--win); color: #070a1c; -webkit-text-stroke: 12px #070a1c;
-  filter: drop-shadow(0 6px 0 #03050f) drop-shadow(0 0 26px rgb(70 120 255)) drop-shadow(0 0 50px rgb(120 170 255 / .7)); animation: hpFlicker .16s steps(2) infinite alternate; }
-.hero-plus b::after { content: attr(data-t); position: absolute; inset: 0; -webkit-text-stroke: 0;
-  background: linear-gradient(#ffffff, #d8e8ff 28%, #8fb2ff 55%, #3d5bd0 80%, #1a2580); -webkit-background-clip: text; background-clip: text; color: transparent; }
-@keyframes hpFlicker { to { filter: drop-shadow(0 6px 0 #03050f) drop-shadow(0 0 34px rgb(90 140 255)) drop-shadow(0 0 60px rgb(150 190 255 / .8)); } }
+.hero-plus b { position: relative; font: 400 186px/1 "Anton", var(--big); letter-spacing: .01em; color: #efe4cc;
+  -webkit-text-stroke: 16px #070a1c; paint-order: stroke fill; text-shadow: 0 10px 0 #070a1c; }
 
 /* the Forge Eye counter (left of the board, under the free-spin box): five sockets, a spin's Eyes light them as they fly
    in; at 3 the plate glows, on a trigger it blazes */
@@ -633,7 +631,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .port .bg-fs-fire, .port .bg-fs-chains { display: none; }
 .port .hero { left: 690px; top: calc(-60px + var(--dy, 0px) * .4); width: 400px; height: 711px; z-index: 1; }
 .port .dais, .port .dais-glow { display: none; }
-.port .hero-plus { left: 938px; top: calc(107px + var(--dy, 0px) * .4); }
+.port .hero-plus { left: 690px; top: calc(160px + var(--dy, 0px) * .4); } /* (in the open cave left of his head, not over his face) */
 .port .fs-box { left: 40px; top: calc(40px + var(--dy, 0px) * .35); width: 420px; padding: 12px 10px 14px; }
 .port .fs-box b { font-size: 84px; }
 .port .eye-box { left: 410px; top: calc(1378px + var(--dy, 0px) * .7); }
@@ -997,7 +995,9 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
 .fs-box > * { position: absolute; margin: 0; }
 .fs-box small:first-child { left: 17.6%; width: 63.4%; top: 22.6%; text-align: center; font: 900 11.6cqw/1 var(--win); text-transform: none; letter-spacing: .02em;
   color: #efe4cc; -webkit-text-stroke: .6cqw #070a1c; paint-order: stroke fill; text-shadow: 0 .9cqw 0 #070a1c; }
-.fs-box b { left: 17.6%; width: 63.4%; top: 31%; height: 26%; display: grid; place-items: center; font: 900 44cqw/1 var(--win); color: #efe4cc;
+/* the spins: lining figures (the gothic's own old-style ones sit at different heights, the 5 below the line), centred
+   between the title and the plate's lower edge */
+.fs-box b { left: 17.6%; width: 63.4%; top: 27%; height: 26%; display: grid; place-items: center; font: 900 44cqw/1 var(--win); color: #efe4cc; font-variant-numeric: lining-nums;
   -webkit-text-stroke: 1.8cqw #070a1c; paint-order: stroke fill; text-shadow: 0 2cqw 0 #070a1c; }
 .fs-pips { left: 0; top: 67.9%; width: 100%; height: 9.1%; display: block; gap: 0; }
 .fs-pips i { position: absolute; top: 0; width: 12.5%; height: 100%; border-radius: 50%; background: none; box-shadow: none; animation: none; }

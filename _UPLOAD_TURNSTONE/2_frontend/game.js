@@ -1159,7 +1159,9 @@ function fsIntro(name, n, kind) {
   });
 }
 let fsIntroGo = null, bwHold = false; // bwHold: a win screen waits for its click
-// "+1": a Forge Strike's extra spin flares up above the Forgemaster in red fire
+// "+1": a Forge Strike's extra spin flares up above the Soulsmith out of soul-fire (its font is fetched up front, so the
+// first one shows at once)
+if (document.fonts) document.fonts.load('400 186px "Anton"', "+12345").catch(() => {});
 function heroPlus(text) {
   const el = document.createElement("div"); el.className = "hero-plus";
   const f = document.createElement("i"); f.className = "hp-fire";
