@@ -256,8 +256,8 @@ const cellFlame = new Image(); cellFlame.src = "assets/cell-flame.webp"; let cel
 // (the free spins no longer have flames round the board: the background changes and the board's lines glow blue)
 // the soul furnace burns: its filmed fire, the painting laid over all but the fire, exactly in its place (no alpha needed)
 if (!RM && !PERF.at(2)) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause(), 2); }
-const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
-const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
+const hero = $("hero"), heroIdle = $("heroIdle"), heroImg = hero.querySelector("img");
+const HERO_VIDS = [heroIdle]; // and the idle moments' clips, once they are made
 // The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
 // stays fully there under it, then the outgoing fades out under the incoming. He is never see-through (two layers
 // fading at once would let the forge show through him) and there is no hard cut.
@@ -304,14 +304,12 @@ function heroActsLoad() {
     hero.appendChild(v); heroActs[n] = v; HERO_VIDS.push(v);
   });
 }
-// (light mode: the Soulsmith as a still; the strike then bounces him)
-// his idle is an animated WebP on every device (a looping video stalled a moment at each restart); the soul blast is a
-// clip that cuts in over it and out again (not on Apple devices: no VP9 alpha there; they get a bounce)
+// (light mode: the Soulsmith as a still)
+// his idle is an animated WebP on every device (a looping video stalled a moment at each restart)
 if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { if (!PERF.lite) heroImg.src = im.src; }; im.src = ph("fm-idle"); }
-if (!RM && !PERF.lite && !APPLE) { heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm"; }
 PERF.on(() => { heroImg.src = "assets/forgemaster.webp"; });
 function heroAct() {
-  if (RM || APPLE || !hero.classList.contains("has-vid") || heroActing || heroStrike.classList.contains("on") || document.hidden || heroIdle.paused) return;
+  if (RM || APPLE || !hero.classList.contains("has-vid") || heroActing || $("heroAura").classList.contains("on") || document.hidden || heroIdle.paused) return;
   const ready = HERO_ACTS.filter(n => n !== lastAct && heroActs[n] && heroActs[n].readyState >= 4);
   if (!ready.length) return;
   const name = pick(ready), v = heroActs[name]; lastAct = name; heroActing = v;
@@ -336,17 +334,19 @@ function heroActEnd() {
   if (shown) heroSeek(heroIdle, HERO_OUT[v.dataset.act] ?? 0).then(back); else back();
 }
 setInterval(() => { if (Math.random() < .55) heroAct(); }, 6500);
-// upright (phones) the strike is a soul-fire aura bursting round him: a clip, on Apple devices (no VP9 alpha) a sheet of
-// its burst, 32 frames at 12 fps from 1 s in, stepped by hand (so it starts over every time)
+// his strike: a soul-fire aura bursts round him. A clip (fm-aura-hd.webm, 810 wide; upright on phones fm-aura.webm, 608
+// wide, about the size each is shown at); on Apple phones and tablets (no VP9 alpha) a sheet of its burst, 32 frames at
+// 12 fps from 1 s in, stepped by hand (so it starts over every time); Safari on a Mac bounces him (the sheet is too
+// small for a big screen). In light mode too: one short moment, the game waits for it
 const auraVid = $("heroAura"), auraSheet = $("heroAuraSheet"), AURA_URL = "assets/phone/fm-aura-sheet.webp";
+const auraClip = () => `assets/fm-aura${PERF.handheld && game.classList.contains("port") ? "" : "-hd"}.webm`;
 let auraSheetOk = false;
-if (!RM && (PERF.handheld || matchMedia("(orientation: portrait)").matches)) { // (in light mode too: one short moment, the game waits for it)
-  if (!APPLE) { auraVid.preload = "auto"; auraVid.src = "assets/fm-aura.webm"; }
-  else { const im = new Image(); im.onload = () => { auraSheetOk = true; auraSheet.style.backgroundImage = `url(${AURA_URL})`; }; im.src = AURA_URL; }
-}
+if (!RM && !APPLE) { auraVid.preload = "auto"; auraVid.src = auraClip(); }
+if (!RM && APPLE && PERF.handheld) { const im = new Image(); im.onload = () => { auraSheetOk = true; auraSheet.style.backgroundImage = `url(${AURA_URL})`; }; im.src = AURA_URL; }
 function aura(res, bounce) {
   if (!APPLE) {
-    if (!auraVid.src || auraVid.error) return bounce();
+    if (!auraVid.src.endsWith(auraClip())) auraVid.src = auraClip(); // (the phone was turned)
+    else if (auraVid.error) return bounce();
     auraVid.currentTime = 0;
     auraVid.play().then(() => { auraVid.classList.add("on"); hero.classList.add("has-vid"); }, bounce);
     auraVid.onended = () => { auraVid.classList.remove("on"); hero.classList.remove("has-vid"); };
@@ -363,18 +363,14 @@ function aura(res, bounce) {
   step(t0); auraSheet.classList.add("on"); hero.classList.add("has-vid");
   setTimeout(res, 500); // (the sheet starts just before the burst)
 }
-// the strike: the clip takes over while it plays (upright: the aura; reduced motion: a bounce); resolves on impact
+// the strike: the aura takes over while it plays, hard cuts both ways (reduced motion: a bounce); resolves on impact
 function strike() {
   return new Promise(res => {
     const bounce = () => { if (heroActing) heroActEnd(); hero.classList.remove("bounce"); void hero.offsetWidth; hero.classList.add("bounce"); setTimeout(res, T(700)); };
     PERF.quiet(3500);
-    if (!RM && game.classList.contains("port")) return aura(res, bounce);
-    if (RM || APPLE || PERF.lite || !heroStrike.src || heroStrike.error) return bounce();
-    heroStrike.currentTime = 0;
-    // hard cuts both ways (no dissolve: two layers of him looked like a blur)
-    heroStrike.play().then(() => { heroStrike.classList.add("on"); hero.classList.add("has-vid"); }, bounce);
-    heroStrike.onended = () => { heroStrike.classList.remove("on"); hero.classList.remove("has-vid"); };
-    setTimeout(res, 1900); // the soul blast bursts from his fists about 1.9 s into the clip
+    if (RM || (APPLE && !PERF.handheld)) return bounce();
+    if (heroActing) heroActEnd();
+    aura(res, bounce);
   });
 }
 

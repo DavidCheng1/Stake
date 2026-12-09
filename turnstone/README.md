@@ -25,8 +25,10 @@ a torn red scarf) is the hero and the style reference of every new picture: roug
 math are unchanged; file names stay, so the game's wiring stays.
 
 - **Hero** (the Soulsmith): the user's drawing put on a flat backdrop at 2K (`prompts/tf2-char.txt`), its idle filmed
-  (`tf2-char-idle.txt`, `fm-idle.webm`, `fm-idle.webp` for Apple) and the Forge Strike as a soul-fire blast from his fists
-  (`tf2-char-action.txt`, `fm-strike.webm`, impact at 1.9 s). He has no feet: he hovers over his altar (`dais.webp`,
+  (`tf2-char-idle.txt`, `fm-idle.webm`, `fm-idle.webp` for Apple) and the Forge Strike as a soul-fire aura bursting round
+  him (`tf2-char-aura-phone.txt`, filmed from his still at .68 of a 9:16 frame on green: `fm-aura-hd.webm` 810 wide,
+  `fm-aura.webm` 608 wide for upright phones, `phone/fm-aura-sheet.webp` for Apple phones and tablets; impact at 1.5 s;
+  the earlier blast from his fists, `tf2-char-action.txt`, is retired). He has no feet: he hovers over his altar (`dais.webp`,
   `tf2-altar.txt`, its drawn loop `dais-loop.webm` / `.webp`, `tf2-altar-loop.txt`), his legs fading into its flames
   (style.css `.hero`; no bob). His clips run at their filmed 24 fps (in-between frames smeared) and hand over with hard
   cuts. The old Forgemaster's idle moments (`fm-act-*.webm`) are switched off (`HERO_ACTS = []`).
@@ -127,7 +129,7 @@ for phones, a light mode for older phones.
   high-resolution stills in `turnstone/symbols`; `sym-anim/*`: the filmed idle and win sheets (`tools/sprites/symanim-tf.json`).
 - `win/*.webp` the painted win titles (`prompts/tf-win-*.txt`), `win/*.webm` their filmed loops (`tf-win-video.txt`).
 - `offer-*.webp`: the bonus cards (`prompts/tf-offer-*.txt`).
-- `forgemaster.webp`, `fm-idle.webm`, `fm-strike.webm`, `fm-idle.webp`; `dais.webp`; `gauge.webp`.
+- `forgemaster.webp`, `fm-idle.webm`, `fm-aura-hd.webm`, `fm-aura.webm`, `phone/fm-aura-sheet.webp`, `fm-idle.webp`; `dais.webp`; `gauge.webp`.
 - Sound: `sfx/*.mp3` (21 effects) and `music-base.mp3`, `music-fs.mp3` (seamless loops) from ElevenLabs, as set out in
   `audio-src/turnstone-forge/audio.json` (`tools/night_drive_audio.py --src audio-src/turnstone-forge --web
   turnstone-web/assets`, then `--finish`; the songs looped with `tools/audio_loop.py`).
