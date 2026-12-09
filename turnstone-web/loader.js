@@ -69,6 +69,10 @@ const LOADER = (() => {
       trySound();
       hooks.forEach(f => f(e));
       minDone = Math.min(minDone, now()); // a tap means "go": the logo leaves as soon as the game is ready
+    } else if (e.type === "touchend" || e.type === "pointerup" || e.type === "click") {
+      // on a touch screen only the end of a tap lets a page make sound (pointerdown does not): unlock it there too
+      trySound();
+      hooks.forEach(f => f(e));
     }
   }
   BLOCK.forEach(t => addEventListener(t, block, true));

@@ -13,18 +13,27 @@
 const $ = id => document.getElementById(id);
 const N = 7, PAD = 50.225, CS = 719.55 / N; // the painted board at 820 px: frame bands 50.225 px, cells 102.793 px
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-// Light mode for older phones and low power mode (html.lite, as in Ghost Duels after the Stake Engine team's iPhone 12
-// review): on a phone or tablet the game watches its own frame rate and, when it stays low, stops the decorative loops (the logo's, the
-// gauge's and the altar's clips, the cave's flicker and mist, the embers, the symbols' idles) and shows the Soulsmith
-// as a still. Spins, wins, the strike and the bonus keep all their animation. ?lite=1 / ?lite=0 force it; once on, it
-// stays on until the page is reloaded.
+// Light mode for older phones and low power mode (as in Ghost Duels after the Stake Engine team's iPhone 12 review), in
+// three steps, so a phone that struggles never sees everything stop at once: on a phone or tablet the game watches its
+// own frame rate and each time it stays low it gives up one more layer of decoration:
+//   step 1 (html.lite1): the floor smoke, the embers, the altar's flames, the cave's flicker, the auras;
+//   step 2 (html.lite2): the logo's loop, the socket and gauge flames, the furnace's clip, the board's fire, the symbols'
+//           idles, the intro cards' loops;
+//   step 3 (html.lite, PERF.lite): the Soulsmith as a still, his strike a bounce.
+// Spins, wins, the turn and the bonus keep all their animation. ?lite=1 / ?lite=0 force all or nothing; a step once
+// taken stays until the page is reloaded.
 const PERF = (() => {
   const forced = new URLSearchParams(location.search).get("lite"), root = document.documentElement;
-  const api = { lite: false, hooks: [], on(fn) { api.hooks.push(fn); if (api.lite) fn(); } };
-  const enable = med => {
-    if (api.lite) return;
-    api.lite = true; root.classList.add("lite"); api.hooks.forEach(fn => fn());
-    console.info(`Turnstone Forge: light mode on (median frame ${med.toFixed(1)} ms); ?lite=0 turns it off`);
+  const CLS = ["", "lite1", "lite2", "lite"];
+  const api = { level: 0, hooks: [[], [], [], []], get lite() { return api.level >= 3; },
+    at: n => api.level >= n,
+    // fn runs once the light mode reaches step n (at once if it is there already); default: the last step
+    on(fn, n = 3) { if (api.level >= n) fn(); else api.hooks[n].push(fn); } };
+  const step = (to, med) => {
+    while (api.level < to) {
+      api.level++; root.classList.add(CLS[api.level]); api.hooks[api.level].splice(0).forEach(fn => fn());
+    }
+    if (med) console.info(`Turnstone Forge: light mode step ${api.level} (median frame ${med.toFixed(1)} ms); ?lite=0 turns it off`);
   };
   // (not remembered for the session: on the Stake Engine one slow moment would otherwise keep every loop off until
   // the tab is closed)
@@ -34,22 +43,30 @@ const PERF = (() => {
   // animation stopped, though it played smoothly
   const ua = navigator.userAgent;
   const handheld = matchMedia("(pointer: coarse)").matches || /Android|iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (forced === "1" || (forced !== "0" && handheld && navigator.deviceMemory && navigator.deviceMemory < 4)) { api.lite = true; root.classList.add("lite"); }
+  api.handheld = handheld;
+  if (forced === "1" || (forced !== "0" && handheld && navigator.deviceMemory && navigator.deviceMemory < 4)) step(3);
+  if (forced === "step1" || forced === "step2") step(+forced.slice(4)); // for tests: one step of it
   if (forced === null && !api.lite && !RM && handheld) {
-    // windows of 60 frames while the page is visible: a median frame over 22 ms (under about 45 fps) twice in a row.
-    // Measured only once the loading screen has gone and 3 s more have passed: while the game's 55 MB stream in from
+    // windows of frames while the page is visible: a median frame over 40 ms (under 25 fps) three times in a row
+    // takes one step; the count starts again after it, so the next step only comes if the frames stay slow.
+    // Under 25 fps, not 30: many phones hold pages at 30 fps on purpose (low power mode, Safari in a casino's frame
+    // until the first tap) while every animation still plays smoothly.
+    // Measured only once the loading screen has gone and 3 s more have passed: while the game's files stream in from
     // the Stake Engine's servers and the big animated WebPs decode, frames are slow on any machine (locally the files
-    // arrive at once, so this never showed there), and the probe switched the animations off on fast PCs
-    let last = 0, ft = [], slow = 0;
+    // arrive at once, so this never showed there)
+    // (a window is 60 frames or 1.5 s, whichever comes first: a phone at 10 fps takes a step every few seconds, not
+    // every 18)
+    let last = 0, ft = [], slow = 0, w0 = 0;
     const probe = t => {
       if (api.lite) return;
-      if (document.hidden) { last = 0; ft = []; requestAnimationFrame(probe); return; }
+      if (document.hidden) { last = 0; ft = []; w0 = 0; requestAnimationFrame(probe); return; }
       if (last && t - last < 250) ft.push(t - last); // pauses (a tab switch, an alert) do not count
-      last = t;
-      if (ft.length >= 60) {
-        const med = ft.sort((a, b) => a - b)[30];
-        slow = med > 22 ? slow + 1 : 0; ft = [];
-        if (slow >= 2) return enable(med);
+      last = t; if (!w0) w0 = t;
+      if (ft.length >= 60 || (ft.length >= 10 && t - w0 >= 1500)) {
+        w0 = t;
+        const med = ft.sort((a, b) => a - b)[ft.length >> 1];
+        slow = med > 40 ? slow + 1 : 0; ft = [];
+        if (slow >= 3) { slow = 0; step(api.level + 1, med); }
       }
       requestAnimationFrame(probe);
     };
@@ -58,6 +75,10 @@ const PERF = (() => {
   }
   return api;
 })();
+// phones and tablets take the big animated WebPs at the size a phone can show (assets/phone/, tools/phone_anims.py):
+// the Soulsmith's idle there decodes 61 MB instead of 171 MB, the same frames and timing
+const PHONE_ANIMS = new Set(["fm-idle", "logo-loop"]); // the ones tools/phone_anims.py makes
+const ph = name => `assets/${PERF.handheld && PHONE_ANIMS.has(name) ? "phone/" : ""}${name}.webp`;
 // A browser may refuse to start a video before the player's first tap, even a muted one (Edge with autoplay set to
 // block, on the Stake Engine page). A play() refused for that is started again at the first tap or key, so every clip
 // the game starts early (background, logo, spin button, the Forgemaster) still comes alive.
@@ -133,8 +154,20 @@ const sound = (() => {
     buf[name] = d; span[name] = edges(d); lead[name] = Math.max(0, span[name][0] - .002);
     if (name === curName && !cur) start(name);
   }).catch(() => {});
+  // Phones: an iPhone keeps Web Audio silent while its ring switch is on silent, unless the page's audio counts as
+  // playback (audioSession, Safari 17+); a context made before a real tap starts suspended, and one interrupted by a
+  // call or the screen lock stays so. So every tap, click or key wakes it again, and the first one also plays a moment
+  // of silence (what makes older iOS let the page sound at all)
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+  function wake() {
+    if (!ctx || ctx.state === "running") return;
+    ctx.resume().catch(() => {});
+    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
+  }
+  ["touchend", "pointerup", "click", "keydown"].forEach(t => addEventListener(t, wake, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
   function init() {
-    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+    if (ctx) { wake(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
     master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = .32 * mv; musicBus.connect(master);
@@ -192,21 +225,21 @@ if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { $("spinLava
 // flames in its sockets) and the Soulsmith's altar (its ring of flames, smoke). VP9 with alpha; on Apple devices their
 // animated WebPs, swapped in once loaded. Light mode stops them and keeps the stills.
 function idleLoop(host, video, name, webp = false) {
-  if (RM || PERF.lite) return;
+  if (RM || PERF.at(2)) return;
   const img = host.querySelector("img"), still = img.src;
-  if (APPLE || webp) { const im = new Image(); im.onload = () => { if (!PERF.lite) img.src = im.src; }; im.src = `assets/${name}.webp`; PERF.on(() => { img.src = still; }); return; }
+  if (APPLE || webp) { const im = new Image(); im.onload = () => { if (!PERF.at(2)) img.src = im.src; }; im.src = ph(name); PERF.on(() => { img.src = still; }, 2); return; }
   liveClip(video, `assets/${name}.webm`);
-  PERF.on(() => { video.pause(); host.classList.remove("has-vid"); });
+  PERF.on(() => { video.pause(); host.classList.remove("has-vid"); }, 2);
 }
 idleLoop($("logo"), $("logoVid"), "logo-loop");
 // the gauge's brazier: three filmed flames in its bowl (behind the painted gauge, so the bowl's rim hides their feet).
 // One sheet of 184 frames that plays forward then backward: no jump anywhere, it never stops; each flame starts at a
 // different point of it, so the three never move as one
 (() => {
-  if (RM || PERF.lite) return;
+  if (RM || PERF.at(2)) return;
   const g = $("gauge"), box = document.createElement("div"); box.className = "g-flames"; box.setAttribute("aria-hidden", "true");
   [["mid", -1.3], ["l", -4.1], ["r", -6.2]].forEach(([c, d]) => { const f = document.createElement("i"); f.className = c; f.style.animationDelay = d + "s"; box.appendChild(f); });
-  g.prepend(box); PERF.on(() => box.remove());
+  g.prepend(box); PERF.on(() => box.remove(), 2);
 })();
 const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of soul-fire on black, screen-blended over a coming column
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
@@ -217,7 +250,7 @@ const soulBurst = new Image(); soulBurst.src = "assets/burn-soul.webp"; let soul
 const cellFlame = new Image(); cellFlame.src = "assets/cell-flame.webp"; let cellFlameOk = false; cellFlame.decode().then(() => { cellFlameOk = true; }, () => {});
 // (the free spins no longer have flames round the board: the background changes and the board's lines glow blue)
 // the soul furnace burns: its filmed fire, the painting laid over all but the fire, exactly in its place (no alpha needed)
-if (!RM && !PERF.lite) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause()); }
+if (!RM && !PERF.at(2)) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause(), 2); }
 const hero = $("hero"), heroIdle = $("heroIdle"), heroStrike = $("heroStrike"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle, heroStrike]; // and the idle moments' clips, once they are made
 // The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
@@ -269,7 +302,7 @@ function heroActsLoad() {
 // (light mode: the Soulsmith as a still; the strike then bounces him)
 // his idle is an animated WebP on every device (a looping video stalled a moment at each restart); the soul blast is a
 // clip that cuts in over it and out again (not on Apple devices: no VP9 alpha there; they get a bounce)
-if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { if (!PERF.lite) heroImg.src = im.src; }; im.src = "assets/fm-idle.webp"; }
+if (!RM && !PERF.lite) { const im = new Image(); im.onload = () => { if (!PERF.lite) heroImg.src = im.src; }; im.src = ph("fm-idle"); }
 if (!RM && !PERF.lite && !APPLE) { heroStrike.preload = "auto"; heroStrike.src = "assets/fm-strike.webm"; }
 PERF.on(() => { heroImg.src = "assets/forgemaster.webp"; });
 function heroAct() {
@@ -373,7 +406,7 @@ function playSymAnim(s, kind) {
 }
 // now and then a resting high symbol comes alive (at most two at a time)
 setInterval(() => {
-  if (PERF.lite || document.hidden || busy || autoOn || document.querySelectorAll(".anim-idle").length >= 2) return;
+  if (PERF.at(2) || document.hidden || busy || autoOn || document.querySelectorAll(".anim-idle").length >= 2) return;
   const all = grid.flat().filter(s => s && !s.el.classList.contains("animating") && symAnim.img[s.id + "-idle"]);
   if (all.length) playSymAnim(pick(all), "idle");
 }, 900);
@@ -562,7 +595,7 @@ function unpop(s) { s.el.classList.remove("win"); s.art.getAnimations().forEach(
 // the free spins' background lives: its wall of soul-fire burns (the painting laid over all but the fire), only while the
 // free spins last
 function bgFire(on) {
-  const v = $("bgFsFire"); if (RM || PERF.lite || !v) return;
+  const v = $("bgFsFire"); if (RM || PERF.at(2) || !v) return;
   if (on) { if (!v.src) v.src = `assets/bonus-fire.${VEXT}`; v.play().catch(() => {}); } else v.pause();
 }
 function fsFire() {
@@ -707,12 +740,17 @@ function fall(s, yFrom, r, delay = 0) {
     { transform: `translate(${s.c * CS}px, ${y - Math.min(14, dist * .05)}px)`, offset: .91, easing: "ease-in" }, { transform: `translate(${s.c * CS}px, ${y}px)` }],
     { duration: dist ? dur : 1, delay: T(delay), easing: "cubic-bezier(.55,0,1,.45)", fill: "backwards" });
   s.el.style.transform = `translate(${s.c * CS}px, ${y}px)`;
-  // .touch: resolves in the frame it touches down (the fall reaches its landing keyframe), read off the fall itself
-  // every frame: a busy device starts the fall late, and only the fall knows where it is
-  const done = a.finished;
+  // .touch: resolves as it touches down (the fall reaches its landing keyframe), read off the fall itself: a busy device
+  // starts the fall late, and only the fall knows where it is. A timer aimed at the landing, from the fall's own clock
+  // and speed (a slam stop speeds it up), checks and aims again; not a check every frame (49 falling symbols polling
+  // every frame cost a slow phone more than the fall itself)
+  const done = a.finished, land = (dist ? dur : 1) * .82 + T(delay);
   done.touch = new Promise(res => {
-    const tick = () => { if (a.playState !== "running" || a.effect.getComputedTiming().progress >= .82) res(); else requestAnimationFrame(tick); };
-    requestAnimationFrame(tick); done.then(res, res);
+    const check = () => {
+      if (a.playState !== "running" || a.effect.getComputedTiming().progress >= .82) return res();
+      setTimeout(check, Math.max(4, Math.min(80, (land - a.currentTime) / (a.playbackRate || 1))));
+    };
+    a.ready.then(check, res); done.then(res, res);
   });
   // stretched by its speed while it falls, then squashed as it lands and springing back
   if (!RM && dist > 120) s.img.animate([{ scale: "1 1" }, { scale: ".9 1.16", offset: .55 }, { scale: ".9 1.16", offset: .8 }, { scale: "1 1" }],
@@ -1524,6 +1562,6 @@ drawGauge(); hud(); $("win").textContent = money(0);
 LOADER.track(["assets/bg.webp", "assets/logo.webp", "assets/board.webp", "assets/gauge.webp", "assets/forgemaster.webp", "assets/dais.webp", "assets/studio-ink.webp",
   ...Object.keys(SYMS).map(symUrl)]);
 // (the spin button's pool and the Soulsmith's idle are animated WebPs now, not clips the loader would wait for)
-if (!RM && !PERF.lite) LOADER.track(["assets/spin-pool.webp", "assets/fm-idle.webp"]);
+if (!RM && !PERF.lite) LOADER.track(["assets/spin-pool.webp", ph("fm-idle")]);
 LOADER.onGesture(() => sound.init());
 boot();
