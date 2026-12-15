@@ -1,0 +1,140 @@
+/* Puppet: a flat picture that moves. Reads the layers and the skeleton in a folder (made by flower-dynasty/lian_rig.py) and bends the picture live with WebGL:
+   body bones sway and breathe, chains (hair, cloth, tassels) are pulled by wind and by her own movement and swing back like springs.
+   const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.hop(); p.smile(1500);   positions in units, the picture is 1000 high */
+const Puppet = (() => {
+  const CELL = 7, TIES = 6, TAU = Math.PI * 2;
+  const VS = "attribute vec2 p,t;uniform vec4 v;varying vec2 u;void main(){u=t;gl_Position=vec4((p-v.xy)/v.zw*vec2(2,-2)+vec2(-1,1),0,1);}";
+  const FS = "precision mediump float;varying vec2 u;uniform sampler2D s;uniform vec4 g;uniform vec2 z;void main(){vec4 c=texture2D(s,u,-.6);float d=distance(u*z,g.xy)/g.z;c.rgb+=c.rgb*g.w*max(0.,1.-d*d);gl_FragColor=c;}";
+  const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const toSegment = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
+
+  async function load(dir) {
+    const [rig, back, front, faces] = await Promise.all([fetch(dir + "rig.json").then(r => r.json()), ...["back", "front", "faces"].map(n => image(dir + n + ".webp"))]);
+    const gc = document.createElement("canvas"), opt = { alpha: true, antialias: true, premultipliedAlpha: true }, gl2 = gc.getContext("webgl2", opt), gl = gl2 || gc.getContext("webgl", opt);
+    if (!gl) throw new Error("no WebGL");
+    const [W, H] = rig.size;
+
+    // ---- every bone, joint, band point and floating part gets one transform [a, b, x, y] (turn and size, then shift)
+    const n = { body: {}, count: 0 }, ties = [];  // ties: which part of the picture follows which transform
+    const tie = (o, i, dist) => ties.push({ i, dist, r: o.r, f: o.f, pr: o.pr, layer: o.layer });
+    rig.body.forEach(b => { b.i = n.body[b.id] = n.count++; });
+    rig.shapes.forEach(s => s.pts.slice(1).forEach((q, k) => tie(s, n.body[s.bone], (x, y) => toSegment(x, y, s.pts[k], q))));
+    rig.chains.forEach((c, ci) => {
+      c.i = n.count; c.joints = c.pts.slice(1).map((q, k) => { const a = c.pts[k], l = Math.hypot(q[0] - a[0], q[1] - a[1]); tie(c, n.count++, (x, y) => toSegment(x, y, a, q)); return { at: a, ux: (q[0] - a[0]) / l, uy: (q[1] - a[1]) / l, l, turn: 0, speed: 0 }; });
+      let s = 0; const all = c.joints.reduce((v, j) => v + j.l, 0); c.joints.forEach(j => { j.s = s; j.soft = (.35 + 1.15 * (s + j.l) / all) * c.bend * Math.PI / 180; j.k = 34 / c.slack / (1 + s / all); s += j.l; }); c.phase = c.pts[0][0] * .009 + c.pts[0][1] * .006 + ci * .12;
+    });
+    const joint = ([id, k]) => (rig.chains.find(c => c.id === id).i + k) * 4;
+    rig.bands.forEach(b => { b.i = n.count; b.a = joint(b.from); b.b = joint(b.to); b.pts.slice(1).forEach((q, k) => tie(b, n.count++, (x, y) => toSegment(x, y, b.pts[k], q))); });
+    rig.floats.forEach(f => { f.i = n.count++; });
+    const M = new Float32Array(n.count * 4);
+
+    // ---- one grid per layer, only where there is something to see
+    function mesh(img, layer) {
+      const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL), c = document.createElement("canvas"); c.width = cols * 4; c.height = rows * 4;
+      const x2 = c.getContext("2d", { willReadFrequently: true }); x2.drawImage(img, 0, 0, W / CELL * 4, H / CELL * 4); const px = x2.getImageData(0, 0, c.width, c.height).data;
+      const id = new Map(), rest = [], index = [], bone = [], weight = [], mine = ties.filter(t => t.layer === layer), floats = rig.floats.filter(f => f.layer === layer);
+      const vertex = (i, j, f) => {
+        const key = j * 999 + i + (f ? (f.i + 1) * 1e6 : 0); if (id.has(key)) return id.get(key);
+        const x = i * CELL, y = j * CELL; let best;
+        if (f) best = [[1, f.i]];
+        else { best = mine.map(t => { const d = t.dist(x, y), o = Math.max(0, d - t.r) / t.f; return [t.pr * Math.exp(-o * o) + 1e-5 / (1 + d * d), t.i]; }).sort((a, b) => b[0] - a[0]).slice(0, TIES); }
+        const sum = best.reduce((v, b) => v + b[0], 0); for (let k = 0; k < TIES; k++) { bone.push(best[k] ? best[k][1] * 4 : 0); weight.push(best[k] ? best[k][0] / sum : 0); }
+        rest.push(x, y); id.set(key, rest.length / 2 - 1); return rest.length / 2 - 1;
+      };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        let seen = false; for (let b = -2; b < 6 && !seen; b++) for (let a = -2; a < 6; a++) if (px[((j * 4 + b) * c.width + Math.min(c.width - 1, Math.max(0, i * 4 + a))) * 4 + 3] > 2) { seen = true; break; }  // with a margin, so no outline is cut
+        if (!seen) continue;
+        const mx = (i + .5) * CELL, my = (j + .5) * CELL, f = floats.find(({ rect: r }) => mx > r[0] && mx < r[2] && my > r[1] && my < r[3]);
+        const a = vertex(i, j, f), b = vertex(i + 1, j, f), d = vertex(i, j + 1, f), e = vertex(i + 1, j + 1, f); index.push(a, b, d, b, e, d);
+      }
+      const uv = new Float32Array(rest.map((v, k) => v / (k % 2 ? H : W))), buf = (kind, data, use) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, use); return b; };
+      return { img, rest: new Float32Array(rest), bone: new Uint16Array(bone), weight: new Float32Array(weight), pos: new Float32Array(rest), n: index.length,
+        bPos: buf(gl.ARRAY_BUFFER, new Float32Array(rest), gl.DYNAMIC_DRAW), bUv: buf(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW), bIdx: buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW), tex: texture(img) };
+    }
+    function texture(img) {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      if (gl2) gl.generateMipmap(gl.TEXTURE_2D);  // smooth thin lines when she is shown small
+      [[gl.TEXTURE_MIN_FILTER, gl2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); return t;
+    }
+    const prog = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(prog, o); }); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("shader");
+    gl.useProgram(prog); const at = k => gl.getUniformLocation(prog, k), U = { v: at("v"), g: at("g"), z: at("z") }, aP = gl.getAttribLocation(prog, "p"), aT = gl.getAttribLocation(prog, "t");
+    gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(U.z, W, H);
+    const layers = [mesh(back, "back"), mesh(front, "front")], fc = document.createElement("canvas"); fc.width = rig.face[2]; fc.height = rig.face[3]; const fx = fc.getContext("2d");
+    let faceNow = 0;
+    function face(k) { // swaps the part of the picture around eyes and mouth
+      if (k === faceNow) return; faceNow = k; fx.drawImage(faces, 0, -k * rig.face[3]); gl.bindTexture(gl.TEXTURE_2D, layers[1].tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, rig.face[0], rig.face[1], gl.RGBA, gl.UNSIGNED_BYTE, fc); if (gl2) gl.generateMipmap(gl.TEXTURE_2D);
+    }
+
+    // ---- movement
+    const wave = (m, t) => m ? m[0] * Math.sin(TAU * (t / m[1] - m[2])) : 0;
+    const put = (i, up, at, turn, size, dx, dy) => { // a turn around `at` on top of the parent's transform
+      const c = Math.cos(turn) * size, s = Math.sin(turn) * size, x = at[0] + dx - c * at[0] + s * at[1], y = at[1] + dy - s * at[0] - c * at[1], o = i * 4, p = up * 4;
+      if (up < 0) { M[o] = c; M[o + 1] = s; M[o + 2] = x; M[o + 3] = y; return; }
+      const a = M[p], b = M[p + 1]; M[o] = a * c - b * s; M[o + 1] = b * c + a * s; M[o + 2] = a * x - b * y + M[p + 2]; M[o + 3] = b * x + a * y + M[p + 3];
+    };
+    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, tilt: 0, tiltTo: 0 };
+    function step(dt) {
+      st.time += dt; const t = st.time, ease = Math.min(1, dt * 2.5); st.wind += (st.windTo - st.wind) * ease; st.glow += (st.glowTo - st.glow) * ease; st.tilt += (st.tiltTo - st.tilt) * ease * 1.6; st.gust *= Math.exp(-dt * 1.3);
+      if (st.vy || st.y) { st.vy += 1500 * dt; st.y += st.vy * dt; if (st.y >= 0) { st.vs += st.vy * .00165; st.y = st.vy = 0; } }  // jump, then the knees give a little
+      st.vs += (-240 * st.squash - 17 * st.vs) * dt; st.squash += st.vs * dt;
+      for (const b of rig.body) {
+        const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt : 0)) * Math.PI / 180, 1 + wave(b.grow, t) - (legs ? st.squash * .5 : 0), wave(b.x, t), wave(b.y, t) + (legs ? st.y : b.id === "spine" ? st.squash * 60 : 0));
+      }
+      const pullY = -(st.vy * .0052) - st.vs * 1.6, w = st.wind + st.gust;
+      for (const c of rig.chains) {
+        let up = n.body[c.up], a = c.phase;
+        c.joints.forEach((j, k) => {
+          const i = c.i + k, p = up * 4, ux = M[p] * j.ux - M[p + 1] * j.uy, uy = M[p + 1] * j.ux + M[p] * j.uy, s = a + j.s * .011;
+          const fx = w * (Math.sin(t * 1.55 - s) + .45 * Math.sin(t * 2.6 - s * 1.7 + 1.3) + .35 * Math.sin(t * .7 - s * .4)), fy = w * (.75 * Math.sin(t * 1.3 - s * 1.2 + .8) + .4 * Math.sin(t * 2.3 - s * 1.5)) + pullY;
+          j.speed += ((ux * fy - uy * fx) * j.soft * j.k - j.k * j.turn - 5 * j.speed) * dt; j.turn += j.speed * dt; put(i, up, j.at, j.turn, 1, 0, 0); up = i;
+        });
+      }
+      for (const b of rig.bands) b.pts.slice(1).forEach((q, k, all) => {
+        const u = k / (all.length - 1), e = Math.sin(Math.PI * u) * b.amount * (.6 + .4 * w), s = t * 1.5 - k * .9, o = (b.i + k) * 4; for (let m = 0; m < 4; m++) M[o + m] = M[b.a + m] * (1 - u) + M[b.b + m] * u;
+        M[o + 2] += e * Math.sin(s); M[o + 3] += e * .8 * Math.sin(s * .8 + 1);
+      });
+      rig.floats.forEach((f, k) => { const s = TAU * t / f.s + k * 1.7; put(f.i, -1, f.at, f.rot * Math.PI / 180 * Math.sin(s * .83), 1, f.dx * Math.sin(s), f.dy * Math.sin(s * .71 + 1) + st.y * .35); });
+      // face: smiling, or a blink every few seconds
+      if (st.smile > 0) { st.smile -= dt; face(st.smile > 0 ? 4 : 0); st.blink = 1.5; }
+      else { st.blink -= dt; const b = -st.blink; face(b < 0 ? 0 : b < .04 ? 1 : b < .08 ? 2 : b < .17 ? 3 : b < .21 ? 2 : b < .26 ? 1 : 0); if (b > .26) st.blink = Math.random() < .18 ? .12 : 2.2 + Math.random() * 3.4; }
+    }
+    function bend() { // moves every point of the grid with its bones
+      for (const { rest, bone, weight, pos, bPos } of layers) {
+        for (let v = 0, k = 0; v < rest.length; v += 2, k += TIES) { const x = rest[v], y = rest[v + 1]; let X = 0, Y = 0; for (let q = k; q < k + TIES; q++) { const w = weight[q]; if (w < .002) continue; const o = bone[q]; X += w * (M[o] * x - M[o + 1] * y + M[o + 2]); Y += w * (M[o + 1] * x + M[o] * y + M[o + 3]); } pos[v] = X; pos[v + 1] = Y; }
+        gl.bindBuffer(gl.ARRAY_BUFFER, bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+      }
+    }
+    function draw(view, w, h) {
+      if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.v, ...view); gl.uniform4f(U.g, ...rig.glow, (.1 + .1 * Math.sin(st.time * 2.4)) + st.glow);
+      for (const l of layers) { gl.bindTexture(gl.TEXTURE_2D, l.tex); gl.bindBuffer(gl.ARRAY_BUFFER, l.bPos); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, l.bUv); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.bIdx); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0); }
+    }
+
+    // ---- canvases that show her; the same picture is drawn once per size
+    const shows = new Set(); let last = 0, alive = true, cost = 2;  // cost: how long one picture takes, in ms
+    function frame(now) {
+      if (!alive) return; requestAnimationFrame(frame); if (now - last < (cost > 9 ? 30 : 12)) return;  // at most about 80 pictures a second, 30 on slow phones
+      const began = performance.now(), dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (!shows.size) return;
+      step(dt / 2); step(dt / 2); bend(); const done = new Map();
+      for (const s of shows) {
+        if (!s.canvas.isConnected) { if (s.seen) shows.delete(s); continue; } s.seen = true;
+        if (!(s.age++ % 30)) { const r = s.canvas.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k)); if (Math.abs(w - s.canvas.width) > 2 || Math.abs(h - s.canvas.height) > 2) { s.canvas.width = w; s.canvas.height = h; } }
+        const c = s.canvas, key = s.view + "|" + c.width + "|" + c.height, from = done.get(key), x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
+        if (from) x.drawImage(from, 0, 0); else { draw(s.view, c.width, c.height); x.drawImage(gc, 0, 0); done.set(key, c); }
+      }
+      cost += (performance.now() - began - cost) * .05;
+    }
+    const api = {
+      size: rig.size, state: st,
+      show(canvas, view) { shows.add({ canvas, view, age: 0, seen: false }); },
+      mood(m) { st.windTo = [1, 1.15, 1.4, 1.8][m]; st.glowTo = [0, .15, .3, .5][m]; st.tiltTo = [0, -1, -2.2, 1.6][m]; },
+      hop(power = 1) { st.vy = -330 * Math.sqrt(power); st.gust = Math.max(st.gust, .8 * power); },
+      smile(ms) { st.smile = Math.max(st.smile, ms / 1000); },
+      onlost: null
+    };
+    gc.addEventListener("webglcontextlost", () => { alive = false; api.onlost?.(); });
+    step(1 / 60); requestAnimationFrame(frame); return api;
+  }
+  return { load };
+})();

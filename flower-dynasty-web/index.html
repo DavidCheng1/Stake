@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Flower Dynasty</title>
+<link rel="icon" href="assets/sym/lotus2.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="loader" id="loader">
+  <div class="ld-studio">
+    <i class="ld-glow"></i>
+    <img src="assets/studio-logo.webp" alt="Maestro Studios" draggable="false">
+    <i class="ld-shine"></i>
+    <i class="ld-spark s1"></i><i class="ld-spark s2"></i><i class="ld-spark s3"></i><i class="ld-spark s4"></i>
+    <div class="ld-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="ld-fill"></i></div>
+  </div>
+</div>
+<script src="loader.js"></script>
+<div class="backdrop" aria-hidden="true"><i></i><i class="warm"></i></div>
+<div class="game" id="game">
+  <div class="lian" id="lian" data-mood="0" aria-hidden="true"><i class="aura"></i><img src="assets/lian.webp" alt="" draggable="false"></div>
+
+  <div class="board" id="board">
+    <img class="frame" src="assets/frame.webp" alt="" draggable="false">
+    <div class="cells" id="cells"></div>
+    <div class="floats" id="floats"></div>
+  </div>
+
+  <div class="logo" role="img" aria-label="Flower Dynasty"><img src="assets/ui/logo.webp" alt="" draggable="false"></div>
+  <div class="fs" id="fs" hidden><small>Spins</small><small>Bonus win</small><b id="fsLeft">8</b><b id="fsWin"></b></div>
+  <div class="demo" id="demoTag" hidden>Prototype: demo rounds, not the final maths</div>
+
+  <div class="dash">
+    <button class="ico" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="bonusbtn" id="bonusBtn">Bonus</button>
+    <div class="stat balance"><small>Balance</small><b id="balance">–</b></div>
+    <div class="stat winstat"><small id="msg" aria-live="polite">Loading…</small><b id="win"></b></div>
+    <div class="stat bet"><button class="ico" id="betMinus" aria-label="Lower bet"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span><small id="betLabel">Bet</small><b id="bet">–</b></span><button class="ico" id="betPlus" aria-label="Raise bet"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+    <button class="ico" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
+    <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 1 0 20 13.5M20 3.5V9h-5.5"/></svg><i id="autoLeft"></i></button>
+    <button class="ico" id="autoBtn" aria-label="Autoplay"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l7.5-4.5Z"/><circle cx="12" cy="12" r="9.5"/></svg></button>
+  </div>
+
+  <div class="banner" id="banner" hidden><div id="fireworks"><i class="fw"></i><i class="fw"></i><i class="fw"></i></div><div class="plate"><small></small><b></b><span></span></div></div>
+</div>
+
+<!-- dialogs: one shell, filled by game.js -->
+<div class="dlg" id="dlg" hidden><div class="box" role="dialog" aria-modal="true"><button class="close" id="dlgClose" aria-label="Close"><img src="assets/ui/close.webp" alt=""></button><div id="dlgBody"></div></div></div>
+
+<div class="intro" id="intro"><div class="cards">
+  <div><img src="assets/sym/lotus1.webp" alt=""><b>Lotuses bloom</b><p>A lotus is wild. Every win it joins opens it one stage, it stays in place and the reels spin again.</p></div>
+  <div><img src="assets/ui/lian-face.webp" alt=""><b>Lian steps in</b><p>After full bloom she fills the whole reel as a wild, starting at ×5.</p></div>
+  <div><img src="assets/sym/bonus.webp" alt=""><b>Lantern Festival</b><p>3 lanterns start 8 free spins. Every lotus stays until the end.</p></div>
+</div><p class="go">Press anywhere to continue</p></div>
+<script src="rgs.js"></script>
+<script src="demo.js"></script><!-- prototype only -->
+<script src="puppet.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
