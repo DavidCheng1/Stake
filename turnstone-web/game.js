@@ -134,11 +134,22 @@ const VEXT = APPLE ? "mp4" : "webm";
 // ---------- Stage: 1920x1080 in landscape, 1080x1920 in portrait (a window taller than wide: a phone held upright),
 // scaled to fit. Portrait grows with the phone (9:16 up to 9:20); the extra height (--dy) is shared out by the layout
 // (style.css, "Portrait") between the top, the board and the band under it ----------
+// On Apple phones and tablets the stage is shrunk with CSS zoom, not a scale transform: Safari paints every moving layer
+// (a fading background, the heat, the flash, a clip) at the size it has before the transform, times the screen's pixel
+// density, so a full-screen layer of the 1080 x 2400 stage took about 90 MB on an iPhone instead of about 12 MB. The free
+// spins add several such layers at once, and iOS closed the page (it reloaded, then "this site isn't available").
+// With zoom the stage is laid out (nearly) at the size it is shown, and each layer is painted at that size.
+// Not below a zoom of .5, though: older Safari never lets a zoomed text go under 9 px, so the small type (the intro cards,
+// the counter's plaque, the dashboard) grew and ran out of its panels. At .5 every text of 18 px or more stays itself;
+// a scale does the rest (a layer is then still painted at about a quarter of its old size)
+const ZOOM = APPLE && PERF.handheld && CSS.supports("zoom", "0.5"), ZOOM_MIN = .5;
 function fit() {
-  const port = innerHeight > innerWidth; game.classList.toggle("port", port);
+  const port = innerHeight > innerWidth; game.classList.toggle("port", port); furnaceSync();
   const w = port ? 1080 : 1920, h = port ? Math.round(Math.min(2400, Math.max(1920, 1080 * innerHeight / innerWidth))) : 1080;
   game.style.width = w + "px"; game.style.height = h + "px"; game.style.setProperty("--dy", (port ? h - 1920 : 0) + "px");
-  const s = Math.min(innerWidth / w, innerHeight / h); game.style.transform = `translate(-50%, -50%) scale(${s})`;
+  const s = Math.min(innerWidth / w, innerHeight / h);
+  if (ZOOM) { const z = Math.max(s, ZOOM_MIN); game.style.zoom = z; game.style.transform = `translate(-50%, -50%) scale(${s / z})`; game.classList.add("zoomed"); }
+  else game.style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 fit(); addEventListener("resize", fit);
 
@@ -247,6 +258,28 @@ idleLoop($("logo"), $("logoVid"), "logo-loop");
   g.prepend(box); PERF.on(() => box.remove(), 2);
 })();
 const teaseClip = RM ? "" : `assets/tease.${VEXT}`; // a filmed column of soul-fire on black, screen-blended over a coming column
+// The fire columns (the free spins' start lights all seven at once, a tease one after another) share ONE playing clip:
+// each column draws its frames into a canvas of its own, every other one mirrored. A video per column meant seven
+// decoders starting at once at the free spins' start (eight with the furnace), enough for an iPhone to drop the page.
+const teaseFeed = (() => {
+  if (!teaseClip) return null;
+  let v = null, users = 0;
+  return (parent, flip) => {
+    if (!v) {
+      v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.preload = "auto"; v.src = teaseClip;
+      v.setAttribute("aria-hidden", "true"); v.style.cssText = "position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      game.appendChild(v);
+    }
+    const c = document.createElement("canvas"); c.width = 160; c.height = 640; parent.appendChild(c);
+    const g = c.getContext("2d"); users++; v.play().catch(() => {});
+    const draw = () => {
+      if (!c.isConnected) { if (--users === 0) v.pause(); return; }
+      if (v.readyState >= 2) { g.clearRect(0, 0, 160, 640); if (flip) g.setTransform(-1, 0, 0, 1, 160, 0); g.drawImage(v, 0, 0, 160, 640); g.setTransform(1, 0, 0, 1, 0, 0); }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  };
+})();
 const burnImg = new Image(); burnImg.src = "assets/burn.webp"; let burnOk = false; burnImg.decode().then(() => { burnOk = true; }, () => {});
 // the comic soul-fire burst a winning symbol burns away in (the filmed burst recoloured blue, 30 frames in a row)
 const soulBurst = new Image(); soulBurst.src = "assets/burn-soul.webp"; let soulBurstOk = false; soulBurst.decode().then(() => { soulBurstOk = true; }, () => {});
@@ -255,7 +288,12 @@ const soulBurst = new Image(); soulBurst.src = "assets/burn-soul.webp"; let soul
 const cellFlame = new Image(); cellFlame.src = "assets/cell-flame.webp"; let cellFlameOk = false; cellFlame.decode().then(() => { cellFlameOk = true; }, () => {});
 // (the free spins no longer have flames round the board: the background changes and the board's lines glow blue)
 // the soul furnace burns: its filmed fire, the painting laid over all but the fire, exactly in its place (no alpha needed)
-if (!RM && !PERF.at(2)) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause(), 2); }
+if (!RM && !PERF.at(2)) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; $("ambFire").appendChild(v); liveClip(v, `assets/furnace.${VEXT}`); PERF.on(() => v.pause(), 2); furnaceSync(); }
+// the furnace's clip plays only while it shows: upright (phones) its wide painting is not there, so it would only hold a decoder
+function furnaceSync() {
+  const v = document.querySelector("#ambFire video"); if (!v) return;
+  if (game.classList.contains("port") || PERF.at(2)) v.pause(); else v.play().catch(() => {});
+}
 const hero = $("hero"), heroIdle = $("heroIdle"), heroImg = hero.querySelector("img");
 const HERO_VIDS = [heroIdle]; // and the idle moments' clips, once they are made
 // The Forgemaster's clips hand over with a layered dissolve: the incoming clip fades in on top while the outgoing one
@@ -342,7 +380,10 @@ const auraVid = $("heroAura"), auraSheet = $("heroAuraSheet"), AURA_URL = "asset
 const auraClip = () => `assets/fm-aura${PERF.handheld && game.classList.contains("port") ? "" : "-hd"}.webm`;
 let auraSheetOk = false;
 if (!RM && !APPLE) { auraVid.preload = "auto"; auraVid.src = auraClip(); }
-if (!RM && APPLE && PERF.handheld) { const im = new Image(); im.onload = () => { auraSheetOk = true; auraSheet.style.backgroundImage = `url(${AURA_URL})`; }; im.src = AURA_URL; }
+// (each frame is drawn into a small canvas, 384 x 682, the size of one frame: Safari never paints the whole sheet blown up
+// eight times wide and four times high, as a background-size of 800% 400% made it do)
+const auraIm = new Image();
+if (!RM && APPLE && PERF.handheld) { auraIm.src = AURA_URL; auraIm.decode().then(() => { auraSheetOk = true; }, () => {}); }
 function aura(res, bounce) {
   if (!APPLE) {
     if (!auraVid.src.endsWith(auraClip())) auraVid.src = auraClip(); // (the phone was turned)
@@ -353,12 +394,13 @@ function aura(res, bounce) {
     return setTimeout(res, 1500); // the aura bursts about 1.5 s in
   }
   if (!auraSheetOk) return bounce();
-  const N = 32, t0 = performance.now();
+  const N = 32, t0 = performance.now(), ctx = auraSheet.getContext("2d"), fw = auraSheet.width, fh = auraSheet.height;
+  let shown = -1;
   const step = now => {
     const k = Math.min(N - 1, Math.max(0, Math.floor((now - t0) / 1000 * 12)));
-    auraSheet.style.backgroundPosition = `${(k % 8) / 7 * 100}% ${Math.floor(k / 8) / 3 * 100}%`;
+    if (k !== shown) { shown = k; ctx.clearRect(0, 0, fw, fh); ctx.drawImage(auraIm, (k % 8) * fw, Math.floor(k / 8) * fh, fw, fh, 0, 0, fw, fh); }
     if ((now - t0) / 1000 * 12 < N) return requestAnimationFrame(step);
-    auraSheet.classList.remove("on"); hero.classList.remove("has-vid");
+    auraSheet.classList.remove("on"); hero.classList.remove("has-vid"); ctx.clearRect(0, 0, fw, fh);
   };
   step(t0); auraSheet.classList.add("on"); hero.classList.add("has-vid");
   setTimeout(res, 500); // (the sheet starts just before the burst)
@@ -501,7 +543,7 @@ function drawGauge(bump) {
 function fitPlaque(el, text) {
   if (el.textContent === text) return;
   el.textContent = text; el.style.scale = "";
-  const room = el.parentElement.clientWidth * .92, w = el.scrollWidth;
+  const room = el.parentElement.clientWidth * .8, w = el.scrollWidth;
   if (room && w > room) el.style.scale = (room / w).toFixed(3); // (no room yet while the counter is hidden)
 }
 // the four turns to the next Forge Strike (free spins)
@@ -641,7 +683,7 @@ function fsFire() {
   const box = document.createElement("div"); box.className = "grid-fire"; wrap.appendChild(box);
   [3, 2, 4, 1, 5, 0, 6].forEach((c, k) => setTimeout(() => {
     const col = document.createElement("div"); col.className = "tease-col"; col.style.left = c * CS + "px";
-    if (teaseClip) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.src = teaseClip; v.play().catch(() => {}); col.appendChild(v); }
+    if (teaseFeed) teaseFeed(col, c % 2);
     col.insertAdjacentHTML("beforeend", '<i class="tb l"></i><i class="tb r"></i>'); box.appendChild(col);
     sound.play("burn", .35, .9 + k * .05);
   }, k * 90));
@@ -758,7 +800,7 @@ function tease(from, firstDown, colDown) {
     game.classList.add("teasing"); const stop = sound.loop("tease", .55); sound.duck(true);
     for (let c = from; c < N; c++) (c === from ? Promise.resolve() : firstDown[c - 1]).then(() => {
       const col = document.createElement("div"); col.className = "tease-col"; col.style.left = c * CS + "px";
-      if (teaseClip) { const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.src = teaseClip; v.play().catch(() => {}); col.appendChild(v); }
+      if (teaseFeed) teaseFeed(col, c % 2);
       col.insertAdjacentHTML("beforeend", '<i class="tb l"></i><i class="tb r"></i>');
       $("under").appendChild(col);
       sound.play("burn", .4, .85 + .06 * (c - from));
@@ -1598,5 +1640,13 @@ LOADER.track([matchMedia("(orientation: portrait)").matches ? "assets/bg-port.we
   ...Object.keys(SYMS).map(symUrl)]);
 // (the spin button's pool and the Soulsmith's idle are animated WebPs now, not clips the loader would wait for)
 if (!RM && !PERF.lite) LOADER.track(["assets/spin-pool.webp", ph("fm-idle")]);
+// the free spins' pictures too, so buying the bonus starts nothing heavy at once: its background, counter, intro cards
+// and (Apple phones and tablets) the aura's sheet are in by the time the game opens; the background is decoded ahead
+{
+  const port = matchMedia("(orientation: portrait)").matches;
+  LOADER.track([port ? "assets/bonus-bg-port.webp" : "assets/bonus-bg.webp", "assets/fs-counter.webp", "assets/card.webp",
+    ...(port ? [] : ["assets/bonus-chains.webp"]), ...(!RM && APPLE && PERF.handheld ? [AURA_URL] : [])]);
+  LOADER.fading.then(() => setTimeout(() => { const im = document.querySelector(".bg-fs"); if (im && im.decode) im.decode().catch(() => {}); }, 1500));
+}
 LOADER.onGesture(() => sound.init());
 boot();

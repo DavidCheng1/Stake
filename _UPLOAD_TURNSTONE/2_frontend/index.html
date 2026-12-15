@@ -75,7 +75,7 @@
       <video id="heroIdle" muted loop playsinline></video>
     </div>
     <!-- his strike: a soul-fire aura bursting round him, lined up with his still (a frame sheet on Apple devices) -->
-    <video class="hero-aura" id="heroAura" muted playsinline aria-hidden="true"></video><div class="hero-aura" id="heroAuraSheet" aria-hidden="true"></div>
+    <video class="hero-aura" id="heroAura" muted playsinline aria-hidden="true"></video><canvas class="hero-aura" id="heroAuraSheet" width="384" height="682" aria-hidden="true"></canvas>
 
     <!-- the dashboard (laid out like Night Drive's): bonus square, the bar, the lava spin button, autoplay and turbo -->
     <div class="dash">
@@ -179,11 +179,11 @@
         <p class="fsi-spins"><b id="fsiSpins">8</b> <span>free spins</span></p>
         <p class="fsi-extra" id="fsiExtra" hidden></p>
         <div class="fsi-cards">
-          <div class="fcard"><h3>Hot Gauge</h3><div class="fpic f-gauge"><i><b>×10</b></i></div><p>The multiplier climbs every two turns and never cools, up to ×10.</p></div>
+          <div class="fcard"><h3>Hot Gauge</h3><div class="fpic f-gauge"><i></i><b>×10</b></div><p>The multiplier climbs every two turns and never cools, up to ×10.</p></div>
           <div class="fcard"><h3>Molten Wilds</h3><div class="fpic f-wild"><img src="assets/sym/wild.webp" alt=""></div><p>A wild in a win stays molten for one more win.</p></div>
           <div class="fcard"><h3>Heat Marks</h3><div class="fpic f-heat"><i><img src="assets/sym/fire.webp" alt=""><span>×5</span></i></div><p>Every burst heats its cell up to ×5; the marks turn with the board.</p></div>
           <div class="fcard"><h3>Forge Strike</h3><div class="fpic f-strike"><img src="assets/sym/anvil.webp" alt=""></div><p>Every full turn: +1 spin and up to 3 symbols forged into wilds.</p></div>
-          <div class="fcard"><h3>Eruption</h3><div class="fpic f-erupt"><img src="assets/sym/wild.webp" alt=""></div><p>Now and then soul orbs rain onto the board as wilds.</p></div>
+          <div class="fcard"><h3>Eruption</h3><div class="fpic f-erupt"><img src="assets/sym/wild.webp" alt=""><img src="assets/sym/wild.webp" alt=""><img src="assets/sym/wild.webp" alt=""></div><p>Now and then soul orbs rain onto the board as wilds.</p></div>
         </div>
         <p class="fsi-go">Click to start</p>
       </div>

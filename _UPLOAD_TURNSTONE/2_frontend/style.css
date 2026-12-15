@@ -22,6 +22,7 @@
    of the interface follows); --soul the green of the Soul Eyes */
 :root { --win: "Grenze Gotisch", "Barlow Condensed", serif; --magma: 112 168 255; --gold: 232 214 178; --soul: 150 255 70; --num: "Barlow Condensed", system-ui, sans-serif; --big: "Barlow Condensed", system-ui, sans-serif; --cs: 102.793px; }
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* (no text inflation on phones) */
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #0d0710; color: #f6e6cf; font-family: var(--num); user-select: none; -webkit-user-select: none; }
 .game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #120a10; }
 .bg { transition: filter 1.2s; }
@@ -348,7 +349,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .pt img { width: 100px; height: 100px; }
 .pt div { font: 500 19px/1.5 var(--num); font-variant-numeric: tabular-nums; } .pt b { display: inline-block; width: 44px; color: #8fb6ff; }
 .pt-name { display: block; font: 800 17px var(--num); font-style: normal; text-transform: uppercase; color: #dfe8ff; margin-bottom: 2px; }
-.dlg .small { margin: 20px 0 0; font: 500 17px/1.4 var(--num); opacity: .65; }
+.dlg .small { margin: 20px 0 0; font: 500 18px/1.4 var(--num); opacity: .65; }
 
 .bonus-in { position: relative; width: 1760px; padding: 30px 40px 40px; border-radius: 28px; text-align: center; }
 .bonus-in h2 { margin: 0 0 22px; }
@@ -509,7 +510,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
   background: linear-gradient(0deg, rgb(70 110 255 / .42), rgb(90 140 255 / .14) 38%, rgb(120 170 255 / .05) 70%, rgb(150 190 255 / .1));
   box-shadow: 0 0 22px 3px rgb(80 120 255 / .5), inset 0 0 26px rgb(100 150 255 / .35); }
 /* the filmed soul-fire column (drawn flames, the full height of the column) */
-.tease-col video { position: absolute; left: -20%; bottom: 0; width: 140%; height: 100%; object-fit: cover; opacity: .95;
+.tease-col video, .tease-col canvas { position: absolute; left: -20%; bottom: 0; width: 140%; height: 100%; object-fit: cover; opacity: .95;
   -webkit-mask: linear-gradient(0deg, #000 70%, transparent 98%); mask: linear-gradient(0deg, #000 70%, transparent 98%); }
 .tease-col .tb { position: absolute; top: 0; bottom: 0; width: 7px; border-radius: 4px;
   background: linear-gradient(0deg, #2a3cff, #8fb0ff 25%, #eef4ff 50%, #8fb0ff 75%, #2a3cff) 0 0 / 100% 200%;
@@ -675,7 +676,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .port .intro-logo { width: 520px; }
 .port .cards { flex-wrap: wrap; justify-content: center; gap: 24px 34px; width: 1000px; zoom: .9; }
 .port .fsi-title { font-size: 84px; }
-.port .fsi-cards { flex-wrap: wrap; justify-content: center; width: 1000px; gap: 24px 22px; }
+.port .fsi-cards { flex-wrap: wrap; justify-content: center; width: 1048px; gap: 26px 20px; }
 /* win screens */
 .port .bw-amt { font-size: 124px; }
 .port .bw-title { width: 1000px; }
@@ -990,15 +991,16 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
    the bone rim, chains, iron bands; the spins left on its sunken plate, the four turns to the next Forge Strike in its
    four bone sockets (a soul flame burns in each one reached), the bonus win on the bone plaque. The words and numbers
    are text, sized to the tablet (container units), so the same layout serves the landscape and the portrait tablet */
-.fs-box { width: 250px; aspect-ratio: 640 / 918; display: block; padding: 0 !important; border: none; border-radius: 0; box-shadow: none;
-  background: url(assets/fs-counter.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .55)); container-type: inline-size; }
+.fs-box { --fw: 250px; width: var(--fw); aspect-ratio: 640 / 918; display: block; padding: 0 !important; border: none; border-radius: 0; box-shadow: none;
+  background: url(assets/fs-counter.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .55)); }
+/* (its type is sized from --fw, its width, not in container units: Safari zooms those twice when the stage is zoomed) */
 .fs-box > * { position: absolute; margin: 0; }
-.fs-box small:first-child { left: 17.6%; width: 63.4%; top: 22.6%; text-align: center; font: 900 11.6cqw/1 var(--win); text-transform: none; letter-spacing: .02em;
-  color: #efe4cc; -webkit-text-stroke: .6cqw #070a1c; paint-order: stroke fill; text-shadow: 0 .9cqw 0 #070a1c; }
+.fs-box small:first-child { left: 17.6%; width: 63.4%; top: 22.6%; text-align: center; font: 900 calc(var(--fw) * 0.116)/1 var(--win); text-transform: none; letter-spacing: .02em;
+  color: #efe4cc; -webkit-text-stroke: calc(var(--fw) * 0.006) #070a1c; paint-order: stroke fill; text-shadow: 0 calc(var(--fw) * 0.009) 0 #070a1c; }
 /* the spins: lining figures (the gothic's own old-style ones sit at different heights, the 5 below the line), centred
    between the title and the plate's lower edge */
-.fs-box b { left: 17.6%; width: 63.4%; top: 27%; height: 26%; display: grid; place-items: center; font: 900 44cqw/1 var(--win); color: #efe4cc; font-variant-numeric: lining-nums;
-  -webkit-text-stroke: 1.8cqw #070a1c; paint-order: stroke fill; text-shadow: 0 2cqw 0 #070a1c; }
+.fs-box b { left: 17.6%; width: 63.4%; top: 27%; height: 26%; display: grid; place-items: center; font: 900 calc(var(--fw) * 0.44)/1 var(--win); color: #efe4cc; font-variant-numeric: lining-nums;
+  -webkit-text-stroke: calc(var(--fw) * 0.018) #070a1c; paint-order: stroke fill; text-shadow: 0 calc(var(--fw) * 0.02) 0 #070a1c; }
 .fs-pips { left: 0; top: 67.9%; width: 100%; height: 9.1%; display: block; gap: 0; }
 .fs-pips i { position: absolute; top: 0; width: 12.5%; height: 100%; border-radius: 50%; background: none; box-shadow: none; animation: none; }
 .fs-pips i:nth-child(1) { left: 14.2%; } .fs-pips i:nth-child(2) { left: 34%; } .fs-pips i:nth-child(3) { left: 53.8%; } .fs-pips i:nth-child(4) { left: 73.6%; }
@@ -1011,14 +1013,18 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
 /* all four reached: the Forge Strike comes, the four flames burn tall */
 .fs-pips.ready i { animation: none; filter: none; }
 .fs-pips.ready i.on::before { scale: 1.3; }
-.fs-box .fs-cap { left: 0; width: 100%; top: 79.6%; text-align: center; font: 800 5.4cqw/1 var(--num); letter-spacing: .18em; text-transform: uppercase;
-  color: #d6c39a; text-shadow: 0 .6cqw 0 #070a1c; }
+.fs-box .fs-cap { left: 0; width: 100%; top: 79.6%; text-align: center; font: 800 calc(var(--fw) * 0.054)/1 var(--num); letter-spacing: .18em; text-transform: uppercase;
+  color: #d6c39a; text-shadow: 0 calc(var(--fw) * 0.006) 0 #070a1c; }
 /* the bonus win, cut into the bone plaque: dark ink on bone */
 .fs-box .fs-tot { left: 26.3%; width: 47.4%; top: 87%; height: 11%; display: grid; place-content: center; justify-items: center; text-align: center;
   color: #1a1206; text-shadow: none; text-transform: none; letter-spacing: 0; }
-.fs-box .fs-tot em { font: 800 3.6cqw/1 var(--num); font-style: normal; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
-.fs-box .fs-tot span { font: 900 7.4cqw/1.05 var(--num); color: #1a1206; white-space: nowrap; }
-.port .fs-box { width: 340px; padding: 0 !important; } .port .fs-box b { font-size: 44cqw; }
+.fs-box .fs-tot em { font: 800 calc(var(--fw) * 0.032)/1 var(--num); font-style: normal; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.fs-box .fs-tot span { font: 900 calc(var(--fw) * 0.074)/1.05 var(--num); color: #1a1206; white-space: nowrap; }
+.port .fs-box .fs-tot em { font-size: 18px; letter-spacing: .1em; } .port .fs-box .fs-tot span { font-size: 21px; }
+/* zoomed phones (game.js, fit): small type at 18 px at least, so Safari does not blow it up (see ZOOM_MIN) */
+.zoomed .fs-box .fs-cap { font-size: max(18px, calc(var(--fw) * 0.054)); }
+.zoomed .card p small { font-size: 20px; }
+.port .fs-box { --fw: 340px; width: var(--fw); padding: 0 !important; }
 /* the round buttons when on (turbo, autoplay running): no flat bright disc; the slate stays dark, a soul-blue fire glows
    inside it, the bone rim goes pale and the icon burns blue-white */
 .rbtn.rbtn[aria-pressed="true"] { border-color: #f2e8d2; background: radial-gradient(circle at 50% 55%, #3550b8 0, #1c2a6a 45%, #0e1534 80%);
@@ -1032,7 +1038,6 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
   -webkit-mask: linear-gradient(#000 76.3%, transparent 82.4%), linear-gradient(90deg, transparent 6.6%, #000 12.5%); -webkit-mask-composite: source-in;
   mask: linear-gradient(#000 76.3%, transparent 82.4%), linear-gradient(90deg, transparent 6.6%, #000 12.5%); mask-composite: intersect; }
 .hero-aura.on { opacity: 1; }
-#heroAuraSheet { background: 0 0 / 800% 400% no-repeat; } /* (its picture set by the game on Apple devices only) */
 /* upright (the clip's 1080 px = 588.2 stage px) he stands behind the board: so does his aura */
 .port .hero-aura { left: 595.8px; top: calc(-239.8px + var(--dy, 0px) * .4); width: 588.2px; height: 1045.8px; z-index: 1;
   -webkit-mask: linear-gradient(#000 76.4%, transparent 82.5%); mask: linear-gradient(#000 76.4%, transparent 82.5%); }
@@ -1096,3 +1101,40 @@ html.lite1 .dais > img.rune-glow { animation: none; opacity: .45; }
 .intro-go { text-shadow: 0 3px 0 #000; }
 .lite2 .mini, .lite2 .mini-cells i, .lite2 .mini-cells .hit img, .lite2 .ladder i, .lite2 .eye-drop img { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .mini, .mini-cells i, .mini-cells .hit img, .ladder i, .eye-drop img, .max-art img { animation: none !important; } }
+
+/* the free spins' feature cards, reworked: bigger cards and type (18 px and up, readable on a phone), pictures from the
+   game's own art on the dark interior, no glowing plates, gradients or glows */
+.fsi-cards .fcard { width: 320px; height: 404px; filter: drop-shadow(0 16px 24px rgb(0 0 0 / .7)); }
+.port .fsi-cards .fcard { width: 336px; height: 424px; }
+.fcard h3 { font-size: 18px; }
+.fcard p { left: 22%; width: 56%; top: 52%; bottom: 12.5%; font: 600 18px/1.25 var(--num); color: #e8edf8; text-shadow: 0 2px 0 #070a1c; }
+.port .fcard p { font-size: 19px; }
+.fcard .fpic { left: 22%; width: 56%; top: 17%; height: 33%; background: none; overflow: visible; }
+.fcard .fpic img { filter: none; }
+/* Hot Gauge: the gauge's soul flame, its top multiplier on it */
+.fcard .f-gauge { position: absolute; }
+.fcard .f-gauge i { position: absolute; left: 50%; bottom: 10%; width: 150px; height: 150px; translate: -50% 0; border-radius: 0; box-shadow: none;
+  background: url(assets/flame.webp) 50% 100% / contain no-repeat; }
+.fcard .f-gauge b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 900 46px/1 var(--win); font-variant-numeric: lining-nums;
+  color: #efe4cc; -webkit-text-stroke: 7px #070a1c; paint-order: stroke fill; text-shadow: 0 4px 0 #070a1c; }
+/* Molten Wilds: the wild, gently heaving */
+.fcard .f-wild img { width: 104px; height: 104px; animation: fHeave 1.6s ease-in-out infinite alternate; }
+@keyframes fHeave { to { transform: translateY(-5px) scale(1.06); } }
+/* Heat Marks: a cell of the board with its mark, flat */
+.fcard .f-heat i { width: 100px; height: 100px; border-radius: 14px; border: 4px solid #d6c39a; background: #182033; box-shadow: 0 0 0 3px #070a1c, inset 0 0 0 3px #070a1c;
+  animation: none; }
+.fcard .f-heat i img { width: 76px; height: 76px; }
+.fcard .f-heat span { right: -16px; bottom: -14px; padding: 5px 8px 4px; border-radius: 10px; font: 900 26px/1 var(--win); font-variant-numeric: lining-nums; color: #efe4cc;
+  -webkit-text-stroke: 5px #070a1c; paint-order: stroke fill; background: #7c2a14; box-shadow: 0 0 0 3px #070a1c; }
+/* Forge Strike: the anvil takes its blow */
+.fcard .f-strike img { width: 116px; height: 116px; animation: fBlow 1.4s ease-in-out infinite; }
+@keyframes fBlow { 70% { transform: rotate(-8deg); } 78% { transform: rotate(4deg) scale(1.1); } 90%, 100% { transform: none; } }
+/* Eruption: three soul orbs drop onto the board, one after the other */
+.fcard .f-erupt { position: absolute; }
+.fcard .f-erupt img { position: absolute; top: 34%; width: 62px; height: 62px; opacity: 0; animation: fRain 2.4s ease-in infinite; }
+.fcard .f-erupt img:nth-child(1) { left: 6%; animation-delay: 0s; }
+.fcard .f-erupt img:nth-child(2) { left: calc(50% - 31px); top: 18%; animation-delay: .35s; }
+.fcard .f-erupt img:nth-child(3) { right: 6%; animation-delay: .7s; }
+@keyframes fRain { 0% { transform: translateY(-46px); opacity: 0; } 8% { opacity: 1; } 34% { transform: none; animation-timing-function: ease-out; }
+  40% { transform: scale(1.14, .86); } 48%, 84% { transform: none; opacity: 1; } 96%, 100% { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fcard .fpic img { animation: none !important; opacity: 1 !important; } }
