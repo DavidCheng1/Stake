@@ -61,4 +61,3 @@ In the bonus it never shows clouds. On phones it sits small above the reels.
 ## Waiting for the user's permission
 
 - New art for Lian on the reel, with animation and a more detailed lotus circle.
-- Commit of everything since `e59fb56`.
