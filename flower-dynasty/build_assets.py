@@ -85,7 +85,6 @@ for n, im in enumerate((*stages(wild), wild), 1): save(square(im.crop(box), 320)
 save(square(tint(petal, 315), 96), "petal.webp")
 lian = trim(load("character/empress_original.png"), 10)
 save(lian.resize((round(lian.width * 1000 / lian.height), 1000), Image.LANCZOS), "lian.webp", 88)
-save(load("character/empress_original.png").crop((455, 0, 695, 830)), "lian-reel.webp", 88)  # close-up for her wild reel
 face = load("environment/background.png").crop((700, 0, 1100, 400)); face.alpha_composite(load("character/empress_original.png").crop((335, 0, 735, 400)), (0, 14)); ring = Image.new("L", (1600, 1600)); ImageDraw.Draw(ring).ellipse((8, 8, 1592, 1592), fill=255)
 edge = Image.new("RGBA", (1600, 1600)); d = ImageDraw.Draw(edge); d.ellipse((8, 8, 1592, 1592), outline=(122, 62, 24, 255), width=64); d.ellipse((18, 18, 1582, 1582), outline=(238, 178, 92, 255), width=40); d.ellipse((28, 28, 1572, 1572), outline=(255, 226, 150, 255), width=12)
 face.alpha_composite(edge.resize((400, 400), Image.LANCZOS)); face.putalpha(ring.resize((400, 400), Image.LANCZOS)); save(fit(face, 300), "ui/lian-face.webp", 90)  # round portrait for the intro and the bonus menu
@@ -113,7 +112,13 @@ save(fr, "frame.webp")
 save(load("environment/background.png").convert("RGB").transpose(Image.FLIP_LEFT_RIGHT), "bg.webp", 82)
 warm = np.array(load("environment/background_palace_original.png").convert("RGB").transpose(Image.FLIP_LEFT_RIGHT), dtype=float)
 warm = np.clip(warm @ np.array([[1.12, .10, .0], [.22, .86, .0], [.38, .12, .46]]), 0, 255); save(Image.fromarray(warm.astype("uint8")), "bg-bonus.webp", 82)
-save(load("ui/reel_tile.png").convert("RGB").crop((10, 12, 502, 504)).resize((256, 256)), "tile.webp", 80)
+# behind the symbols: the night palace, out of focus and dark, every reel rounded like a drum (one picture for all 5 x 4 places)
+w, h = 1290, 880; night = load("environment/background.png").convert("RGB").crop((430, 165, 1250, 724)).resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(11))
+n = np.asarray(night) / 255; n = n * .62 + n.mean(2, keepdims=True) * np.array([.30, .14, .46]); n = .50 * n ** 1.25
+u = (np.arange(w) % (w / 5)) / (w / 5); drum = (.5 + .5 * np.sin(np.pi * u) ** .7)[None, :, None]; v = np.linspace(0, 1, h)[:, None, None]; ends = 1 - .55 * np.exp(-v / .05) - .55 * np.exp(-(1 - v) / .05)
+n = (n + np.array([.045, .016, .085])) * drum * ends; gold = np.array([.80, .58, .30]) * (.25 + .55 * np.sin(np.pi * v))
+for i in range(1, 5): x = round(i * w / 5); n[:, x - 4:x + 4] *= .35; n[:, x - 1:x + 1] = gold
+save(Image.fromarray((np.clip(n, 0, 1) * 255).round().astype("uint8")), "reels.webp", 88)
 
 
 # interface and effects
@@ -128,4 +133,4 @@ im = trim(load("ui/popup_frame.png"), 60); a = np.array(im); sat = np.array(im.c
 loose = Image.fromarray(np.where((a[..., 3] < 60) | (sat < 95), 255, 0).astype("uint8")); pad = Image.new("L", (loose.width + 2, loose.height + 2), 255); pad.paste(loose, (1, 1)); ImageDraw.floodfill(pad, (0, 0), 128)
 a[np.array(pad)[1:-1, 1:-1] == 128] = 0; im = trim(Image.fromarray(a)); al = np.array(im)[..., 3]; cy, cx = int(im.height * .55), im.width // 2
 print("popup opening %:", [round(100 * float(v), 1) for v in (np.where(al[cy, :cx] > 90)[0].max() / im.width, (cx + np.where(al[cy, cx:] > 90)[0].min()) / im.width)], im.size); save(fit(im, 1000), "ui/popup_frame.webp", 88)
-for n, size in {"energy_ring": 360, "firework": 480, "symbol_highlight": 256}.items(): save(fit(trim(load(f"effects/{n}.png"), 10), size), f"fx/{n}.webp", 80)
+for n, size in {"energy_ring": 360, "firework": 480}.items(): save(fit(trim(load(f"effects/{n}.png"), 10), size), f"fx/{n}.webp", 80)

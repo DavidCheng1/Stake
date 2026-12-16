@@ -89,9 +89,11 @@ const DEMO = (() => {
   function install(RGS) {
     let balance = 1000, due = 0;
     RGS.init = async () => ({ balance, betLevels: [.1, .2, .4, .6, .8, 1, 2, 3, 4, 5, 10, 20, 50, 100], defaultBet: 1, jurisdiction: {}, round: null });
-    RGS.play = async (bet, mode) => { balance -= bet * FD.MODES[mode].cost; const r = DEMO.next || round(mode); DEMO.next = null; due = bet * r.payoutMultiplier; return { balance, round: r }; };
+    RGS.play = async (bet, mode) => { balance -= bet * FD.MODES[mode].cost; const r = DEMO.next || (LIAN && mode === "BASE" ? withLian() : round(mode)); DEMO.next = null; due = bet * r.payoutMultiplier; return { balance, round: r }; };
     RGS.endRound = async () => { balance += due; due = 0; return { balance }; };
   }
+  // http://localhost:8137/?lian : every normal spin brings Lian's panel, to look at it without waiting for luck
+  const LIAN = new URLSearchParams(location.search).has("lian"), withLian = () => { for (let i = 0; i < 5000; i++) { const r = round("BASE"); if (r.state.some(e => e.type === "bloom" && e.changes.some(c => c.lian))) return r; } return round("BASE"); };
   return { round, install, TUNE, next: null };
 })();
 if (typeof module !== "undefined") module.exports = { FD, DEMO };

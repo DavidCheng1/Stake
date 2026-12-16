@@ -73,7 +73,7 @@ const Puppet = (() => {
       if (up < 0) { M[o] = c; M[o + 1] = s; M[o + 2] = x; M[o + 3] = y; return; }
       const a = M[p], b = M[p + 1]; M[o] = a * c - b * s; M[o + 1] = b * c + a * s; M[o + 2] = a * x - b * y + M[p + 2]; M[o + 3] = b * x + a * y + M[p + 3];
     };
-    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, tilt: 0, tiltTo: 0 };
+    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, smiled: 0, tilt: 0, tiltTo: 0 };
     function step(dt) {
       st.time += dt; const t = st.time, ease = Math.min(1, dt * 2.5); st.wind += (st.windTo - st.wind) * ease; st.glow += (st.glowTo - st.glow) * ease; st.tilt += (st.tiltTo - st.tilt) * ease * 1.6; st.gust *= Math.exp(-dt * 1.3);
       if (st.vy || st.y) { st.vy += 1500 * dt; st.y += st.vy * dt; if (st.y >= 0) { st.vs += st.vy * .00165; st.y = st.vy = 0; } }  // jump, then the knees give a little
@@ -96,7 +96,7 @@ const Puppet = (() => {
       });
       rig.floats.forEach((f, k) => { const s = TAU * t / f.s + k * 1.7; put(f.i, -1, f.at, f.rot * Math.PI / 180 * Math.sin(s * .83), 1, f.dx * Math.sin(s), f.dy * Math.sin(s * .71 + 1) + st.y * .35); });
       // face: smiling, or a blink every few seconds
-      if (st.smile > 0) { st.smile -= dt; face(st.smile > 0 ? 4 : 0); st.blink = 1.5; }
+      if (st.smile > 0) { st.smile -= dt; st.smiled += dt; const e = Math.min(st.smiled, st.smile); face(st.smile <= 0 ? 0 : e < .04 ? 1 : e < .08 ? 2 : 4); st.blink = 1.5; }  // the lids close and open softly
       else { st.blink -= dt; const b = -st.blink; face(b < 0 ? 0 : b < .04 ? 1 : b < .08 ? 2 : b < .17 ? 3 : b < .21 ? 2 : b < .26 ? 1 : 0); if (b > .26) st.blink = Math.random() < .18 ? .12 : 2.2 + Math.random() * 3.4; }
     }
     function bend() { // moves every point of the grid with its bones
@@ -130,7 +130,7 @@ const Puppet = (() => {
       show(canvas, view) { shows.add({ canvas, view, age: 0, seen: false }); },
       mood(m) { st.windTo = [1, 1.15, 1.4, 1.8][m]; st.glowTo = [0, .15, .3, .5][m]; st.tiltTo = [0, -1, -2.2, 1.6][m]; },
       hop(power = 1) { st.vy = -330 * Math.sqrt(power); st.gust = Math.max(st.gust, .8 * power); },
-      smile(ms) { st.smile = Math.max(st.smile, ms / 1000); },
+      smile(ms) { if (st.smile <= 0) st.smiled = 0; st.smile = Math.max(st.smile, ms / 1000); },
       onlost: null
     };
     gc.addEventListener("webglcontextlost", () => { alive = false; api.onlost?.(); });

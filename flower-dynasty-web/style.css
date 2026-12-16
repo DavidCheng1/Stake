@@ -29,34 +29,40 @@ body.bonus .warm { opacity: 1; }
 @keyframes hop { 35% { transform: translateY(-26px) rotate(-1.2deg); } }
 
 /* ---- reels */
-.board { position: absolute; left: 500px; top: -26px; width: 1330px; height: 1000px; }
-.frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.board { position: absolute; isolation: isolate; left: 500px; top: -26px; --bw: 1330px; --bh: 1000px; width: var(--bw); height: var(--bh); }
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;  /* over the reels: its corner ornaments reach into the opening. Only the two lotuses at the bottom are left out here, .cells shows them behind the symbols */
+  --spot: calc(var(--cw) * .62) calc(var(--ch) * .72); --low: calc(var(--bh) * .2234 + var(--ch) * 3.27); --lotus: linear-gradient(#000 0 0) calc(var(--bw) * .1101 + 1px) var(--low) / var(--spot) no-repeat, linear-gradient(#000 0 0) calc(var(--bw) * .1101 + var(--cw) * 4.38 - 1px) var(--low) / var(--spot) no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask: var(--lotus); -webkit-mask-composite: xor; mask: var(--lotus); mask-composite: exclude; }
 .cells, .floats { position: absolute; left: 11.01%; top: 22.34%; width: calc(var(--cw) * 5); height: calc(var(--ch) * 4); }
-.cells { overflow: hidden; background: #1c0b30; box-shadow: inset 0 0 40px #000a; } .floats { pointer-events: none; }
-.reel { position: absolute; top: 0; width: var(--cw); height: 100%; overflow: hidden; border-right: 1px solid #f1cd7c38; }
-.reel::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#0006, #0000 12% 88%, #0006), url(assets/tile.webp) center / var(--ch) var(--ch); opacity: .8; }
+.cells { overflow: hidden; isolation: isolate; background: url(assets/frame.webp) calc(var(--bw) * -.1101) calc(var(--bh) * -.2234) / var(--bw) var(--bh) no-repeat, #150824 url(assets/reels.webp) 0 0 / 100% 100%; } .floats { pointer-events: none; z-index: 2; }
+.reel { position: absolute; top: 0; width: var(--cw); height: 100%; overflow: hidden; }
 .strip { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
 .sym { position: relative; width: var(--cw); height: var(--ch); display: grid; place-items: center; transition: opacity .2s, filter .2s; }
-.sym img { width: var(--sym); height: var(--sym); object-fit: contain; filter: drop-shadow(0 4px 4px #0008); }
+.sym img { width: var(--sym); height: var(--sym); object-fit: contain; filter: drop-shadow(0 6px 5px #000b); }
 /* a lotus that stays: covers the spinning reel with exactly the reel's own background, so landing changes nothing; while the others spin it glows */
-.hold { position: absolute; background: linear-gradient(#1c0b3033, #1c0b3033), var(--shade, linear-gradient(#0000, #0000)), url(assets/tile.webp) 50% calc(var(--ch) * .5) / var(--ch) var(--ch), #1c0b30; box-shadow: inset -1px 0 #f1cd7c38; }
-.hold[data-k$=",0"] { --shade: linear-gradient(#0006, #0000 48%); } .hold[data-k$=",3"] { --shade: linear-gradient(#0000 52%, #0006); }
+.hold, .ladyreel { position: absolute; background: url(assets/reels.webp) calc(var(--cw) * -1 * var(--c)) calc(var(--ch) * -1 * var(--r, 0)) / calc(var(--cw) * 5) calc(var(--ch) * 4); }
 .hold::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #e58cff66, #e58cff00); box-shadow: inset 0 0 0 2px #f1cd7c80; opacity: 0; transition: opacity .35s; } .hold.kept::before { opacity: 1; } .hold img { position: relative; }
 .tag { position: absolute; right: 4px; top: 4px; width: 58px; height: 58px; display: grid; place-items: center; background: url(assets/ui/multiplier_badge.webp) center / contain no-repeat; font-size: 24px; font-weight: 800; text-shadow: 0 2px 3px #000a; z-index: 1; }
-/* Lian's wild reel: the night palace, Lian, the gold frame, the WILD sign and her multiplier, from back to front */
-.ladyreel { position: absolute; top: 0; width: var(--cw); height: 100%; overflow: hidden; background: url(assets/ui/reel-night.webp) center / 100% 100% no-repeat, #1c0b30; transition: opacity .2s; }
-.view { position: absolute; inset: 0 5.2% 3.5%; overflow: hidden; background: radial-gradient(closest-side at 50% 30%, #ffb0e877, #ffb0e800); }
-.view img { position: absolute; left: 50%; top: 6%; width: 108%; translate: -50%; transform-origin: 50% 100%; filter: drop-shadow(0 0 10px #ffc6ee66); animation: breathe 5.5s ease-in-out infinite; }
-.view canvas { position: absolute; left: 50%; top: -1.46%; width: 108%; aspect-ratio: 157.6 / 585; translate: -50%; filter: drop-shadow(0 0 10px #ffc6ee66); }
-.rim { position: absolute; inset: 0; background: url(assets/ui/reel-frame.webp) center / 100% 100% no-repeat; }
-.sign { position: absolute; left: 50%; bottom: 10px; width: 92%; translate: -50%; filter: drop-shadow(0 5px 6px #000a); }
-.ladyreel .tag { right: 50%; top: auto; bottom: 104px; translate: 50%; width: 112px; height: 112px; font-size: 44px; }
-.ladyreel.in { animation: ladyin .7s cubic-bezier(.2, .9, .3, 1.15); } .ladyreel.in .view canvas { animation: rise .9s cubic-bezier(.2, .9, .3, 1.1); } .ladyreel.in .view img { animation: rise .9s cubic-bezier(.2, .9, .3, 1.1), breathe 5.5s 1s ease-in-out infinite; }
-@keyframes ladyin { from { clip-path: inset(100% 0 0); filter: brightness(2.6); } to { clip-path: inset(0); } }
+/* Lian's wild reel, from back to front: night palace, gold frame, Lian (her body stays inside the frame, her head and hair come out over it), the turning lotus seal with her multiplier, the WILD sign */
+.ladyreel { position: absolute; top: 0; width: var(--cw); height: 100%; z-index: 3; transition: opacity .2s; }
+.night, .rim { position: absolute; inset: 4.5% 0 0; background: url(assets/ui/reel-night.webp) center / 100% 100% no-repeat; } .rim { background-image: url(assets/ui/reel-frame.webp); }
+.night::after { content: ""; position: absolute; inset: 2% 6%; background: radial-gradient(60% 34% at 50% 26%, #ffc1f0aa, #ffb0e800), linear-gradient(#0000 52%, #3a0b5ecc 80%); }
+.her { position: absolute; left: -30%; width: 160%; top: 0; height: 100%; overflow: hidden; filter: drop-shadow(0 0 9px #ffc6eeaa);
+  -webkit-mask: linear-gradient(#000 0 0) 50% 62% / 54.4% 84% no-repeat, radial-gradient(43% 25% at 50% 19%, #000 80%, #0000); mask: linear-gradient(#000 0 0) 50% 62% / 54.4% 84% no-repeat, radial-gradient(43% 25% at 50% 19%, #000 80%, #0000); }
+.her canvas { position: absolute; width: 100%; height: 100%; } .her img { position: absolute; max-width: none; }
+.seal { position: absolute; left: 5.4%; right: 5.4%; bottom: 5%; height: 46%; overflow: hidden; } .seal svg { position: absolute; left: 50%; top: 42%; width: 118%; translate: -50% -50%; overflow: visible; }
+.seal .turn { fill: none; animation: turn 18s linear infinite; } .seal .turn + .turn { animation-duration: 12s; animation-direction: reverse; } .seal .halo { stroke: #ff4fdc; stroke-width: 7; opacity: .3; } .seal .line { stroke: #ffdcfb; stroke-width: 1.8; }
+.seal.flare svg { animation: flare .8s ease-out; } @keyframes turn { to { transform: rotate(360deg); } } @keyframes flare { 20% { scale: 1.16; filter: brightness(1.9); } }
+.sign { position: absolute; left: 50%; bottom: 6px; width: 92%; translate: -50%; filter: drop-shadow(0 5px 6px #000a); }
+.ladyreel .tag { right: auto; left: 50%; top: 68.4%; translate: -50% -50%; width: auto; height: auto; background: none; font: 900 78px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #ffe27a; -webkit-text-stroke: 11px #47083f; paint-order: stroke fill; text-shadow: 0 5px 0 #47083f, 0 0 26px #ffb52e; }
+.ladyreel.in { animation: ladyin .7s cubic-bezier(.2, .9, .3, 1.15); } .ladyreel.in .her :is(canvas, img) { animation: rise .9s cubic-bezier(.2, .9, .3, 1.1); } .ladyreel.in .seal svg { animation: sealin 1s .25s cubic-bezier(.2, 1.4, .4, 1) backwards; } .ladyreel.in .tag:not(.pop) { animation: pop .5s .75s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+@keyframes ladyin { from { clip-path: inset(100% -40% 0); filter: brightness(2.6); } to { clip-path: inset(0 -40%); } }
 @keyframes rise { from { transform: translateY(35%) scale(.92); } }
+@keyframes sealin { from { scale: .1; rotate: -200deg; opacity: 0; } }
 .cells.wins .sym:not(.hit), .cells.wins .ladyreel:not(.hit) { opacity: .3; }
-.sym.hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--ch) * 1.08); height: calc(var(--ch) * 1.01); translate: -50% -50%; background: url(assets/fx/symbol_highlight.webp) center / contain no-repeat; animation: hit .6s ease-in-out infinite alternate; }
-.sym.hit img { animation: hit .6s ease-in-out infinite alternate; scale: .76; }
+.sym.hit { isolation: isolate; } .sym.hit::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url(assets/fx/win-frame.svg) center / 100% 100% no-repeat; animation: glow .6s ease-in-out infinite alternate; }  /* behind the symbol, so it never cuts it off */
+.sym.hit img { animation: hit .6s ease-in-out infinite alternate; scale: .84; }
+@keyframes glow { from { filter: brightness(.9); } to { filter: brightness(1.2); } }
 @keyframes hit { to { transform: scale(1.07); filter: brightness(1.15); } }
 .pop { animation: pop .55s cubic-bezier(.3, 1.8, .5, 1); z-index: 2; }
 .hold.pop { animation: none; } .hold.pop img, .hold.pop .tag { animation: pop .55s cubic-bezier(.3, 1.8, .5, 1); }  /* only the flower moves, not its tile */
@@ -119,7 +125,7 @@ table { width: 100%; border-collapse: collapse; } td, th { padding: 5px 8px; tex
 
 /* ---- portrait phones: logo and Lian above the reels, the bar under them, the buttons at the thumb */
 .port { width: 1080px; height: 1920px; --cw: 200px; --ch: 170.6px; --sym: 158px; }
-.port .board { left: -102px; top: calc(548px + var(--dy) * .75); width: 1288.5px; height: 969px; }
+.port .board { left: -102px; top: calc(548px + var(--dy) * .75); --bw: 1288.5px; --bh: 969px; }
 .port .lian { left: 498px; width: 590px; height: 1015px; bottom: auto; top: calc(44px + var(--dy) * .5); }
 .port .logo { left: 14px; top: calc(64px + var(--dy) * .3); width: 570px; }
 .port .fs { left: 100px; top: calc(322px + var(--dy) * .4); width: 400px; height: 182px; grid-template-columns: 96px 176px; } .port .fs small { font-size: 23px; } .port .fs b { font-size: 36px; } .port #fsLeft { font-size: 46px; }
@@ -134,7 +140,7 @@ table { width: 100%; border-collapse: collapse; } td, th { padding: 5px 8px; tex
 @media (max-width: 640px) { .cards { grid-template-columns: 1fr; gap: 16px; } .cards div { padding: 12px 16px 12px 108px; position: relative; text-align: left; min-height: 96px; } .cards img { position: absolute; left: 12px; top: 12px; height: 80px; } .cards b { margin: 0 0 4px; font-size: 18px; } .cards p { font-size: 14px; } .intro { gap: 16px; } .box { padding: 20px 16px; }
   .offer { grid-template-columns: 84px 1fr auto; justify-items: start; align-items: center; text-align: left; padding: 12px; gap: 2px 12px; } .offer img { height: 76px; width: 76px; grid-row: 1 / 4; } .offer b, .offer p { grid-column: 2 / 4; } .offer p { min-height: 0; font-size: 14px; } .offer .btn { padding: 8px 18px; } }
 @media (max-height: 480px) { .cards img { height: 70px; } .cards div { padding: 12px; } .cards b { margin: 4px 0; font-size: 16px; } .cards p { font-size: 12px; } .go { font-size: 15px; } .intro { gap: 10px; } }
-@media (prefers-reduced-motion: reduce) { .lian, .view img, .sym.hit img, .sym.hit::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lian, .seal .turn, .sym.hit img, .sym.hit::after { animation: none; } }
 
 /* Studio intro, which is also the loading screen (loader.js fills the line and fades it out). The timing lives here, so it
    runs smoothly while game.js starts: 0.1 s the studio logo rises out of the dark on a soft white back light, then drifts

@@ -92,12 +92,11 @@ def lid(part):  # the upper lid slides down over the eye, the skin above it stre
     return out
 
 
-def stroke(pic, pts, width, colour):  # a tapered brush line through the points
-    t = np.linspace(0, len(pts) - 1, 160); p = np.array(pts, float); idx = np.arange(len(pts)); c = np.polyfit(idx, p, len(pts) - 1)
-    q = np.stack([np.polyval(c[:, 0], t), np.polyval(c[:, 1], t)], 1); z = 4; im = Image.new("L", (W * z, H * z)); d = ImageDraw.Draw(im)
-    for (x, y), u in zip(q, t / t[-1]):
-        r = width * K * z * (.22 + .78 * np.sin(np.pi * min(1, u * .86 + .1)) ** .8) / 2; d.ellipse([x * K * z - r, y * K * z - r, x * K * z + r, y * K * z + r], fill=255)
-    m = np.asarray(im.resize((W, H), Image.BOX))[..., None] / 255
+def brush(pic, pts, widths, colour, soft=0):  # a smooth line with its own width at every point
+    z, t, i, p = 6, np.linspace(0, len(pts) - 1, 260), np.arange(len(pts)), np.array(pts, float); ox, oy, w, h = round(280 * K), round(108 * K), round(94 * K), round(78 * K)
+    cx, cy = (np.polyval(np.polyfit(i, p[:, k], min(len(pts) - 1, 4)), t) for k in (0, 1)); im = Image.new("L", (w * z, h * z)); d = ImageDraw.Draw(im)
+    for x, y, r in zip((cx * K - ox) * z, (cy * K - oy) * z, np.interp(t, i, widths) * K * z / 2): d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    im = im.resize((w, h), Image.BOX); m = np.zeros((H, W, 1)); m[oy:oy + h, ox:ox + w, 0] = np.asarray(im.filter(ImageFilter.GaussianBlur(soft * K)) if soft else im) / 255
     return pic * (1 - m) + np.array(colour) * m
 
 
@@ -107,17 +106,34 @@ def blank(pic, *shapes, steps=70):  # paints skin over eyes or mouth, taken from
 
 
 LIDS = ([(294, 122.5), (300, 121.8), (313, 124.5), (320, 127.5), (326, 135.5), (325, 138.5), (313, 138.5), (303, 137), (296, 133.5), (293, 128)],
-        [(339.5, 146), (341.5, 141.5), (347, 139.4), (353, 140), (358.5, 143.5), (358, 150), (356, 154), (351, 152.5), (345, 150), (340, 147)])
-LASH, BLUSH = (28, 10, 26), (214, 120, 138)
+        [(339.5, 146), (341.5, 141.5), (347, 139.4), (353, 140), (358.5, 143.5), (358, 148), (355, 150.3), (351, 152.5), (345, 150), (340, 147)])
+LASH, SHADE = (28, 10, 26), (222, 138, 152)
 closed = blank(rgb, *LIDS)
-shut = stroke(stroke(closed, [(292, 125), (300, 132.2), (311, 136), (324, 136)], 3.6, LASH), [(341, 145.5), (346, 149.5), (352, 151.2), (361, 148.6)], 3.4, LASH)
-happy = stroke(stroke(closed, [(291.5, 132), (299, 127.2), (309, 126.4), (324.5, 135.4)], 4, LASH), [(341, 149.5), (346, 144.6), (352, 143.8), (361, 149)], 3.7, LASH)
-# the happy mouth: open, with teeth and tongue
-happy = blank(happy, [(315, 157), (321, 158), (331, 159), (339, 163), (338, 168), (333, 172), (326, 170), (320, 164)])
-up, lowlip = [(316.5, 159.5), (321, 162), (327, 164), (333, 165.2), (339, 164.8)], [(337.5, 169), (334, 173.2), (329.5, 174.2), (324, 171), (319.5, 165.5)]
-mouth = poly(up + lowlip); deep = poly([(318, 160), (339, 164), (338, 168), (320, 164.6)]) * mouth; tongue = poly([(323, 171.5), (328, 168.6), (334, 169.4), (337, 172), (331, 177)], blur=.4) * mouth
-for m, c in ((mouth, (122, 22, 48)), (tongue, (232, 112, 128)), (deep, (255, 250, 250))): happy = happy * (1 - m[..., None]) + np.array(c) * m[..., None]
-happy = stroke(stroke(happy, [(315.5, 158.6), (322, 162.4), (330, 164.8), (340, 164)], 1.5, (112, 26, 44)), [(319, 164.5), (325, 172), (332, 174.6), (338.4, 167)], 1.2, (150, 46, 62))
+rest = (poly([(301.5, 120), (312, 119.5), (328, 131), (328, 139), (296, 139)], [(338, 137), (346, 135.5), (357, 138.5), (359.4, 142), (358, 147), (355.5, 152.6), (351, 153.5), (338, 151)]) > .5) & (closed.min(2) < 120)  # bits of the old lashes on the lids
+rest = grow(rest.astype(float), 1) > .5; closed = np.where(rest[..., None], fill(closed, ~rest & (closed[..., 0] > 175), 40), closed)
+
+
+def lashes(pic, left, right, flicks):  # closed lids: a soft shade, a line that is thin at the nose and full at the outside, and a few fine lashes
+    for pts, w in ((left, (1.2, 3.1, 3.2, 2.3, .6)), (right, (.6, 2, 2.9, 3, 1.1))): pic = brush(brush(pic, [(x, y + 1.6) for x, y in pts], [v * .9 for v in w], SHADE, .5), pts, w, LASH)
+    for f in flicks: pic = brush(pic, f, (1.5, .9, .25), LASH)
+    return pic
+
+
+def spot(x, y, rx, ry): return np.exp(-((xx - x) / rx) ** 2 - ((yy - y) / ry) ** 2)
+
+
+def warp(pic, dx, dy):  # moves parts of the picture by dx, dy units
+    x, y = np.clip((xx - dx) * K, 0, W - 1.001), np.clip((yy - dy) * K, 0, H - 1.001); i, j = y.astype(int), x.astype(int); f, g = (y - i)[..., None], (x - j)[..., None]
+    return (pic[i, j] * (1 - g) + pic[i, j + 1] * g) * (1 - f) + (pic[i + 1, j] * (1 - g) + pic[i + 1, j + 1] * g) * f
+
+
+shut = lashes(closed, [(290.5, 124.5), (296, 130), (304, 133.8), (314, 135.8), (324.5, 135.6)], [(340.8, 146), (345, 149.2), (351, 150.8), (357, 150), (363.5, 147.6)],
+              [[(294, 129), (291.5, 130.2), (288.8, 130.2)], [(299, 132.4), (296.6, 134.4), (294, 135)], [(359, 149.6), (361.5, 151.4), (364, 151.6)]])
+# happy: smiling closed eyes, a light blush and her own mouth with the corners lifted (an open laughing mouth looked cheap)
+happy = warp(closed, -1.5 * spot(317, 159, 5, 4) + 1.2 * spot(338, 164, 4, 4), -1.5 * spot(316.5, 158.5, 4.5, 4) - 1.5 * spot(338.5, 164, 4, 4) + .5 * spot(328, 164, 5, 4))
+red = (.3 * np.clip(spot(303, 146, 11, 5) + spot(352, 157, 5.5, 3.6), 0, 1) * ((rgb[..., 0] > 190) & (rgb[..., 1] > 130)))[..., None]; happy = happy * (1 - red) + np.array((246, 138, 152)) * red
+happy = lashes(happy, [(290.5, 129.6), (298, 127.4), (306, 127.8), (315, 130.6), (324.5, 136.6)], [(340.5, 149.6), (345, 146.4), (351, 145.2), (357, 146.6), (363.5, 149.6)],
+               [[(294, 128.2), (291, 127), (288.6, 124.8)], [(291.5, 129.4), (289, 129.2), (286.8, 127.8)], [(361, 148), (364, 147.4), (366, 145.6)]])
 faces = [rgb, lid(.4), lid(.8), shut, happy]
 strip = np.concatenate([f[FY0:FY1, FX0:FX1] for f in faces], 0)
 Image.fromarray(np.clip(strip, 0, 255).round().astype("uint8")).save(OUT / "faces.webp", quality=95, method=6)
@@ -129,7 +145,9 @@ body = [dict(id="legs", at=[312, 985], rot=[.3, 7, 0]), dict(id="spine", up="leg
         dict(id="armR", up="chest", at=[395, 300], rot=[.5, 7, .55]), dict(id="foreR", up="armR", at=[412, 362], rot=[1.3, 5.2, .3]), dict(id="handR", up="foreR", at=[447, 240], rot=[2.2, 5.2, .42]),
         dict(id="lotus", up="handR", at=[476, 214], rot=[1.6, 4.3, .2], grow=[.035, 2.6, 0])]
 S = lambda bone, r, *pts, f=14, pr=1, layer="front": dict(bone=bone, r=r, f=f, pr=pr, pts=pts, layer=layer)
-shapes = [S("legs", 30, (290, 470), (335, 630), (290, 800), (262, 975)), S("legs", 22, (310, 640), (300, 800), (312, 930), (340, 990)), S("legs", 20, (275, 620), (265, 800)),
+# legs and shoes are firm (pr, small f): the cloth next to them must not pull them along
+shapes = [S("legs", 40, (296, 490), (326, 610), pr=4, f=7), S("legs", 24, (334, 640), (292, 800), pr=4, f=7), S("legs", 17, (284, 810), (256, 950), pr=5, f=6), S("legs", 17, (305, 660), (320, 800), (314, 930), pr=4, f=7),
+          S("legs", 12, (240, 882), (226, 938), pr=8, f=5), S("legs", 15, (244, 945), (260, 985), pr=8, f=5), S("legs", 13, (284, 905), (291, 988), pr=8, f=5), S("legs", 15, (306, 950), (344, 992), pr=8, f=5),
           S("spine", 50, (325, 440), (325, 330)), S("chest", 46, (322, 300), (322, 225)), S("head", 52, (315, 150), (305, 60), pr=2), S("head", 26, (205, 145), (245, 180), pr=2), S("head", 14, (182, 85), (200, 110), pr=2),
           S("armL", 26, (262, 235), (248, 300)), S("armL", 30, (235, 330), (215, 360)), S("foreL", 28, (205, 390), (150, 455)), S("handL", 22, (130, 480), (80, 530), pr=3),
           S("armR", 14, (396, 310), (400, 380)), S("foreR", 24, (412, 355), (445, 250), pr=3), S("handR", 18, (450, 235), (530, 232), pr=3), S("lotus", 30, (478, 200), (480, 165), pr=5, f=9),

@@ -57,8 +57,11 @@ function hud() {
   $("bonusBtn").classList.toggle("on", boost); $("autoLeft").textContent = autoLeft || ""; game.classList.toggle("auto", autoLeft > 0); game.classList.toggle("busy", busy);
 }
 // Lian as a living picture (puppet.js); without WebGL, or when the player wants less motion, the still picture stays
-let lian = null; const SMALL = [245.6, -43.3, 157.6, 585];  // the part of her shown on her wild reel
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) Puppet.load("assets/lian/").then(p => {
+let lian = null; const SMALL = [158, -22, 295, 628.6];  // the part of her shown on her wild reel (1.6 reels wide)
+const turned = (n, path, off = 0) => Array.from({ length: n }, (_, i) => `<path d="${path}" transform="rotate(${i * 360 / n + off})"/>`).join("");
+const ring = s => `<g class="turn"><g class="halo">${s}</g><g class="line">${s}</g></g>`;
+const SEAL = `<svg viewBox="-100 -100 200 200"><defs><radialGradient id="sealGlow"><stop offset=".3" stop-color="#1d0636" stop-opacity=".94"/><stop offset=".82" stop-color="#5a1190" stop-opacity=".8"/><stop offset="1" stop-color="#e052ff" stop-opacity=".75"/></radialGradient></defs><circle r="98" fill="url(#sealGlow)"/>${ring(`<circle r="96"/><circle r="80"/>${turned(8, "M0 -80C24 -64 24 -48 0 -36C-24 -48 -24 -64 0 -80Z")}`)}${ring(`${turned(16, "M0 -84L3.4 -88L0 -92L-3.4 -88Z")}<circle r="38"/>${turned(8, "M0 -60C9 -52 9 -46 0 -38C-9 -46 -9 -52 0 -60Z", 22.5)}`)}</svg>`;  // a lotus seal, drawn in code
+const lianReady = matchMedia("(prefers-reduced-motion: reduce)").matches ? Promise.resolve() : Puppet.load("assets/lian/").then(p => {
   const [w, h] = p.size, v = [-46, -70, w + 92, h + 100], c = document.createElement("canvas"); c.style.cssText = `left:${v[0] / w * 100}%;top:${v[1] / h * 100}%;width:${v[2] / w * 100}%;height:${v[3] / h * 100}%`;
   lianEl.append(c); p.show(c, v); p.mood(+lianEl.dataset.mood); lianEl.classList.add("live"); lian = p; p.onlost = () => { lian = null; lianEl.classList.remove("live"); c.remove(); };
 }).catch(e => console.warn("Lian stays still:", e.message));
@@ -86,14 +89,16 @@ function drawStart() {
   });
 }
 function hold(c, r, stage, pop) {
-  holdEl(c, r)?.remove(); const d = symEl({ name: "W", stage, m: FD.STAGE[stage] }); d.classList.add("hold"); d.dataset.k = `${c},${r}`;
+  holdEl(c, r)?.remove(); const d = symEl({ name: "W", stage, m: FD.STAGE[stage] }); d.classList.add("hold"); d.dataset.k = `${c},${r}`; d.style.setProperty("--c", c); d.style.setProperty("--r", r);
   d.style.left = `calc(var(--cw) * ${c})`; d.style.top = `calc(var(--ch) * ${r})`; if (pop) d.classList.add("pop"); cells.append(d);
 }
 function lady(c, m) {
   let el = ladyEl(c);
-  if (el) { const t = el.querySelector(".tag"); t.textContent = `×${m}`; t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop"); return; }
+  if (el) { const t = el.querySelector(".tag"), o = el.querySelector(".seal"); t.textContent = `×${m}`; t.classList.remove("pop"); o.classList.remove("flare"); void t.offsetWidth; t.classList.add("pop"); o.classList.add("flare"); return; }
   for (let r = 0; r < ROWS; r++) holdEl(c, r)?.remove();
-  el = document.createElement("div"); el.className = "ladyreel in"; el.dataset.c = c; el.style.left = `calc(var(--cw) * ${c})`; el.innerHTML = `<i class="view">${lian ? "<canvas></canvas>" : `<img src="assets/lian-reel.webp" alt="">`}</i><i class="rim"></i><img class="sign" src="assets/ui/wild-sign.webp" alt="${T("Wild")}"><span class="tag">×${m}</span>`; cells.append(el); const cv = el.querySelector("canvas"); if (cv) lian.show(cv, SMALL);
+  el = document.createElement("div"); el.className = "ladyreel in"; el.dataset.c = c; el.style.setProperty("--c", c); el.style.left = `calc(var(--cw) * ${c})`; const [x, y, w, h] = SMALL;
+  el.innerHTML = `<i class="night"></i><i class="rim"></i><i class="her">${lian ? "<canvas></canvas>" : `<img src="assets/lian.webp" alt="" style="left:${-x / w * 100}%;top:${-y / h * 100}%;width:${58200 / w}%">`}</i><i class="seal">${SEAL}</i><img class="sign" src="assets/ui/wild-sign.webp" alt="${T("Wild")}"><span class="tag">×${m}</span>`;
+  cells.append(el); const cv = el.querySelector("canvas"); if (cv) lian.show(cv, SMALL);
 }
 const clearHeld = () => cells.querySelectorAll(".hold, .ladyreel").forEach(e => e.remove());
 async function spinTo(board, respin) {
@@ -259,9 +264,9 @@ async function boot() {
   if (s.round) { // an unfinished round (or the one to replay) plays first
     if (s.round.amount && !BETS.includes(s.round.amount)) BETS = [...BETS, s.round.amount].sort((a, b) => a - b); if (s.round.amount) betIdx = BETS.indexOf(s.round.amount);
     busy = true; hud(); await runRound(s.round); busy = false; hud();
-  }
+  } else { await Promise.race([lianReady, new Promise(r => setTimeout(r, 2500))]); if (!busy && !ladyEl(2)) { lady(2, FD.LIAN); mood(2, true); sound.play("lian", .5); setTimeout(() => { if (!busy) mood(0); }, 2600); } }  // Lian opens the show on the middle reel until the first spin
 }
 if (RGS.social) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = T(n.nodeValue); }
-LOADER.track(["bg", "bg-bonus", "frame", "lian", "lian-reel", "lian/back", "lian/front", "lian/faces", "tile", ...[...IDS, "bonus", "lotus1", "lotus2", "lotus3"].map(n => "sym/" + n), ...["logo", "popup_frame", "display_wide", "display_compact", "reel-night", "reel-frame", "wild-sign", "lian-face"].map(n => "ui/" + n)].map(n => `assets/${n}.webp`));
+LOADER.track(["bg", "bg-bonus", "frame", "lian", "lian/back", "lian/front", "lian/faces", "reels", ...[...IDS, "bonus", "lotus1", "lotus2", "lotus3"].map(n => "sym/" + n), ...["logo", "popup_frame", "display_wide", "display_compact", "reel-night", "reel-frame", "wild-sign", "lian-face"].map(n => "ui/" + n)].map(n => `assets/${n}.webp`));
 LOADER.onGesture(() => sound.init());
 boot();

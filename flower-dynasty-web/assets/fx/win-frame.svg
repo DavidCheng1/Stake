@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 206 176" preserveAspectRatio="none">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#f0b84e"/><stop offset=".55" stop-color="#b8731f"/><stop offset=".8" stop-color="#f3c25c"/><stop offset="1" stop-color="#a8641a"/></linearGradient>
+<radialGradient id="b" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#ffb84d" stop-opacity=".62"/><stop offset=".55" stop-color="#b5173f" stop-opacity=".42"/><stop offset="1" stop-color="#3a0716" stop-opacity=".8"/></radialGradient>
+<linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3ea"/><stop offset="1" stop-color="#e0438f"/></linearGradient>
+<path id="o" d="M24 9H182V17H190V25H198V151H190V159H182V167H24V159H16V151H8V25H16V17H24Z"/>
+<path id="k" d="M14 40V31H22V23H30V15H41"/>
+</defs>
+<use href="#o" fill="url(#b)"/>
+<g fill="none" stroke-linejoin="miter"><use href="#o" stroke="#3b1206" stroke-width="9"/><use href="#o" stroke="#8d1226" stroke-width="6.4"/><use href="#o" stroke="url(#g)" stroke-width="4"/><use href="#o" stroke="#fff6d2" stroke-width=".9" transform="translate(-.7 -.9)"/>
+<g stroke="url(#g)" stroke-width="2"><use href="#k" transform="translate(3.500 3.500)"/><use href="#k" transform="matrix(-1 0 0 1 202.500 3.500)"/><use href="#k" transform="matrix(1 0 0 -1 3.500 172.500)"/><use href="#k" transform="matrix(-1 0 0 -1 202.500 172.500)"/></g></g>
+<g stroke="#5a2408" stroke-width="1.300" stroke-linejoin="round"><g fill="url(#g)"><path d="M72 9Q88 3 103 9Q118 3 134 9Q118 17 103 14Q88 17 72 9Z"/></g><g fill="url(#p)"><path d="M103 14C91 14 84 9 82 3C91 3 99 7 103 14Z"/><path d="M103 14C115 14 122 9 124 3C115 3 107 7 103 14Z"/><path d="M103 14C95 11 91 5 92 -1C98 1 102 7 103 14Z"/><path d="M103 14C111 11 115 5 114 -1C108 1 104 7 103 14Z"/></g><path fill="#fff0c4" d="M103 14C98 10 98 3 103 .4C108 3 108 10 103 14Z"/>
+<path fill="url(#g)" d="M85 167L103 159L121 167L103 175Z"/><path fill="#d31b3f" d="M95 167L103 163L111 167L103 171Z"/></g>
+</svg>
