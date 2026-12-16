@@ -8,6 +8,7 @@ Every note wraps around the end of the loop, and the file runs LAP seconds past 
 [LAP/2, LAP/2 + length] without a gap, whatever silence MP3 adds. The lengths are printed and used in game.js."""
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -185,7 +186,9 @@ def song(name, bpm, lively):
     print(f"  loop length for game.js: {m.n / SR:.5f}")
 
 
+ONLY = sys.argv[1:]  # e.g. `make_audio.py tier coin` writes only these
 def sfx(name, sec, parts, room=1.2):
+    if ONLY and name not in ONLY: return
     m = Mix(sec, False)
     for x, at, vol, pan, wet in parts: m.add(x, at, vol, pan, wet)
     x = m.out(room); x[:, -int(.04 * SR):] *= np.linspace(1, 0, int(.04 * SR)); write("sfx/" + name, x * .9, 96)
@@ -200,8 +203,7 @@ def whoosh(sec, lo, hi):
 
 
 if __name__ == "__main__":
-    song("music-base", 72, False)
-    song("music-bonus", 112, True)
+    if not ONLY: song("music-base", 72, False); song("music-bonus", 112, True)
     sfx("click", .18, [(wood(1500), 0, 1, 0, .1)], .3)
     sfx("spin", .5, [(whoosh(.42, 500, 2200), 0, .8, 0, .15), (wood(700), 0, .35, 0, .2)], .5)
     sfx("stop", .22, [(wood(520), 0, 1, 0, .12), (drum(120, .2, .8), 0, .6, 0, .05)], .3)
@@ -213,3 +215,5 @@ if __name__ == "__main__":
     sfx("lian", 2.4, [(whoosh(.7, 400, 3800), 0, .6, 0, .3), (gong(98, 2.3), .5, .9, 0, .4), (drum(52, 1.2, .8), .5, 1, 0, .2)] + [(a, b + .45, c, d, e) for a, b, c, d, e in run("D5 F5 G5 A5 C6 D6 F6".split(), .045, .35)])
     sfx("start", 3.4, [(gong(73.4, 3.3), 0, 1, 0, .5), (drum(50, 1.4, .8), 0, 1, 0, .25), (drum(50, 1.4, .8), .5, .8, 0, .25)] + [(a, b + .9, c, d, e) for a, b, c, d, e in run("D4 F4 G4 A4 C5 D5 F5 G5 A5 D6".split(), .07, .3, .03)])
     sfx("count", .5, [(wood(1100 + 150 * (i % 2), .1), i * .0625, .5, -.2 + .4 * (i % 2), .05) for i in range(8)], .2)
+    sfx("tier", 2.4, [(drum(54, 1.2, .8), .16, 1, 0, .2), (gong(110, 2.1), .16, .55, 0, .4), (whoosh(.3, 500, 3200), 0, .35, 0, .2)] + [(bell(hz(n), 1.5), .2 + .055 * i, .26, -.5 + .2 * i, .5) for i, n in enumerate("D5 F5 A5 D6 F6 A6".split())])
+    sfx("coin", .5, [(bell(2350, .45), 0, .6, -.1, .15), (bell(3520, .35), .03, .35, .1, .15)], .4)

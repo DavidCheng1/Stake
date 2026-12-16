@@ -2,14 +2,17 @@
    body bones sway and breathe, chains (hair, cloth, tassels) are pulled by wind and by her own movement and swing back like springs.
    const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.hop(); p.smile(1500);   positions in units, the picture is 1000 high */
 const Puppet = (() => {
-  const CELL = 7, TIES = 6, TAU = Math.PI * 2;
+  const TIES = 6, TAU = Math.PI * 2;
   const VS = "attribute vec2 p,t;uniform vec4 v;varying vec2 u;void main(){u=t;gl_Position=vec4((p-v.xy)/v.zw*vec2(2,-2)+vec2(-1,1),0,1);}";
   const FS = "precision mediump float;varying vec2 u;uniform sampler2D s;uniform vec4 g;uniform vec2 z;void main(){vec4 c=texture2D(s,u,-.6);float d=distance(u*z,g.xy)/g.z;c.rgb+=c.rgb*g.w*max(0.,1.-d*d);gl_FragColor=c;}";
   const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const toSegment = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
 
-  async function load(dir) {
-    const [rig, back, front, faces] = await Promise.all([fetch(dir + "rig.json").then(r => r.json()), ...["back", "front", "faces"].map(n => image(dir + n + ".webp"))]);
+  const outside = (pts, x, y) => { // 0 inside an outline, else how far away
+    let inside = false, d = 1e9; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; d = Math.min(d, toSegment(x, y, a, b)); if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }); return inside ? 0 : d; };
+
+  async function load(dir, { parts = ["back", "front", "top"], cell: CELL = 7 } = {}) {  // a rig without `face` has one look and no faces.webp
+    const rig = await fetch(dir + "rig.json").then(r => r.json()), [faces, ...pics] = await Promise.all([rig.face && image(dir + "faces.webp"), ...parts.map(n => image(dir + n + ".webp"))]);
     const gc = document.createElement("canvas"), opt = { alpha: true, antialias: true, premultipliedAlpha: true }, gl2 = gc.getContext("webgl2", opt), gl = gl2 || gc.getContext("webgl", opt);
     if (!gl) throw new Error("no WebGL");
     const [W, H] = rig.size;
@@ -32,12 +35,16 @@ const Puppet = (() => {
     function mesh(img, layer) {
       const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL), c = document.createElement("canvas"); c.width = cols * 4; c.height = rows * 4;
       const x2 = c.getContext("2d", { willReadFrequently: true }); x2.drawImage(img, 0, 0, W / CELL * 4, H / CELL * 4); const px = x2.getImageData(0, 0, c.width, c.height).data;
-      const id = new Map(), rest = [], index = [], bone = [], weight = [], mine = ties.filter(t => t.layer === layer), floats = rig.floats.filter(f => f.layer === layer);
+      const id = new Map(), rest = [], index = [], bone = [], weight = [], mine = ties.filter(t => t.layer === layer), firm = (rig.firm || []).filter(z => z.layer === layer), floats = rig.floats.filter(f => f.layer === layer);
       const vertex = (i, j, f) => {
         const key = j * 999 + i + (f ? (f.i + 1) * 1e6 : 0); if (id.has(key)) return id.get(key);
         const x = i * CELL, y = j * CELL; let best;
         if (f) best = [[1, f.i]];
         else { best = mine.map(t => { const d = t.dist(x, y), o = Math.max(0, d - t.r) / t.f; return [t.pr * Math.exp(-o * o) + 1e-5 / (1 + d * d), t.i]; }).sort((a, b) => b[0] - a[0]).slice(0, TIES); }
+        if (!f && firm.length) { // firm zones win over everything that hangs or swings nearby
+          const g = firm.map(z => [Math.exp(-((outside(z.pts, x, y) / z.f) ** 2)), n.body[z.bone]]).filter(z => z[0] > .02), all = g.reduce((v, z) => v + z[0], 0), part = 1 - g.reduce((v, z) => v * (1 - z[0]), 1), s = best.reduce((v, b) => v + b[0], 0);
+          if (g.length) best = [...g.map(z => [z[0] / all * part, z[1]]), ...best.map(b => [b[0] / s * (1 - part), b[1]])].sort((a, b) => b[0] - a[0]).slice(0, TIES);
+        }
         const sum = best.reduce((v, b) => v + b[0], 0); for (let k = 0; k < TIES; k++) { bone.push(best[k] ? best[k][1] * 4 : 0); weight.push(best[k] ? best[k][0] / sum : 0); }
         rest.push(x, y); id.set(key, rest.length / 2 - 1); return rest.length / 2 - 1;
       };
@@ -60,10 +67,10 @@ const Puppet = (() => {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("shader");
     gl.useProgram(prog); const at = k => gl.getUniformLocation(prog, k), U = { v: at("v"), g: at("g"), z: at("z") }, aP = gl.getAttribLocation(prog, "p"), aT = gl.getAttribLocation(prog, "t");
     gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(U.z, W, H);
-    const layers = [mesh(back, "back"), mesh(front, "front")], fc = document.createElement("canvas"); fc.width = rig.face[2]; fc.height = rig.face[3]; const fx = fc.getContext("2d");
+    const layers = parts.map((n, i) => mesh(pics[i], n)), head = layers[parts.indexOf("front")], fc = document.createElement("canvas"); if (rig.face) [, , fc.width, fc.height] = rig.face; const fx = fc.getContext("2d");
     let faceNow = 0;
     function face(k) { // swaps the part of the picture around eyes and mouth
-      if (k === faceNow) return; faceNow = k; fx.drawImage(faces, 0, -k * rig.face[3]); gl.bindTexture(gl.TEXTURE_2D, layers[1].tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, rig.face[0], rig.face[1], gl.RGBA, gl.UNSIGNED_BYTE, fc); if (gl2) gl.generateMipmap(gl.TEXTURE_2D);
+      if (!rig.face || k === faceNow) return; faceNow = k; fx.drawImage(faces, 0, -k * rig.face[3]); gl.bindTexture(gl.TEXTURE_2D, head.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, rig.face[0], rig.face[1], gl.RGBA, gl.UNSIGNED_BYTE, fc); if (gl2) gl.generateMipmap(gl.TEXTURE_2D);
     }
 
     // ---- movement
@@ -81,13 +88,13 @@ const Puppet = (() => {
       for (const b of rig.body) {
         const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt : 0)) * Math.PI / 180, 1 + wave(b.grow, t) - (legs ? st.squash * .5 : 0), wave(b.x, t), wave(b.y, t) + (legs ? st.y : b.id === "spine" ? st.squash * 60 : 0));
       }
-      const pullY = -(st.vy * .0052) - st.vs * 1.6, w = st.wind + st.gust;
+      const pullY = -(st.vy * .0036) - st.vs * 1.6, w = st.wind + st.gust;
       for (const c of rig.chains) {
         let up = n.body[c.up], a = c.phase;
         c.joints.forEach((j, k) => {
           const i = c.i + k, p = up * 4, ux = M[p] * j.ux - M[p + 1] * j.uy, uy = M[p + 1] * j.ux + M[p] * j.uy, s = a + j.s * .011;
           const fx = w * (Math.sin(t * 1.55 - s) + .45 * Math.sin(t * 2.6 - s * 1.7 + 1.3) + .35 * Math.sin(t * .7 - s * .4)), fy = w * (.75 * Math.sin(t * 1.3 - s * 1.2 + .8) + .4 * Math.sin(t * 2.3 - s * 1.5)) + pullY;
-          j.speed += ((ux * fy - uy * fx) * j.soft * j.k - j.k * j.turn - 5 * j.speed) * dt; j.turn += j.speed * dt; put(i, up, j.at, j.turn, 1, 0, 0); up = i;
+          j.speed += ((ux * fy - uy * fx) * j.soft * j.k - j.k * j.turn - 5 * j.speed) * dt; j.turn = Math.max(-.6, Math.min(.6, j.turn + j.speed * dt)); put(i, up, j.at, j.turn, 1, 0, 0); up = i;
         });
       }
       for (const b of rig.bands) b.pts.slice(1).forEach((q, k, all) => {
@@ -112,10 +119,10 @@ const Puppet = (() => {
     }
 
     // ---- canvases that show her; the same picture is drawn once per size
-    const shows = new Set(); let last = 0, alive = true, cost = 2;  // cost: how long one picture takes, in ms
+    const shows = new Set(); let last = 0, alive = true, paused = false, cost = 2;  // cost: how long one picture takes, in ms
     function frame(now) {
       if (!alive) return; requestAnimationFrame(frame); if (now - last < (cost > 9 ? 30 : 12)) return;  // at most about 80 pictures a second, 30 on slow phones
-      const began = performance.now(), dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (!shows.size) return;
+      const began = performance.now(), dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (!shows.size || paused) return;
       step(dt / 2); step(dt / 2); bend(); const done = new Map();
       for (const s of shows) {
         if (!s.canvas.isConnected) { if (s.seen) shows.delete(s); continue; } s.seen = true;
@@ -126,11 +133,12 @@ const Puppet = (() => {
       cost += (performance.now() - began - cost) * .05;
     }
     const api = {
-      size: rig.size, state: st,
+      size: rig.size, state: st, layers,
       show(canvas, view) { shows.add({ canvas, view, age: 0, seen: false }); },
       mood(m) { st.windTo = [1, 1.15, 1.4, 1.8][m]; st.glowTo = [0, .15, .3, .5][m]; st.tiltTo = [0, -1, -2.2, 1.6][m]; },
       hop(power = 1) { st.vy = -330 * Math.sqrt(power); st.gust = Math.max(st.gust, .8 * power); },
       smile(ms) { if (st.smile <= 0) st.smiled = 0; st.smile = Math.max(st.smile, ms / 1000); },
+      pause(on) { paused = on; },
       onlost: null
     };
     gc.addEventListener("webglcontextlost", () => { alive = false; api.onlost?.(); });

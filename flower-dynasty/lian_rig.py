@@ -2,12 +2,14 @@
 
     python flower-dynasty/lian_rig.py <pack folder>/character/empress_original.png
 
-All positions are in units: the trimmed picture is 1000 high. Writes assets/lian/{back,front,faces}.webp and rig.json.
+All positions are in units: the trimmed picture is 1000 high. Writes assets/lian/{back,front,top,faces}.webp and rig.json;
+`top` is the hanging jewellery, which swings on its own. `firm` zones (face, neckline, waist) follow one bone only and never stretch.
 """
 import json, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from rig_tools import cut_out
 
 OUT = Path(__file__).resolve().parent.parent / "flower-dynasty-web/assets/lian"; OUT.mkdir(exist_ok=True)
 src = Image.open(sys.argv[1]).convert("RGBA")
@@ -41,7 +43,7 @@ def fill(pic, known, steps):  # spreads the known colours into the unknown area
 HAIR = [(205, 183), (262, 187), (262, 205), (250, 208), (240, 221), (237, 240), (236, 260), (234, 263), (234, 277), (224, 270), (196, 266.5), (192.5, 268), (205, 290), (218, 304), (213, 311), (215, 314),
         (173, 327), (170.5, 331), (186, 362), (150, 398), (135, 411), (132, 420), (135, 437), (138, 453), (130, 458), (129, 465), (123, 476), (98, 487), (90, 499), (61, 524), (61, 531), (80, 530),
         (77.5, 543), (100, 546), (106, 531), (113, 508), (114, 530), (122, 530), (136, 510), (142, 490), (140, 500), (136, 530), (128, 558),
-        (111, 590), (100, 601), (82, 632), (68, 665), (53, 705), (47, 728), (49, 741), (44, 758), (30, 765), (-10, 720), (-10, 160), (150, 205), (181, 205), (181, 160), (197, 158)]
+        (111, 590), (100, 601), (82, 632), (68, 665), (53, 705), (47, 728), (49, 741), (44, 758), (30, 765), (-10, 720), (-10, 160), (150, 205), (181, 205), (181, 178.5), (203, 178.5)]
 PETAL = [(8, 545), (46, 545), (46, 606), (34, 613), (8, 613)]  # this petal floats on its own in the front layer
 # the petals around the lotus float in the back layer, so they do not tear its glow
 PETALS = [[(488, 101), (515, 104), (533, 116), (541, 138), (537, 155), (528, 147), (510, 137), (503, 122), (488, 107)], [(529, 165), (550, 161), (583, 161), (583, 206), (560, 216), (537, 215), (537, 208), (555, 204), (562, 190), (554, 176), (529, 172)],
@@ -70,7 +72,11 @@ def save(colour, a, name, box=None, q=90):
     (im.crop(box) if box else im).save(OUT / name, quality=q, method=6)
 
 
-save(np.where(((mask + loose) * alpha > .5)[..., None], rgb, back), back_a, "back.webp"); save(rgb, front, "front.webp")
+save(np.where(((mask + loose) * alpha > .5)[..., None], rgb, back), back_a, "back.webp")
+JEWELS = [[(268, 156), (275, 155.5), (281, 160), (282, 166), (285, 173), (280.5, 182), (278, 185), (281.5, 212), (264.5, 211), (270, 185), (267, 182), (261.5, 174), (266, 167), (267, 162)],  # her earrings and the tassel beside the flower
+          [(349, 170.5), (354, 171), (357, 177), (355.5, 182), (359.5, 189.5), (354, 198), (356, 203), (361, 227.5), (353, 230.5), (346, 228.5), (348.5, 203), (349, 198), (341, 189.5), (346, 182), (345, 177)],
+          [(166.5, 120.5), (172, 120.5), (181, 131), (173, 142), (178.5, 199), (168, 202), (154.5, 199), (165, 142), (156.5, 131)]]
+bare, top = cut_out(Image.fromarray(np.dstack([rgb, front * 255]).round().astype("uint8")), JEWELS, K, cheek=(1,)); bare.save(OUT / "front.webp", quality=90, method=6); top.save(OUT / "top.webp", quality=90, method=6)
 
 # ---- faces: open, two steps of a blink, closed, happy. Only the part around eyes and mouth is stored
 FX0, FY0, FX1, FY1 = [round(v * K) for v in (286, 114, 368, 180)]
@@ -135,7 +141,8 @@ red = (.3 * np.clip(spot(303, 146, 11, 5) + spot(352, 157, 5.5, 3.6), 0, 1) * ((
 happy = lashes(happy, [(290.5, 129.6), (298, 127.4), (306, 127.8), (315, 130.6), (324.5, 136.6)], [(340.5, 149.6), (345, 146.4), (351, 145.2), (357, 146.6), (363.5, 149.6)],
                [[(294, 128.2), (291, 127), (288.6, 124.8)], [(291.5, 129.4), (289, 129.2), (286.8, 127.8)], [(361, 148), (364, 147.4), (366, 145.6)]])
 faces = [rgb, lid(.4), lid(.8), shut, happy]
-strip = np.concatenate([f[FY0:FY1, FX0:FX1] for f in faces], 0)
+plain = np.asarray(bare)[..., :3].astype(float); cut = (np.abs(plain - rgb.round()).sum(2) > 0)[..., None]  # where the right earring was, every face shows what is under it
+strip = np.concatenate([np.where(cut, plain, f)[FY0:FY1, FX0:FX1] for f in faces], 0)
 Image.fromarray(np.clip(strip, 0, 255).round().astype("uint8")).save(OUT / "faces.webp", quality=95, method=6)
 
 # ---- the skeleton. Body bones move by themselves (rot in degrees, x/y in units, every motion = [amount, seconds, phase]); `shapes` say which part of the picture follows which bone
@@ -159,7 +166,7 @@ chains = [C("head", 14, 3.4, (232, 200), (195, 222), (150, 226), (108, 230), (80
           C("head", 32, 2.0, (200, 340), (150, 410), (112, 460), (96, 520), (112, 584), layer="back"), C("head", 12, 3., (118, 440), (84, 462), (70, 494), (36, 497), layer="back", pr=.8),
           C("head", 7, 3.5, (204, 200), (190, 198), (186, 180), (192, 163), layer="back", pr=2), C("chest", 22, 3., (428, 502), (440, 555), (441, 610), (408, 660), layer="back"),
           C("head", 5, 4.5, (278, 40), (264, 8), (238, 4), (215, 26), pr=3), C("head", 9, 3., (374, 135), (388, 180), (379, 232), pr=1.5), C("head", 7, 3.4, (384, 112), (396, 150), (408, 173), pr=1.5),
-          C("head", 13, 5., (169, 122), (168, 150), (166, 198), pr=6, f=6, slack=1.6), C("head", 7, 4.5, (274, 156), (274, 180), (273, 211), pr=6, f=5, slack=1.6), C("head", 7, 4.5, (351, 166), (352, 190), (355, 228), pr=6, f=5, slack=1.6),
+          C("head", 13, 5., (169, 121), (168, 145), (166, 198), layer="top", slack=1.6), C("head", 9, 4.5, (273, 158), (274, 183), (273, 211), layer="top", slack=1.6), C("head", 9, 4.5, (350, 172), (352, 199), (354, 228), layer="top", slack=1.6),
           C("spine", 8, 2.6, (312, 378), (316, 402), (318, 432), pr=5, f=6, slack=1.4), C("spine", 9, 1.8, (338, 404), (346, 440), (352, 486), pr=4, f=8),
           C("foreL", 34, 1.7, (192, 430), (172, 520), (142, 620), (112, 720), (86, 800), (92, 850), id="sleeve"), C("foreL", 12, 1.6, (228, 400), (222, 470), (205, 560), pr=.8),
           C("armR", 30, 1.5, (440, 380), (462, 470), (508, 540), (545, 590), f=16), C("armR", 34, 2., (490, 530), (505, 610), (492, 690), (512, 760), (535, 825), f=16),
@@ -170,5 +177,10 @@ B = lambda a, b, amount, *pts: {"from": a, "to": b, "layer": "back", "r": 10, "f
 bands = [B(("sleeve", 1), ("sleeve", 3), 9, (112, 586), (60, 612), (20, 650), (4, 690), (18, 722), (48, 745)), B(("sleeve", 3), ("skirt", 2), 0, (60, 748), (92, 757), (136, 773), (150, 780))]
 floats = [dict(rect=r, at=a, dx=dx, dy=dy, rot=rot, s=s, layer="front" if a[0] < 100 else "back") for r, a, dx, dy, rot, s in (((495, 100, 545, 156), (520, 126), 7, 10, 9, 5.1), ((533, 160, 600, 216), (560, 188), 8, 9, 8, 6.3), ((398, 208, 433, 243), (417, 226), 5, 7, 8, 4.7),
           ((478, 314, 535, 420), (512, 366), 9, 13, 7, 7.2), ((6, 544, 46, 614), (28, 580), 5, 12, 10, 5.7))]
-(OUT / "rig.json").write_text(json.dumps(dict(size=[round(W / K, 2), 1000], face=[FX0, FY0, FX1 - FX0, FY1 - FY0], faces=len(faces), glow=[480, 180, 85], body=body, shapes=shapes, chains=chains, bands=bands, floats=floats), separators=(",", ":")))
+# firm zones: everything inside follows this one bone exactly, so her face and her body never stretch; outside they fade out over f units
+F = lambda bone, f, *pts: dict(bone=bone, f=f, layer="front", pts=pts)
+firm = [F("head", 9, (196, 112), (180, 92), (196, 62), (226, 62), (262, 46), (300, 24), (338, 44), (352, 92), (363, 118), (364, 158), (352, 178), (330, 192), (302, 180), (284, 164), (262, 152), (252, 172), (226, 178), (200, 176), (178, 152), (200, 126)),
+        F("chest", 7, (284, 192), (302, 190), (318, 206), (331, 214), (372, 236), (400, 254), (407, 290), (396, 318), (384, 334), (302, 334), (292, 300), (283, 262), (301, 233), (284, 214)), F("spine", 16, (302, 348), (383, 348), (378, 378), (292, 378)),
+        F("legs", 8, (262, 442), (328, 442), (345, 500), (356, 560), (363, 615), (360, 650), (340, 690), (330, 740), (318, 830), (314, 900), (330, 950), (352, 985), (342, 996), (300, 994), (230, 970), (215, 935), (235, 870), (262, 810), (268, 740), (280, 690), (292, 640), (290, 590), (282, 540), (265, 505), (252, 470))]
+(OUT / "rig.json").write_text(json.dumps(dict(size=[round(W / K, 2), 1000], face=[FX0, FY0, FX1 - FX0, FY1 - FY0], faces=len(faces), glow=[480, 180, 85], body=body, shapes=shapes, chains=chains, firm=firm, bands=bands, floats=floats), separators=(",", ":")))
 print({p.name: p.stat().st_size // 1024 for p in OUT.iterdir()})

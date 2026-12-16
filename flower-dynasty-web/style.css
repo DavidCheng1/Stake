@@ -11,13 +11,16 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; borde
 button:disabled { opacity: .45; cursor: default; }
 small { font-size: 22px; font-weight: 600; color: var(--soft); }
 
-.backdrop i { position: fixed; inset: 0; background: url(assets/bg.webp) center / cover; transition: opacity 1.2s; }
+.backdrop i { position: fixed; inset: 0; scale: -1 1; /* mirrored: its stone platform is where Lian stands */ background: url(assets/bg.webp) center / cover; transition: opacity 1.2s; }
 .backdrop .warm { background-image: url(assets/bg-bonus.webp); opacity: 0; }
 body.bonus .warm { opacity: 1; }
+.backdrop { position: fixed; inset: 0; transition: transform 1s cubic-bezier(.35, .05, .2, 1); } .backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 45%, #0000, #0a0218d9); opacity: 0; transition: opacity .7s; }
+.tension .backdrop { transform: scale(1.07); } .tension .backdrop::after { opacity: 1; } .cam { position: absolute; inset: 0; transform-origin: 0 0; }
 .game { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; }
 
+/* ---- the stage as in our other games: reels in the middle, logo top left, the character on the right and a little over the frame */
 /* ---- Lian: puppet.js moves her on the canvas (the img is the still version); her mood is also light and colour (0 calm, 1 pleased, 2 delighted, 3 fierce) */
-.lian { position: absolute; left: 0; bottom: 110px; width: 518px; height: 890px; animation: breathe 5.5s ease-in-out infinite; transform-origin: 50% 100%; }
+.lian { position: absolute; left: 1408px; bottom: 166px; width: 492px; height: 845px; scale: -1 1; /* mirrored, so she holds the lotus towards the reels */ z-index: 2; animation: breathe 5.5s ease-in-out infinite; transform-origin: 50% 100%; }
 .lian img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transition: filter .6s; }
 .lian canvas { position: absolute; pointer-events: none; transition: filter .6s; } .lian.live { animation: none; } .lian.live img { display: none; }
 .aura { position: absolute; inset: 4% -12% 20%; border-radius: 50%; background: radial-gradient(closest-side, var(--aura, #a36bff55), transparent); transition: opacity .6s; opacity: .5; }
@@ -29,7 +32,7 @@ body.bonus .warm { opacity: 1; }
 @keyframes hop { 35% { transform: translateY(-26px) rotate(-1.2deg); } }
 
 /* ---- reels */
-.board { position: absolute; isolation: isolate; left: 500px; top: -26px; --bw: 1330px; --bh: 1000px; width: var(--bw); height: var(--bh); }
+.board { position: absolute; isolation: isolate; left: 380px; top: -4px; scale: .872; transform-origin: 0 0; --bw: 1330px; --bh: 1000px; width: var(--bw); height: var(--bh); }
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;  /* over the reels: its corner ornaments reach into the opening. Only the two lotuses at the bottom are left out here, .cells shows them behind the symbols */
   --spot: calc(var(--cw) * .62) calc(var(--ch) * .72); --low: calc(var(--bh) * .2234 + var(--ch) * 3.27); --lotus: linear-gradient(#000 0 0) calc(var(--bw) * .1101 + 1px) var(--low) / var(--spot) no-repeat, linear-gradient(#000 0 0) calc(var(--bw) * .1101 + var(--cw) * 4.38 - 1px) var(--low) / var(--spot) no-repeat, linear-gradient(#000 0 0);
   -webkit-mask: var(--lotus); -webkit-mask-composite: xor; mask: var(--lotus); mask-composite: exclude; }
@@ -38,10 +41,10 @@ body.bonus .warm { opacity: 1; }
 .reel { position: absolute; top: 0; width: var(--cw); height: 100%; overflow: hidden; }
 .strip { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
 .sym { position: relative; width: var(--cw); height: var(--ch); display: grid; place-items: center; transition: opacity .2s, filter .2s; }
-.sym img { width: var(--sym); height: var(--sym); object-fit: contain; filter: drop-shadow(0 6px 5px #000b); }
+.art { position: relative; display: block; width: var(--sym); height: var(--sym); } .sym img { display: block; width: var(--sym); height: var(--sym); object-fit: contain; filter: drop-shadow(0 6px 5px #000b); }
 /* a lotus that stays: covers the spinning reel with exactly the reel's own background, so landing changes nothing; while the others spin it glows */
 .hold, .ladyreel { position: absolute; background: url(assets/reels.webp) calc(var(--cw) * -1 * var(--c)) calc(var(--ch) * -1 * var(--r, 0)) / calc(var(--cw) * 5) calc(var(--ch) * 4); }
-.hold::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #e58cff66, #e58cff00); box-shadow: inset 0 0 0 2px #f1cd7c80; opacity: 0; transition: opacity .35s; } .hold.kept::before { opacity: 1; } .hold img { position: relative; }
+.hold::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #e58cff66, #e58cff00); box-shadow: inset 0 0 0 2px #f1cd7c80; opacity: 0; transition: opacity .35s; } .hold.kept::before { opacity: 1; } 
 .tag { position: absolute; right: 4px; top: 4px; width: 58px; height: 58px; display: grid; place-items: center; background: url(assets/ui/multiplier_badge.webp) center / contain no-repeat; font-size: 24px; font-weight: 800; text-shadow: 0 2px 3px #000a; z-index: 1; }
 /* Lian's wild reel, from back to front: night palace, gold frame, Lian (her body stays inside the frame, her head and hair come out over it), the turning lotus seal with her multiplier, the WILD sign */
 .ladyreel { position: absolute; top: 0; width: var(--cw); height: 100%; z-index: 3; transition: opacity .2s; }
@@ -60,44 +63,43 @@ body.bonus .warm { opacity: 1; }
 @keyframes rise { from { transform: translateY(35%) scale(.92); } }
 @keyframes sealin { from { scale: .1; rotate: -200deg; opacity: 0; } }
 .cells.wins .sym:not(.hit), .cells.wins .ladyreel:not(.hit) { opacity: .3; }
-.sym.hit { isolation: isolate; } .sym.hit::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url(assets/fx/win-frame.svg) center / 100% 100% no-repeat; animation: glow .6s ease-in-out infinite alternate; }  /* behind the symbol, so it never cuts it off */
-.sym.hit img { animation: hit .6s ease-in-out infinite alternate; scale: .84; }
-@keyframes glow { from { filter: brightness(.9); } to { filter: brightness(1.2); } }
-@keyframes hit { to { transform: scale(1.07); filter: brightness(1.15); } }
+.cells.wait .reel:not(.tease) .sym:not([data-id="bonus"]), .cells.wait :is(.hold, .ladyreel) { opacity: .42; } .cells.wait .reel:not(.tease) [data-id="bonus"] .art { animation: swing 1s ease-in-out infinite; }  /* waiting for the next lantern */
+/* a win, symbol by symbol from left to right (--i is the reel, --beat the pause between two): the frame lights up behind the symbol, then it moves.
+   Letters and numbers stretch up a little; every special symbol has its own small movement and a glint */
+.sym.hit { isolation: isolate; } .sym.hit::after { content: ""; position: absolute; inset: 0; z-index: -1; background: url(assets/fx/win-frame.svg) center / 100% 100% no-repeat; animation: lit .34s calc(var(--i) * var(--beat, 95ms)) ease-out backwards; }
+@keyframes lit { from { opacity: 0; transform: scale(.82); filter: brightness(2.6); } 55% { opacity: 1; transform: scale(1.04); filter: brightness(1.7); } }
+.sym.hit .art { scale: .86; transform-origin: 50% 96%; animation: var(--move, stretch) var(--len, .62s) calc(var(--i) * var(--beat, 95ms) + 60ms) ease-in-out backwards; }
+@keyframes stretch { 18% { transform: scale(1.06, .9); } 48% { transform: translateY(-5px) scale(.95, 1.17); } 74% { transform: scale(1.02, .97); } }
+:is([data-id="crown"], [data-id="fan"], [data-id="crystal"], [data-id="elixir"], [data-id="moon"], [data-id^="lotus"], [data-id="bonus"]) { --len: 1s; }
+[data-id="crown"] { --move: crown; } @keyframes crown { 14% { transform: scale(1.05, .92); } 38% { transform: translateY(-13px) rotate(-6deg); } 60% { transform: translateY(-9px) rotate(5deg); } 82% { transform: scale(1.04, .95); } }
+[data-id="fan"] { --move: fan; } @keyframes fan { 20% { transform: rotate(-9deg) scaleX(.93); } 45% { transform: rotate(8deg) scaleX(1.03); } 68% { transform: rotate(-5deg) scaleX(.97); } 86% { transform: rotate(2deg); } }
+[data-id="crystal"] { --move: crystal; } .sym[data-id="crystal"].hit .art { transform-origin: 50% 50%; } @keyframes crystal { 28% { transform: perspective(520px) translateY(-7px) rotateY(30deg); } 66% { transform: perspective(520px) translateY(-5px) rotateY(-24deg); } }
+[data-id="elixir"] { --move: elixir; } @keyframes elixir { 18% { transform: rotate(-8deg); } 40% { transform: rotate(7deg); } 62% { transform: rotate(-4deg) translateY(-4px); } 82% { transform: rotate(2deg); } }
+[data-id="moon"] { --move: moon; } .sym[data-id="moon"].hit .art { transform-origin: 50% 50%; } @keyframes moon { 35% { transform: translateY(-9px) rotate(-8deg) scale(1.04); filter: drop-shadow(0 0 14px #ffe9a8); } 70% { transform: translateY(-3px) rotate(6deg) scale(1.02); } }
+[data-id^="lotus"] { --move: lotus; } .sym[data-id^="lotus"].hit .art { transform-origin: 50% 72%; } @keyframes lotus { 22% { transform: scale(.9, .94); } 52% { transform: scale(1.13, 1.1); filter: drop-shadow(0 0 16px #ff9fe0); } 76% { transform: scale(.98); } }
+[data-id="bonus"] { --move: swing; --len: 1.3s; } .sym[data-id="bonus"] .art { transform-origin: 50% 5%; } @keyframes swing { 16% { transform: rotate(10deg); } 38% { transform: rotate(-8deg); } 60% { transform: rotate(5deg); filter: drop-shadow(0 0 14px #ffc46b); } 82% { transform: rotate(-2deg); } }
+.sym.land .art { animation: var(--move) var(--len) ease-in-out; }
+.sym.hit:is([data-id="crown"], [data-id="fan"], [data-id="crystal"], [data-id="elixir"], [data-id="moon"], [data-id^="lotus"], [data-id="bonus"]) .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, #fff0 42%, #fffc 50%, #fff0 58%) 120% 0 / 280% 100% no-repeat; -webkit-mask: var(--pic) center / contain no-repeat; mask: var(--pic) center / contain no-repeat; animation: glint .7s calc(var(--i) * var(--beat, 95ms) + 240ms) ease-in-out backwards; }
+@keyframes glint { from { background-position: 120% 0; } to { background-position: -30% 0; } }
+.wave { position: absolute; width: 240px; height: 240px; margin: -120px; border-radius: 50%; z-index: 4; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, #0000 46%, #ffb9ec59 74%, #0000); }  /* soft light that runs through the grid when a lotus opens */
 .pop { animation: pop .55s cubic-bezier(.3, 1.8, .5, 1); z-index: 2; }
-.hold.pop { animation: none; } .hold.pop img, .hold.pop .tag { animation: pop .55s cubic-bezier(.3, 1.8, .5, 1); }  /* only the flower moves, not its tile */
+.hold.pop { animation: none; } .hold.pop .art, .hold.pop .tag { animation: pop .55s cubic-bezier(.3, 1.8, .5, 1); }  /* only the flower moves, not its tile */
 @keyframes pop { 0% { transform: scale(.55) rotate(-14deg); filter: brightness(2.4); } }
 .ring { position: absolute; width: 300px; height: 288px; background: url(assets/fx/energy_ring.webp) center / contain no-repeat; }
 .reel.tease::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 50px #ffcf6a99; animation: tease .3s linear infinite alternate; }
 @keyframes tease { to { opacity: .45; } }
 .maths { position: absolute; left: 50%; top: calc(100% + 4px); translate: -50% -50%; width: 420px; height: 135px; display: flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap; background: url(assets/ui/display_wide.webp) center / contain no-repeat; font-weight: 800; animation: pop .35s; }
 .maths em { font-style: normal; color: var(--gold); }
-.floats svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.floats path { fill: none; stroke: #ffe0a0; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
 .petal { position: absolute; width: 46px; height: 46px; background: url(assets/petal.webp) center / contain no-repeat; }
 
 /* ---- logo and free-spin counter */
-.logo { position: absolute; left: 905px; top: -14px; width: 520px; z-index: 1; }
-.logo img { display: block; width: 100%; filter: drop-shadow(0 8px 14px #0009); }
-.fs { position: absolute; left: 84px; bottom: 132px; width: 350px; height: 159px; padding-top: 14px; display: grid; grid-template: auto auto / 80px 160px; place-content: center; justify-items: center; column-gap: 14px; background: url(assets/ui/display_compact.webp) center / 100% 100% no-repeat; z-index: 3; }
+.logo { position: absolute; left: 18px; top: 14px; width: 420px; z-index: 1; }
+.logo::before { content: ""; position: absolute; inset: -22% -14%; background: radial-gradient(closest-side, #1a0730b3, #1a073000); }
+.logo img { position: relative; display: block; width: 100%; filter: drop-shadow(0 8px 14px #0009); }
+.fs { position: absolute; left: 18px; top: 300px; width: 350px; height: 159px; padding-top: 14px; display: grid; grid-template: auto auto / 80px 160px; place-content: center; justify-items: center; column-gap: 14px; background: url(assets/ui/display_compact.webp) center / 100% 100% no-repeat; z-index: 3; }
 .fs small { font-size: 18px; } .fs b { grid-row: 2; font-size: 32px; font-weight: 800; line-height: 1.2; white-space: nowrap; } #fsLeft { font-size: 40px; line-height: 1; color: var(--gold); }
-.demo { position: absolute; right: 10px; top: 8px; font-size: 17px; white-space: nowrap; background: #160a26b3; padding: 4px 14px; border-radius: 8px; z-index: 2; }
-/* ---- bet bar: drawn here, not with the theme's art, so every game can use it; only the colours in :root change */
-.dash { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; padding: 0 40px; display: flex; align-items: center; gap: 24px; }
-.dash::before { content: ""; position: absolute; inset: 0 -100vw; background: linear-gradient(var(--bar), var(--bar2)); border-top: 3px solid var(--gold2); z-index: -1; }
-.ico { flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: #00000040; box-shadow: inset 0 0 0 2px var(--gold2); }
-.ico svg { width: 34px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .ico:hover:not(:disabled) { background: #ffffff1c; }
-.ico[aria-pressed="true"] { background: var(--gold); } .ico[aria-pressed="true"] svg { stroke: var(--night); fill: var(--night); }
-.bonusbtn { flex: none; height: 78px; padding: 0 38px; border-radius: 14px; font-size: 30px; font-weight: 800; white-space: nowrap; background: linear-gradient(#e0336a, #9c1238); box-shadow: inset 0 0 0 3px var(--gold2); }
-.bonusbtn.on { background: linear-gradient(#ffe3a0, #d79a3c); color: #40102a; }
-.stat { display: grid; white-space: nowrap; } .stat b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.balance { min-width: 230px; } .winstat { flex: 1; justify-items: center; } .winstat b { font-size: 46px; line-height: 1.1; color: var(--gold); min-height: 50px; }
-.bet { display: flex; align-items: center; gap: 16px; } .bet span { min-width: 130px; display: grid; justify-items: center; }
-.spin { position: relative; flex: none; width: 158px; height: 158px; margin-top: -56px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #ff9cc3, #d42a68 62%, #8c0f3c); box-shadow: 0 0 0 6px var(--gold2), 0 0 0 12px #40102a, 0 10px 26px #000a; transition: scale .12s; }
-.spin:active { scale: .94; } .spin svg { width: 86px; fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-.busy .spin svg { animation: turn .9s linear infinite; } @keyframes turn { to { rotate: 360deg; } }
-.spin i { position: absolute; font: 800 50px Montserrat, sans-serif; } .auto .spin svg { opacity: 0; }
-
+.msg { position: absolute; left: 0; right: 0; top: 872px; text-align: center; font-size: 24px; font-weight: 800; line-height: 30px; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 4px #000c, 0 0 12px #000a; z-index: 3; pointer-events: none; }
+.demo { position: absolute; right: 10px; bottom: 6px; font-size: 15px; white-space: nowrap; background: #160a26b3; padding: 4px 14px; border-radius: 8px; z-index: 2; }
 /* ---- big moments, dialogs, intro */
 .banner { position: absolute; inset: -50vh -50vw; display: grid; place-items: center; background: #12050bb8; z-index: 5; animation: fade .3s; }
 .plate { position: relative; width: 1000px; height: 765px; padding: 120px 130px 90px; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; animation: pop .5s; }
@@ -112,35 +114,21 @@ body.bonus .warm { opacity: 1; }
 .box { position: relative; width: min(920px, 100%); max-height: 100%; overflow: auto; padding: 28px 30px; border-radius: 18px; background: linear-gradient(#5c0d25, #24040f); border: 3px solid var(--gold2); box-shadow: 0 0 0 5px #40102a, 0 0 0 7px var(--gold2), inset 0 0 0 4px #40102a88; font-size: 16px; font-weight: 500; line-height: 1.5; }
 .box h2 { font-size: 26px; line-height: 44px; color: var(--gold); } .box h3 { margin: 20px 0 6px; font-size: 18px; color: var(--gold); } .box p { margin: 8px 0; } .box small { font-size: 13px; }
 .box .close { position: sticky; float: right; top: 0; z-index: 1; } .close img { display: block; width: 46px; height: 46px; }
-.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 16px; }
-.offer { display: grid; justify-items: center; gap: 6px; padding: 16px; border-radius: 14px; background: #0004; box-shadow: inset 0 0 0 2px #c9913a88; text-align: center; align-content: start; }
-.offer img { height: 120px; width: 120px; object-fit: contain; } .offer b { font-size: 18px; } .offer p { margin: 0; min-height: 4.5em; } .offer strong { font-size: 22px; color: var(--gold); }
 .btn { padding: 12px 26px; border-radius: 10px; font-weight: 800; background: linear-gradient(#e0336a, #9c1238); box-shadow: inset 0 0 0 2px var(--gold); } .btn.plain { background: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; align-items: center; } .row label { flex: 1; min-width: 200px; display: grid; gap: 6px; } input[type=range] { width: 100%; accent-color: var(--pink); }
 table { width: 100%; border-collapse: collapse; } td, th { padding: 5px 8px; text-align: right; border-bottom: 1px solid #ffffff1c; } td:first-child, th:first-child { text-align: left; } td img, .box p img { height: 46px; vertical-align: middle; }
 .lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; } .lines div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; } .lines i { aspect-ratio: 1; background: #ffffff1f; border-radius: 2px; } .lines i.x { background: var(--pink); } .lines span { grid-column: 1 / -1; font-size: 12px; text-align: center; }
-.intro { position: fixed; inset: 0; z-index: 15; display: grid; place-content: center; gap: 26px; padding: 20px; background: #12050bd0; cursor: pointer; text-align: center; transition: opacity .4s; }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); gap: 26px; } .cards div { padding: 22px; border-radius: 18px; background: linear-gradient(#5c0d25, #24040f); border: 3px solid var(--gold2); box-shadow: 0 0 0 5px #40102a; }
-.cards img { height: 150px; } .cards b { display: block; margin: 12px 0 6px; font-size: 21px; color: var(--gold); } .cards p { font-size: 16px; font-weight: 500; line-height: 1.45; } .go { font-size: 20px; animation: tease 1s infinite alternate; }
-
 /* ---- portrait phones: logo and Lian above the reels, the bar under them, the buttons at the thumb */
 .port { width: 1080px; height: 1920px; --cw: 200px; --ch: 170.6px; --sym: 158px; }
-.port .board { left: -102px; top: calc(548px + var(--dy) * .75); --bw: 1288.5px; --bh: 969px; }
-.port .lian { left: 498px; width: 590px; height: 1015px; bottom: auto; top: calc(44px + var(--dy) * .5); }
+.port .board { left: -102px; top: calc(524px + var(--dy) * .75); scale: 1; --bw: 1288.5px; --bh: 969px; }
+.port .lian { z-index: auto; left: 510px; width: 590px; height: 1015px; bottom: auto; top: calc(44px + var(--dy) * .5); }
 .port .logo { left: 14px; top: calc(64px + var(--dy) * .3); width: 570px; }
 .port .fs { left: 100px; top: calc(322px + var(--dy) * .4); width: 400px; height: 182px; grid-template-columns: 96px 176px; } .port .fs small { font-size: 23px; } .port .fs b { font-size: 36px; } .port #fsLeft { font-size: 46px; }
-.port .demo { font-size: 22px; right: 50%; translate: 50%; }
-.port small { font-size: 28px; } .port .stat b { font-size: 40px; } .port .winstat b { font-size: 54px; }
-.port .dash { display: block; height: 372px; padding: 0; } .port .dash > * { position: absolute; }
-.port .balance { left: 40px; top: 24px; } .port .winstat { left: 0; right: 0; top: 18px; } .port .bet { display: block; right: 40px; top: 24px; } .port .bet span { min-width: 150px; justify-items: end; }
-.port .ico { width: 84px; height: 84px; } .port .ico svg { width: 42px; } .port .bet .ico { position: absolute; top: 104px; width: 72px; height: 72px; } .port #betMinus { right: 92px; } .port #betPlus { right: 0; }
-.port #menuBtn { left: 40px; bottom: 58px; } .port .bonusbtn { left: 148px; bottom: 50px; height: 100px; padding: 0 32px; font-size: 34px; } .port .spin { left: 50%; bottom: 30px; translate: -50%; width: 196px; height: 196px; margin: 0; } .port .spin svg { width: 108px; }
-.port #turbo { right: 146px; bottom: 58px; } .port #autoBtn { right: 40px; bottom: 58px; }
+.port .demo { font-size: 22px; right: 50%; bottom: auto; top: 8px; translate: 50%; }
+.port .msg { top: auto; bottom: 390px; font-size: 28px; line-height: 34px; }
 .port .plate { scale: 1.04; }
-@media (max-width: 640px) { .cards { grid-template-columns: 1fr; gap: 16px; } .cards div { padding: 12px 16px 12px 108px; position: relative; text-align: left; min-height: 96px; } .cards img { position: absolute; left: 12px; top: 12px; height: 80px; } .cards b { margin: 0 0 4px; font-size: 18px; } .cards p { font-size: 14px; } .intro { gap: 16px; } .box { padding: 20px 16px; }
-  .offer { grid-template-columns: 84px 1fr auto; justify-items: start; align-items: center; text-align: left; padding: 12px; gap: 2px 12px; } .offer img { height: 76px; width: 76px; grid-row: 1 / 4; } .offer b, .offer p { grid-column: 2 / 4; } .offer p { min-height: 0; font-size: 14px; } .offer .btn { padding: 8px 18px; } }
-@media (max-height: 480px) { .cards img { height: 70px; } .cards div { padding: 12px; } .cards b { margin: 4px 0; font-size: 16px; } .cards p { font-size: 12px; } .go { font-size: 15px; } .intro { gap: 10px; } }
-@media (prefers-reduced-motion: reduce) { .lian, .seal .turn, .sym.hit img, .sym.hit::after { animation: none; } }
+@media (max-width: 640px) { .box { padding: 20px 16px; } }
+@media (prefers-reduced-motion: reduce) { .lian, .seal .turn, .sym .art, .sym.hit::after, .art::after { animation: none !important; } .backdrop { transition: none; } }
 
 /* Studio intro, which is also the loading screen (loader.js fills the line and fades it out). The timing lives here, so it
    runs smoothly while game.js starts: 0.1 s the studio logo rises out of the dark on a soft white back light, then drifts

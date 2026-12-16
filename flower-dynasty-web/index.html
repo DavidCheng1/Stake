@@ -6,6 +6,9 @@
 <title>Flower Dynasty</title>
 <link rel="icon" href="assets/sym/lotus2.webp">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dash.css">
+<link rel="stylesheet" href="winshow.css">
+<link rel="stylesheet" href="scenes.css">
 </head>
 <body>
 <div class="loader" id="loader">
@@ -20,6 +23,7 @@
 <script src="loader.js"></script>
 <div class="backdrop" aria-hidden="true"><i></i><i class="warm"></i></div>
 <div class="game" id="game">
+  <div class="cam" id="cam"><!-- moves closer while a deciding reel is still spinning -->
   <div class="lian" id="lian" data-mood="0" aria-hidden="true"><i class="aura"></i><img src="assets/lian.webp" alt="" draggable="false"></div>
 
   <div class="board" id="board">
@@ -30,17 +34,41 @@
 
   <div class="logo" role="img" aria-label="Flower Dynasty"><img src="assets/ui/logo.webp" alt="" draggable="false"></div>
   <div class="fs" id="fs" hidden><small>Spins</small><small>Bonus win</small><b id="fsLeft">8</b><b id="fsWin"></b></div>
+  </div>
   <div class="demo" id="demoTag" hidden>Prototype: demo rounds, not the final maths</div>
 
+  <div class="msg" id="msg" aria-live="polite">Loading…</div>
+
+  <!-- the dashboard, laid out like Night Drive and Turnstone Forge (dash.css) -->
   <div class="dash">
-    <button class="ico" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <button class="bonusbtn" id="bonusBtn">Bonus</button>
-    <div class="stat balance"><small>Balance</small><b id="balance">–</b></div>
-    <div class="stat winstat"><small id="msg" aria-live="polite">Loading…</small><b id="win"></b></div>
-    <div class="stat bet"><button class="ico" id="betMinus" aria-label="Lower bet"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span><small id="betLabel">Bet</small><b id="bet">–</b></span><button class="ico" id="betPlus" aria-label="Raise bet"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
-    <button class="ico" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
-    <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 1 0 20 13.5M20 3.5V9h-5.5"/></svg><i id="autoLeft"></i></button>
-    <button class="ico" id="autoBtn" aria-label="Autoplay"><svg viewBox="0 0 24 24"><path d="M9 7.5v9l7.5-4.5Z"/><circle cx="12" cy="12" r="9.5"/></svg></button>
+    <button class="bonus-btn" id="bonusBtn" aria-label="Bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"></button>
+    <div class="dash-bar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
+      <div class="stat bal"><small>Balance</small><span id="balance">–</span></div>
+      <div class="stat win"><small>Win</small><span id="win"></span></div>
+      <div class="stat bet" id="betStat"><small id="betLabel">Bet</small><span id="bet">–</span><i class="bet-track"><i class="bet-line" id="betLine"></i></i></div>
+      <div class="bet-arrows">
+        <button id="betPlus" aria-label="Raise bet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5 12 8l7.5 7.5"/></svg></button>
+        <button id="betMinus" aria-label="Lower bet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5 12 16l7.5-7.5"/></svg></button>
+      </div>
+    </div>
+    <button class="spin" id="spin" aria-label="Spin"><span class="spin-bg"></span><svg viewBox="0 0 100 100" aria-hidden="true"><g class="spin-ico"><path id="spinArrow" d="M35.21 81.72 A35 35 0 0 1 25.25 25.25 L20.30 20.30 L45.96 21.28 L38.69 38.69 L33.74 33.74 A23 23 0 0 0 40.28 70.85 Z"/><use href="#spinArrow" transform="rotate(180 50 50)"/></g></svg></button>
+    <div class="side-btns">
+      <button class="rbtn auto" id="autoBtn" aria-label="Autoplay" aria-pressed="false" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.2 10.7h-2.3A6.3 6.3 0 1 1 12 5.7c1.8 0 3.3.7 4.5 1.8L13.4 10.6h7.1V3.5l-2.4 2.4A8.4 8.4 0 0 0 12 3.5Z"/><path d="M10 8.6v6.8l5.4-3.4Z"/></svg><span class="auto-left" id="autoLeft" hidden></span></button>
+      <button class="rbtn" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
+    </div>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <button class="m-row" id="infoBtn"><i class="m-ico">i</i>Game info</button>
+    <label class="m-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v10.6A3.5 3.5 0 1 0 11 17V7h6V3H9Z"/></svg><input aria-label="Music volume" type="range" id="musicVol" min="0" max="100" value="70"></label>
+    <label class="m-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input aria-label="Effects volume" type="range" id="sfxVol" min="0" max="100" value="80"></label>
+    <button class="m-row" id="muteBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><span id="muteText">Sound on</span></button>
+  </div>
+  <div class="auto-menu" id="autoMenu" role="dialog" aria-label="Choose autoplay" hidden>
+    <h3>Autoplay</h3>
+    <p id="autoCost"></p>
+    <div class="am-grid"><button data-n="10">10</button><button data-n="25">25</button><button data-n="50">50</button><button data-n="100">100</button><button data-n="250">250</button><button data-n="500">500</button><button data-n="1000">1000</button><button data-n="Infinity">∞</button></div>
+    <div class="am-foot"><button id="amStart" class="am-start" disabled>Start</button><button id="amClose" class="am-close" aria-label="Close">×</button></div>
   </div>
 
   <div class="banner" id="banner" hidden><div id="fireworks"><i class="fw"></i><i class="fw"></i><i class="fw"></i></div><div class="plate"><small></small><b></b><span></span></div></div>
@@ -49,14 +77,11 @@
 <!-- dialogs: one shell, filled by game.js -->
 <div class="dlg" id="dlg" hidden><div class="box" role="dialog" aria-modal="true"><button class="close" id="dlgClose" aria-label="Close"><img src="assets/ui/close.webp" alt=""></button><div id="dlgBody"></div></div></div>
 
-<div class="intro" id="intro"><div class="cards">
-  <div><img src="assets/sym/lotus1.webp" alt=""><b>Lotuses bloom</b><p>A lotus is wild. Every win it joins opens it one stage, it stays in place and the reels spin again.</p></div>
-  <div><img src="assets/ui/lian-face.webp" alt=""><b>Lian steps in</b><p>After full bloom she fills the whole reel as a wild, starting at ×5.</p></div>
-  <div><img src="assets/sym/bonus.webp" alt=""><b>Lantern Festival</b><p>3 lanterns start 8 free spins. Every lotus stays until the end.</p></div>
-</div><p class="go">Press anywhere to continue</p></div>
 <script src="rgs.js"></script>
 <script src="demo.js"></script><!-- prototype only -->
 <script src="puppet.js"></script>
+<script src="winshow.js"></script>
+<script src="scenes.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

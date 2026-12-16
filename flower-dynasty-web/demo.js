@@ -91,9 +91,17 @@ const DEMO = (() => {
     RGS.init = async () => ({ balance, betLevels: [.1, .2, .4, .6, .8, 1, 2, 3, 4, 5, 10, 20, 50, 100], defaultBet: 1, jurisdiction: {}, round: null });
     RGS.play = async (bet, mode) => { balance -= bet * FD.MODES[mode].cost; const r = DEMO.next || (LIAN && mode === "BASE" ? withLian() : round(mode)); DEMO.next = null; due = bet * r.payoutMultiplier; return { balance, round: r }; };
     RGS.endRound = async () => { balance += due; due = 0; return { balance }; };
+    if (new URLSearchParams(location.search).has("win")) { // http://localhost:8137/?win : buttons that open the win screen at once
+      const bar = document.createElement("div"); bar.style.cssText = "position:fixed;left:8px;top:8px;z-index:12;display:flex;flex-wrap:wrap;gap:6px";
+      Object.entries({ Big: 38.5, Super: 112, Mega: 327.4, Epic: 1284.6, Max: FD.CAP }).forEach(([n, x]) => { const b = document.createElement("button"); b.textContent = n; b.style.cssText = "font:700 15px Montserrat;color:#2a0b3c;background:#ffd884;border-radius:8px;padding:7px 13px";
+        b.onclick = async () => { if (busy || introOpen) return; busy = true; hud(); await WinShow.show(x); busy = false; hud(); }; bar.append(b); });
+      const more = { "Lantern zoom + bonus": () => { for (let i = 0; i < 200000; i++) { const r = round("BOOST"), p = r.state.find(e => e.type === "scatter")?.positions; if (p?.length === 3 && p[2].reel === 4) { DEMO.next = r; break; } } play("BASE"); }, "Total win": async () => { busy = true; await Scenes.total({ top: T("Total win"), amount: 18.4 * bet(), sub: "18.4× your bet", ms: 1800, hold: 2300, cover() {} }); busy = false; hud(); } };
+      for (const n in more) { const b = bar.firstChild.cloneNode(); b.textContent = n; b.onclick = () => { if (!busy && !introOpen) more[n](); }; bar.append(b); }
+      document.body.append(bar);
+    }
   }
   // http://localhost:8137/?lian : every normal spin brings Lian's panel, to look at it without waiting for luck
-  const LIAN = new URLSearchParams(location.search).has("lian"), withLian = () => { for (let i = 0; i < 5000; i++) { const r = round("BASE"); if (r.state.some(e => e.type === "bloom" && e.changes.some(c => c.lian))) return r; } return round("BASE"); };
+  const LIAN = typeof location !== "undefined" && new URLSearchParams(location.search).has("lian"), withLian = () => { for (let i = 0; i < 5000; i++) { const r = round("BASE"); if (r.state.some(e => e.type === "bloom" && e.changes.some(c => c.lian))) return r; } return round("BASE"); };
   return { round, install, TUNE, next: null };
 })();
 if (typeof module !== "undefined") module.exports = { FD, DEMO };

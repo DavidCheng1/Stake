@@ -1,0 +1,27 @@
+/* The win screen (winshow.js). From back to front: the darkened game, the palace scene, canvas 1 (light, lotus, small coins), Lian, canvas 2 (near coins and petals), title and amount */
+.ws { position: fixed; inset: 0; z-index: 10; overflow: hidden; cursor: pointer; animation: fade .3s; transition: opacity .3s; } .ws.out { opacity: 0; }
+.ws > * { position: absolute; inset: 0; } .ws canvas { width: 100%; height: 100%; pointer-events: none; }
+.ws-dim { background: radial-gradient(#22093cd0, #0a0315f4); }
+.ws-scene { clip-path: circle(0 at 50% 42%); } .ws:is([data-step="mega"], [data-step="epic"], [data-step="max"]) .ws-scene { clip-path: circle(120% at 50% 42%); transition: clip-path .6s cubic-bezier(.3, .1, .3, 1); }
+.ws-scene i { position: absolute; inset: -2%; background: url(assets/bg.webp) 50% 30% / cover; animation: wsZoom 14s ease-out both; } .ws-scene .warm { background-image: url(assets/bg-bonus.webp); opacity: 0; transition: opacity .9s; }
+.ws:is([data-step="epic"], [data-step="max"]) .warm { opacity: 1; }
+.ws-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(75% 75% at 50% 38%, #0000 40%, #12031fb0), linear-gradient(#0000 42%, #12031fe0 92%); }
+@keyframes wsZoom { to { transform: scale(1.09); } }
+.ws-flash { background: radial-gradient(closest-side, #fff, var(--glow) 45%, #0000); opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.ws-stage { inset: auto; left: 50%; top: 50%; pointer-events: none; } .ws-stage > * { position: absolute; }
+/* Lian: she rises out of the bursting lotus; from Epic on the camera moves close */
+.ws-lian { left: 50%; top: 28px; width: 939px; height: 1000px; margin-left: -500px; transform-origin: 53% 16%; opacity: 0; transform: translateY(170px) scale(.45); filter: drop-shadow(0 0 22px #ffc9f0a0); }
+.ws-lian > * { position: absolute; max-width: none; } .ws-lian img { width: 100%; height: 100%; }
+.ws:is([data-step="mega"], [data-step="epic"], [data-step="max"]) .ws-lian { opacity: 1; transform: none; transition: transform .7s cubic-bezier(.2, 1.1, .35, 1), opacity .25s; }
+.ws:is([data-step="epic"], [data-step="max"]) .ws-lian { transform: translateY(26px) scale(1.34); transition: transform 2.4s cubic-bezier(.2, .6, .2, 1); } .ws[data-step="max"] .ws-lian { transform: translateY(30px) scale(1.42); }
+/* title and amount */
+.ws-title { left: 0; right: 0; top: 755px; } .ws-name { position: absolute; left: 50%; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 4px; animation: wsFloat 1.5s .6s ease-in-out infinite alternate; }
+.ws-word { position: relative; display: block; flex: none; background: var(--pic) center / 100% 100% no-repeat; filter: drop-shadow(0 8px 10px #0009) drop-shadow(0 0 20px var(--glow)); animation: wsLand .42s cubic-bezier(.25, 1.25, .4, 1) backwards; } .ws-word + .ws-word { animation-delay: .12s; }
+.ws-word::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, #fff0 42%, #fff 50%, #fff0 57%) 130% 0 / 300% 100% no-repeat; -webkit-mask: var(--pic) center / 100% 100% no-repeat; mask: var(--pic) center / 100% 100% no-repeat; animation: wsShine 2.4s .45s ease-in-out infinite; mix-blend-mode: overlay; }
+@keyframes wsLand { from { transform: scale(1.9) rotate(-3deg); opacity: 0; } 40% { opacity: 1; } } @keyframes wsFloat { to { scale: 1.025; } } @keyframes wsShine { 45%, 100% { background-position: -40% 0; } }
+.ws-sum { left: 50%; top: 958px; translate: -50% -50%; display: grid; justify-items: center; min-width: 900px; padding: 6px 130px 46px; background: radial-gradient(closest-side, #14041ff0 35%, #14041f00); }
+.ws-sum b { font-weight: 900; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff0c2; -webkit-text-stroke: 12px #3b0a35; paint-order: stroke fill; text-shadow: 0 5px 0 #3b0a35, 0 0 34px var(--glow); }
+.ws-sum small { position: absolute; bottom: 8px; font-size: 30px; font-weight: 700; color: #ffe9c9; text-shadow: 0 2px 6px #000; opacity: 0; transition: opacity .4s; } .ws.end .ws-sum small { opacity: 1; }
+.ws.tall .ws-title { top: calc(50% + 235px); } .ws.tall .ws-name { flex-direction: column; gap: 0; } .ws.tall .ws-name .ws-word + .ws-word { margin-top: -14px; } .ws.tall .ws-sum { top: calc(50% + 660px); min-width: 1080px; padding: 10px 40px 66px; } .ws.tall .ws-sum small { font-size: 40px; bottom: 12px; }
+.ws.tall .ws-lian { width: 1106px; height: 1178px; margin-left: -570px; top: calc(50% - 1000px); } .ws.tall:is([data-step="epic"], [data-step="max"]) .ws-lian { transform: translateY(40px) scale(1.26); }
+@media (prefers-reduced-motion: reduce) { .ws *, .ws *::after { animation: none !important; transition: none !important; } }
