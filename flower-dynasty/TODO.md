@@ -1,63 +1,47 @@
 # Flower Dynasty: to do
 
-Written down on 2026-12-16, nothing of it is started. "User" = asked for, "idea" = Claude's suggestion, not decided.
+"User" = asked for, "idea" = Claude's suggestion, not decided.
 
-## Next round (user)
+## Waiting for the user (prompts at http://localhost:8137/prompts/)
 
-1. **A lotus that stays looks cut off.** The kept lotus (`.hold` in `style.css`) is a solid box with a straight gold edge.
-   Symbols passing on the reel behind it end hard at that edge, and their tips show above it.
-   - Idea: no box. The lotus floats over the reel with a soft glow, and the reel fades out around it.
-2. **Lian at the bonus: a video instead of the hop.** The user makes it in their own chat, not here (no API costs).
-   First step of the round: prompt and reference pictures on the prompts page (`prompts-animation.md`).
-   - Today's hop: `mood(2, true)` after the lanterns in `game.js`.
-   - Idea: 2 to 3 seconds in her place on the right. She lifts the lotus, it lights up and flies to the middle, where the
-     window builds. First and last picture = exactly her pose in the game, so the live Lian takes over without a jump.
-     Plain green background, camera still, whole body in the picture.
-   - To solve: video without background must also run on iPhones (for example colour and mask side by side, put together in WebGL).
-   - Videos 1 to 3 on the page are older full scenes and do not fit this.
-3. **Lotus window from its own parts.** Cut pieces of one picture look cut. The user is willing to generate the parts.
-   - Write a prompt for one sheet, every part painted whole, with space around it: centre disc, ring, petal, small lotus,
-     leaf pair, perhaps one gold ornament. Reference: `new-art/Background bonus.png`.
-   - **A different sound per part.** Idea: leaves, petals and lotuses each have their own sound, rising in pitch, and a deep
-     gong when the disc closes. Can be made with `make_audio.py`, no costs.
-4. **New total win.** Lian filling the whole screen is too much, and it is just a picture. Preferably made in code.
-   - Idea: no Lian. The bonus room goes dark, the window parts of point 3 come back and form a wreath, the amount counts up
-     in its middle, old Chinese coins fall around it. Needs no extra art.
-5. **The left side of the screen is empty.** A new mechanic or something else, see below. Needs the user's decision.
-6. **The win calculation must not rotate.** The sign under the reels ("0.40 × 3 = 1.20") turns a little when it appears.
-   - Cause: `.maths` in `style.css` uses the animation `pop`, which starts tilted by 14 degrees. Give it its own, only fading
-     in and growing a little. `pop` stays for the other places.
-7. **An own animation for every special symbol,** like the fan or the potion. Today the whole picture only tilts or sways.
-   - Idea: something happens inside the symbol. The fan folds open, the potion sloshes and bubbles, the crown's jewels light up
-     one after another, light runs through the crystal, petals circle the moon, the flame in the lantern flares up.
-   - The fan, the potion and the crown probably need their parts as separate pictures (prompts), the others may work in code.
-8. **Cooler effects in the grid when spinning.** The user's two ideas, try both and compare:
-   - A purple light at the bottom of the grid, behind the symbols, into which they disappear.
-   - The symbols fall: the old ones drop out at the bottom, the new ones fall in from above.
-   - Keep in mind: about 2 seconds per spin, the zoom on the third lantern and turbo must still work.
-9. **Be more creative in general.** Start the round with a few bold ideas for the whole game to choose from, before building.
+1. **The twelve zodiac animals, painted** (`zodiac-animals.png`), optional. Then run `build_zodiac.py` again. Until then simple golden animals from a free font stand in.
 
-## The left side (idea)
+## Waiting for the user's decision
 
-**Moon gate:** a round Chinese garden gate on the left that turns with every spin and shows one picture. Most of the time only
-clouds; sometimes "every lotus opens one step", "one more lotus lands", "win ×2", or Lian looks through it and comes to a reel.
-In the bonus it never shows clouds. On phones it sits small above the reels.
+- **Moon gate:** keep it as it is, or make it explain itself better? The user asked twice what it is for. It carries a large part of the payout: without it the demo pays about half as much in normal play and a fifth in the bonus.
+- **Ideas left, with sketches** at http://localhost:8137/prompts/ideas.html: living night (looks only) and silk painting (changes the maths,
+  so decide before the real maths is made). Not possible: filling something up over many spins, on Stake every spin stands alone.
 
-- It changes the maths, so decide before the real maths is made.
-- It needs art: the gate and 4 or 5 small pictures.
-- Not possible: filling something up over many spins. On Stake every spin is a finished result of its own.
-- Smaller way without new maths: three large lanterns there that light up with the lanterns on the reels.
+## Later (ideas)
 
-## What else could be better (ideas, most important first)
+1. Real maths. Payouts and chances are still made up (roughly: BONUS 103%, SUPER 120% of its price).
+2. Lian is visible twice when she is on a reel. She could leave her place and step onto it.
+3. Sounds and music are synthesized. Listen to them, then replace the most important ones.
+4. Test on a real phone. Replay screen and Stake review run are missing.
 
-1. Real maths. Payouts and chances are still made up, and every feature above depends on them.
-2. The bonus button only shows the studio logo. Nobody can tell that it opens the bonus page.
-3. Letters are as large and colourful as crown and moon. Make them a little smaller and calmer.
-4. Lian is visible twice when she is on a reel. She should leave her place and step onto it.
-5. MEGA and EPIC lie on top of each other for a moment while the win climbs.
-6. Sounds and music are synthesized. Listen to them, then replace the most important ones.
-7. Test on a real phone. Replay screen and Stake review run are missing.
+## Done on 2026-12-17, second round (not judged by the user yet)
 
-## Waiting for the user's permission
+Zodiac wheel in the painted style of the game (petals, leaves, violet and pink; the red one is kept in `new-art/old/zodiac-red`); the user is fine with its multipliers (Dragon x10 1%, Tiger x5 4%,
+Snake, Horse and Monkey x3 20%, the others x2 75%). The rocks beside Lian go on to the right, so nothing is cut off in windows wider than 16:9.
 
-- New art for Lian on the reel, with animation and a more detailed lotus circle.
+## Done on 2026-12-17
+
+Special symbols move and shine each in their own rhythm; living fireworks instead of the painted ones; lotus flowers and lanterns that send rings over the water; zodiac
+wheel in the bonus; the bonus has its own place (palaces, waterfalls, sky full of lanterns) and its own festival song; Lian throws her lotus into the air, it opens and
+the lotus window builds around it; her smile has open eyes; both wheels of the total win are whole.
+
+## Done on 2026-12-16 (fourth round)
+
+Lian with petal and with fan on the reel; wild no longer blinks; free spins by number of lanterns; rich background that lives, platform under Lian; effects of their own
+in all special symbols; gust of petals that changes the world at the start and the end of the bonus; the reel stays filled after Lian leaves.
+
+## Done on 2026-12-16 (third round)
+
+First drawing of Lian on the reel, alive (`build_reel.py`: breathing, hair, earrings, bud in her hands, blink, smile). Lotus window from 41 whole parts, a sound
+per kind, the centre falls in last with the gong. Total win with two wheels turning against each other.
+
+## Done on 2026-12-16 (second round)
+
+Turning reels (chosen by the user; the pond and falling symbols are gone), moon gate that stands still until it gives something,
+letters that hop at rest like in Oh, Lilith, kept lotuses without a box, win calculation without turning, own animation inside every special symbol (the fan folds
+in code, no picture needed), calmer letters, bonus lantern on the bonus button, MEGA and EPIC no longer overlap, total win without Lian.

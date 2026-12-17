@@ -87,9 +87,9 @@ const WinShow = (() => {
   // ---------- one step: its title lands ----------
   const word = (n, k) => `<i class="ws-word" style="--pic:url(${DIR}${n}.webp);width:${art[n].width * k}px;height:${art[n].height * k}px"></i>`;
   function enter(i) {
-    const s = STEPS[i], k = s.size * (port ? 1.26 : 1), old = title.lastElementChild, t = document.createElement("div"), y = port ? 230 : 215; t.className = "ws-name"; t.setAttribute("role", "img"); t.setAttribute("aria-label", g.text(s.key + " win")); t.innerHTML = word(s.key, k) + word("win", k); title.append(t);
+    const s = STEPS[i], k = s.size * (port ? 1.26 : 1), old = title.lastElementChild, t = document.createElement("div"), y = port ? 230 : 215; t.className = "ws-name"; t.setAttribute("role", "img"); t.setAttribute("aria-label", g.text(s.key + " win")); if (old && !RM) t.classList.add("next"); t.innerHTML = word(s.key, k) + word("win", k); title.append(t);
     el.dataset.step = s.key; el.style.setProperty("--glow", `rgb(${s.rgb})`);
-    if (old) old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.45)" }], { duration: RM ? 1 : 260, easing: "ease-in", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
+    if (old) old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.82)" }], { duration: RM ? 1 : 150, easing: "ease-in", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
     g.sound.play("tier", .9, 1.1225 ** i); const scene = !s.lotus;
     st.rate = s.coins; st.raysTo = [.5, .75, .28, .7, .85][i]; st.petalRate = scene ? 3.5 : i ? 2 : 0; st.fire = i > 2 ? i - 2 : 0;
     if (s.lotus) { st.flowerTo = 1; if (RM || st.stage < s.lotus[0]) open(RM ? s.lotus[1] : s.lotus[0]); }

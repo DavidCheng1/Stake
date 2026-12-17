@@ -1,5 +1,5 @@
 /* The big pictures around the reels: start screen, bonus page, bonus start (a lotus window builds itself out of flying pieces and
-   opens again) and the total win with Lian. Its own part, so another game can use it with other art: pictures in assets/scene
+   opens again) and the total win. Its own part, so another game can use it with other art: pictures in assets/scene
    (made by flower-dynasty/build_scenes.py), look in scenes.css. Scenes.use(...) gives it what it needs from the game. */
 const Scenes = (() => {
   const DIR = "assets/scene/", RM = matchMedia("(prefers-reduced-motion: reduce)").matches, rand = (a, b) => a + Math.random() * (b - a), later = ms => new Promise(r => setTimeout(r, ms)), $1 = (e, s) => e.querySelector(s);
@@ -40,49 +40,68 @@ const Scenes = (() => {
   }
   const closeShop = () => { shop.hidden = true; $1(shop, ".sc-stage").innerHTML = ""; };
 
-  // ---------- the lotus window, taken apart: a disc, 8 lotuses, 8 outer petals and 8 pairs of leaves. Measures in pixels of the 1254 x 1254 art ----------
-  const MID = [627.5, 594], DEG = Math.PI / 180, at = (r, a) => [MID[0] + r * Math.sin(a), MID[1] - r * Math.cos(a)];
-  const rim = a => { const t = Math.abs(a) / (22.5 * DEG) % 2; return 446 - 48 * (t > 1 ? 2 - t : t); };
-  const arc = (r, a, b, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return at(r(x), x); });
-  const LEAF = [[398, 98], [447, 104], [480, 150], [520, 128], [566, 140], [532, 184], [494, 240], [468, 254], [446, 238], [416, 190]].map(([x, y]) => [x - MID[0], y - MID[1]]);
-  const PIECES = [{ pts: arc(() => 258, 0, 360 * DEG, 48), ring: 0 }];
-  for (let k = 0; k < 8; k++) {
-    const a = k * 45 * DEG, w = 23 * DEG, o = 20 * DEG; PIECES.push({ pts: [...arc(x => rim(x) + 8, a - w, a + w), ...arc(() => 248, a + w, a - w)], ring: 1, k }, { pts: [...arc(() => 620, a - o, a + o), ...arc(x => rim(x) - 12, a + o, a - o)], ring: 2, k });
-    const turn = ([x, y], n) => n ? turn([-y, x], n - 1) : [x, y], q = k >> 1; PIECES.push({ pts: LEAF.map(([x, y]) => turn([k % 2 ? x : -x, y], q)).map(([x, y]) => [x + MID[0], y + MID[1]]), ring: 3, k });
-  }
-  const pieces = PIECES.map(({ pts, ring, k = 0 }) => {
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x = Math.max(0, Math.min(...xs)), y = Math.max(0, Math.min(...ys)), w = Math.min(1254, Math.max(...xs)) - x, h = Math.min(1254, Math.max(...ys)) - y, pc = v => (v * 100).toFixed(2) + "%";
-    return { ring, k, mid: [(x + w / 2) / 1254, (y + h / 2) / 1254], html: `<i class="sc-piece" style="left:${pc(x / 1254)};top:${pc(y / 1254)};width:${pc(w / 1254)};height:${pc(h / 1254)};background-size:${pc(1254 / w)} ${pc(1254 / h)};background-position:${pc(x / (1254 - w))} ${pc(y / (1254 - h))};clip-path:polygon(${pts.map(([a, b]) => `${pc((a - x) / w)} ${pc((b - y) / h)}`).join(",")})"></i>` };
-  });
+  // ---------- the lotus window: 41 whole parts of six kinds, from back to front. Sizes and places in pixels of a window 1254 wide, the same as PARTS in build_scenes.py ----------
+  // size, distance from the middle, first angle, how many | when the kind begins, time between two parts, time of one part (ms) | its sound, volume and first pitch
+  const KINDS = {
+    petal: { w: 393, h: 328, r: 455, a: 0, n: 8, at: 0, step: 95, ms: 720, play: ["petal", .5, .75] }, leaf: { w: 249, h: 151, r: 500, a: 22.5, n: 8, at: 1250, step: 55, ms: 460, play: ["leaf", .4, .9] },
+    slim: { w: 118, h: 280, r: 340, a: 22.5, n: 8, at: 900, step: 55, ms: 480, play: ["glass", .26, .75] }, lotus: { w: 236, h: 233, r: 345, a: 0, n: 8, at: 1650, step: 85, ms: 480, play: ["plate", .5, 1] },
+    gem: { w: 63, h: 67, r: 452, a: 22.5, n: 8, at: 2350, step: 35, ms: 300, play: ["gem", .2, 1] }, disc: { w: 510, h: 497, r: 0, a: 0, n: 1, at: 2700, step: 0, ms: 520 } };
+  const SCALE = [1, 1.189, 1.335, 1.498, 1.782, 2, 2.378, 2.67]; // the notes of the music (D minor pentatonic), so the parts play along
+  const pieces = Object.entries(KINDS).flatMap(([kind, d]) => Array.from({ length: d.n }, (_, k) => {
+    const deg = d.a + k * 360 / d.n, x = Math.sin(deg * Math.PI / 180) * d.r / 1254, y = -Math.cos(deg * Math.PI / 180) * d.r / 1254, pc = v => (v * 100).toFixed(2) + "%";
+    return { kind, d, k, x, y, html: `<img class="sc-part" src="${DIR}w-${kind}.webp" alt="" draggable="false" style="left:${pc(.5 + x - d.w / 2508)};top:${pc(.5 + y - d.h / 2508)};width:${pc(d.w / 1254)};transform:rotate(${deg}deg)">` };
+  }));
+  // how a part of each kind comes to its place (W = width of the window, dx, dy = the way to the lantern it comes from)
+  const LAND = [{ scale: 1.1, filter: "brightness(1.7)", offset: .8 }, { scale: 1, filter: "brightness(1)" }];
+  const COME = {
+    petal: (p, W, dx, dy) => [{ translate: `${dx}px ${dy}px`, rotate: "-200deg", scale: .12, opacity: 0, filter: "brightness(2)" }, { opacity: 1, offset: .15 }, { translate: `${p.x * W * .45 + dx * .12}px ${p.y * W * .45 + dy * .12}px`, rotate: "-36deg", scale: .95, offset: .56 }, { translate: "0 0", rotate: "0deg", ...LAND[0], opacity: 1 }, { translate: "0 0", rotate: "0deg", ...LAND[1], opacity: 1 }],
+    slim: (p, W) => [{ translate: `${-p.x * W}px ${-p.y * W}px`, scale: .1, opacity: 0, filter: "brightness(2)" }, { opacity: 1, offset: .3 }, { translate: `${p.x * W * .05}px ${p.y * W * .05}px`, ...LAND[0] }, { translate: "0 0", opacity: 1, ...LAND[1] }],
+    leaf: () => [{ scale: 0, rotate: "-70deg", opacity: 0 }, { scale: 1.16, rotate: "7deg", opacity: 1, filter: "brightness(1.5)", offset: .62 }, { scale: 1, rotate: "0deg", opacity: 1, filter: "brightness(1)" }],
+    lotus: () => [{ rotate: "y 200deg", scale: .2, opacity: 0, filter: "brightness(1.8)" }, { opacity: 1, offset: .2 }, { rotate: "y 0deg", ...LAND[0] }, { rotate: "y 0deg", opacity: 1, ...LAND[1] }],
+    gem: () => [{ scale: 0, opacity: 0, filter: "brightness(3)" }, { scale: 2.1, opacity: 1, offset: .55 }, { scale: 1, opacity: 1, filter: "brightness(1)" }],
+    disc: () => [{ scale: 3.4, rotate: "-40deg", opacity: 0, easing: "cubic-bezier(.5, 0, .9, .6)" }, { opacity: 1, offset: .45 }, { scale: 1, rotate: "0deg", opacity: 1 }] };
   const gate = make("gate", `<div class="sc-dim"></div><div class="sc-stage"><i class="sc-rays"></i><div class="sc-win">${pieces.map(p => p.html).join("")}</div><div class="sc-num"><b></b><small></small></div><div class="sc-plate"><b></b><small></small></div><p class="go"></p></div><i class="sc-flash"></i>${drift(14, 1.3)}`);
   const win = $1(gate, ".sc-win"), parts = [...win.children];
 
-  // from = [[x, y]] places on the screen where the pieces come from (the lanterns); cover() runs while nothing behind can be seen
-  async function bonusStart({ from = [], count, word, name, sub, hint, cover, hold = 7000 }) {
+  // the heroine's flower leaves her hand, climbs in an arc to the middle of the window, opens on the way (six steps in assets/win/lotus.webp) and waits there, glowing, until the centre falls in
+  // seed = { x, y, w, img }: place and width on the screen, and the picture it has in her hand
+  function fly(seed, x, y, w, ms) {
+    const e = document.createElement("div"), k = seed.w / w, up = Math.min(seed.y, y) - innerHeight * .07; e.className = "sc-fly"; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
+    e.innerHTML = `<div><i class="glow"></i><img src="${seed.img}" alt="">${[2, 3, 4, 5].map(n => `<i class="step" style="background-position:${n % 3 * 50}% ${n > 2 ? 100 : 0}%"></i>`).join("")}</div>`; gate.append(e); const [inner] = e.children, steps = [...inner.children].slice(1), o = { duration: ms, fill: "both" };
+    e.animate([{ translate: `${seed.x - x}px 0` }, { translate: "0 0" }], { ...o, easing: "cubic-bezier(.45, 0, .35, 1)" });
+    inner.animate([{ translate: `0 ${seed.y - y}px`, scale: k, rotate: "0deg", easing: "cubic-bezier(.2, .7, .4, 1)" }, { translate: `0 ${up - y}px`, scale: k + (1 - k) * .4, rotate: "-9deg", offset: .5, easing: "cubic-bezier(.5, 0, .6, 1)" }, { translate: "0 0", scale: 1, rotate: "0deg" }], o);
+    steps.forEach((s, i) => { const at = i * .2, next = i < steps.length - 1 ? [{ opacity: 1, offset: Math.min(.98, at + .26) }, { opacity: 0 }] : [{ opacity: 1 }]; s.animate([{ opacity: i ? 0 : 1 }, { opacity: i ? 0 : 1, offset: at }, { opacity: 1, offset: at + .1 }, ...next], o); });
+    for (let i = 0; i < 16; i++) setTimeout(() => { if (!e.isConnected) return; const b = inner.getBoundingClientRect(), p = document.createElement("i"), r = Math.random(); p.className = "sc-trail"; p.style.cssText = `left:${b.x + b.width * (.2 + .6 * r)}px;top:${b.y + b.height * .6}px;width:${18 + r * 22}px`; gate.append(p);
+      p.animate([{ rotate: `${r * 360}deg`, opacity: 1 }, { translate: `${(r - .5) * 160 + 40}px ${120 + r * 160}px`, rotate: `${r * 900}deg`, opacity: 0 }], { duration: 1000 + r * 700, easing: "ease-out" }).finished.then(() => p.remove(), () => p.remove()); }, i * ms / 17);
+    return e;
+  }
+
+  // from = [[x, y]] places on the screen where the pieces come from (the lanterns); cover() runs while the petals of the gust hide the reels
+  async function bonusStart({ from = [], seed, count, word, name, sub, hint, cover, hold = 7000 }) {
     const [num, plate, go] = [".sc-num", ".sc-plate", ".go"].map(s => $1(gate, s)), quick = g.turbo() ? .6 : 1;
     num.firstChild.textContent = count; num.lastChild.textContent = word; plate.firstChild.textContent = name; plate.lastChild.textContent = sub; go.textContent = hint; gate.classList.remove("built", "open"); gate.hidden = false; g.unskip();
     const box = win.getBoundingClientRect(), k = box.width / win.offsetWidth, W = win.offsetWidth; if (!from.length) from = [[0, .1], [1, .25], [.02, .9], [.98, .85]].map(([x, y]) => [x * innerWidth, y * innerHeight]);
-    const start = [0, 320, 760, 1420], step = [0, 75, 80, 45], len = [700, 640, 680, 420]; let live = true;
-    const fly = RM ? [] : parts.map((e, i) => {
-      const p = pieces[i], s = from[(i * 3 + p.ring) % from.length], dx = (s[0] - box.left) / k - p.mid[0] * W, dy = (s[1] - box.top) / k - p.mid[1] * W, delay = (start[p.ring] + p.k * step[p.ring]) * quick, a = Math.atan2(p.mid[1] - .474, p.mid[0] - .5);
-      setTimeout(() => { if (live && !gate.hidden) g.sound.play("stop", .22, .9 + i * .03); }, delay + len[p.ring] * quick * .8);
-      if (p.ring === 3) return e.animate([{ scale: 0, rotate: "-50deg", opacity: 0 }, { scale: 1.2, rotate: "6deg", opacity: 1, offset: .65 }, { scale: 1, rotate: "0deg", opacity: 1 }], { duration: len[3] * quick, delay, fill: "backwards", easing: "ease-out" });
-      return e.animate([{ translate: `${dx}px ${dy}px`, rotate: "-230deg", scale: .1, opacity: 0, filter: "brightness(2.2)" }, { opacity: 1, offset: .18 }, { translate: `${Math.cos(a - .7) * 260 + dx * .16}px ${Math.sin(a - .7) * 260 + dy * .16}px`, rotate: "-70deg", scale: .85, filter: "brightness(1.3)", offset: .6 }, { translate: "0 0", rotate: "0deg", scale: 1, opacity: 1, filter: "brightness(1)" }], { duration: len[p.ring] * quick, delay, fill: "backwards", easing: "cubic-bezier(.35, 0, .25, 1)" });
+    let live = true; const lead = seed && !RM ? 900 * quick : 0, flower = lead ? fly(seed, box.x + box.width / 2, box.y + box.height / 2, box.width * .42, lead * 1.12) : null;
+    const come = RM ? [] : parts.map((e, i) => {
+      const p = pieces[i], { at, step, ms, play } = p.d, s = from[p.k % from.length], delay = lead + (at + p.k * step) * quick;
+      if (play) setTimeout(() => { if (live && !gate.hidden) g.sound.play(play[0], play[1], play[2] * SCALE[p.k]); }, delay + ms * quick * .66);
+      return e.animate(COME[p.kind](p, W, (s[0] - box.left) / k - (.5 + p.x) * W, (s[1] - box.top) / k - (.5 + p.y) * W), { duration: ms * quick, delay, fill: "backwards", easing: "ease-out" });
     });
-    setTimeout(cover, RM ? 0 : 500 * quick); if (fly.length) await Promise.race([Promise.all(fly.map(a => a.finished.catch(() => {}))), g.wait(6000)]); live = false; fly.forEach(a => a.finish()); g.unskip();
-    gate.classList.add("built"); g.sound.play("start", .9); await later(RM ? 0 : 350); await g.wait(g.turbo() ? Math.min(hold, 1600) : hold); g.unskip();
-    // it opens like a flower: every piece glides outwards past the camera
-    gate.classList.add("open"); g.sound.play("lotus", .7, .9);
-    if (!RM) await Promise.race([later(1100), Promise.all(parts.map((e, i) => { const p = pieces[i], x = p.mid[0] - .5, y = p.mid[1] - .474; return e.animate([{ translate: "0 0", scale: 1, opacity: 1 }, { translate: `${x * 2300}px ${y * 2300}px`, scale: p.ring ? 1.9 : 3, rotate: `${p.ring ? 35 : 0}deg`, opacity: 0 }], { duration: 760, delay: [0, 110, 60, 20][p.ring], fill: "both", easing: "cubic-bezier(.45, 0, .8, .6)" }).finished.catch(() => {}); }))]);
-    else await later(200);
+    if (come.length) await Promise.race([Promise.all(come.map(a => a.finished.catch(() => {}))), g.wait(6000 + lead)]); live = false; come.forEach(a => a.finish()); g.unskip(); flower?.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.5 }], { duration: 260, fill: "forwards" }).finished.then(() => flower.remove(), () => flower.remove());
+    // the middle is the last part: it falls in with the gong, and everything around it feels the blow
+    gate.classList.add("built"); g.sound.play("start", .9); if (!RM) parts.forEach((e, i) => { const p = pieces[i]; if (p.d.r) e.animate([{ translate: "0 0" }, { translate: `${p.x * 62}px ${p.y * 62}px`, offset: .22 }, { translate: "0 0" }], { duration: 620, easing: "ease-out" }); }); await later(RM ? 0 : 350); await g.wait(g.turbo() ? Math.min(hold, 1600) : hold); g.unskip();
+    // a strong wind takes it apart: the petals are blown away from left to right, and behind them the world is another one (g.gust)
+    gate.classList.add("open"); g.sound.play("lotus", .5, .9); const ms = g.turbo() ? 1400 : 2300, wind = g.gust({ ms, cover });
+    if (!RM) parts.forEach(e => { const p = pieces[parts.indexOf(e)], r = Math.random(), far = 1500 + r * 900; e.animate([{ translate: "0 0", rotate: "0deg", scale: 1, opacity: 1 }, { translate: `${18 + p.x * 40}px ${-10 - r * 14}px`, rotate: `${4 + r * 6}deg`, offset: .22 }, { opacity: 1, offset: .7 }, { translate: `${far}px ${p.y * 700 + (r - .6) * 620}px`, rotate: `${p.d.r ? 160 + r * 320 : 70}deg`, scale: p.d.r ? .8 + r * .7 : 1.5, opacity: 0 }], { duration: ms * (.42 + r * .1), delay: ms * (.06 + (p.x + .5) * .16 + (p.d.r ? 0 : .06)), fill: "both", easing: "cubic-bezier(.5, 0, .8, .7)" }); });
+    await Promise.race([wind, later(ms + 1500)]);
     gate.hidden = true; parts.forEach(e => e.getAnimations().forEach(a => a.cancel()));
   }
 
-  // ---------- the total of a bonus: Lian on her lotus ----------
-  const sum = make("total", `<div class="sc-scene"><i></i></div>${drift(16, 1.2)}<div class="sc-stage"><div class="sc-sum"><small></small><b></b><span></span></div></div>`);
-  async function total({ top, amount, sub, ms, hold, cover }) {
+  // ---------- the total of a bonus: the lotus window turns behind the amount ----------
+  const sum = make("total", `<div class="sc-scene"><i class="sc-rays"></i><i class="sc-wheel"></i><i class="sc-wheel in"></i><i class="sc-shade"></i></div>${drift(9, 1.1)}${drift(15, 1.2).replaceAll("<i ", `<i class="sc-coin" `)}<div class="sc-stage"><div class="sc-sum"><small></small><b></b><span></span></div></div>`);
+  async function total({ top, amount, sub, ms, hold, cover, after }) {
     const [a, b, c] = $1(sum, ".sc-sum").children; a.textContent = top; c.textContent = sub; g.fit(b, port ? 940 : 1000, port ? 150 : 128, g.money(amount)); b.textContent = g.money(ms ? 0 : amount); sum.classList.remove("out", "end"); sum.hidden = false; g.sound.duck(true); g.unskip(); setTimeout(cover, 450);
-    if (ms) { g.sound.play("winbig", .8); await later(350); await g.count(b, amount, ms); g.unskip(); } b.textContent = g.money(amount); sum.classList.add("end"); await g.wait(hold); sum.classList.add("out"); await later(RM ? 0 : 380); sum.hidden = true; g.sound.duck(false); g.unskip();
+    if (ms) { g.sound.play("winbig", .8); await later(350); await g.count(b, amount, ms); g.unskip(); } b.textContent = g.money(amount); sum.classList.add("end"); await g.wait(hold); sum.classList.add("out"); const back = after?.(); await later(RM ? 0 : 380); sum.hidden = true; g.sound.duck(false); g.unskip(); await back;
   }
   return { fit, use(o) { g = o; }, live, intro, openShop, closeShop, shopOpen: () => !shop.hidden, bonusStart, total, el: [gate, sum] };
 })();

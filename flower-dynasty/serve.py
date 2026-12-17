@@ -43,4 +43,5 @@ class Fresh(SimpleHTTPRequestHandler):
         new.replace(file); self.answer(200, "Saved")
 
 
+ThreadingHTTPServer.request_queue_size = 128  # the game asks for about 70 files at once; with the usual 5 Windows refuses some of them
 if __name__ == "__main__": ThreadingHTTPServer(("127.0.0.1", 8137), Fresh).serve_forever()

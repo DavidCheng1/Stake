@@ -109,9 +109,7 @@ left = np.where(a[cy, :cx] > 40)[0].max(); right = cx + np.where(a[cy, cx:] > 40
 top = np.where(a[:cy, x] > 40)[0].max(); bot = cy + np.where(a[cy:, x] > 40)[0].min()
 print("frame opening %:", [round(100 * v, 2) for v in (left / fr.width, top / fr.height, right / fr.width, bot / fr.height)], fr.size)
 save(fr, "frame.webp")
-save(load("environment/background.png").convert("RGB").transpose(Image.FLIP_LEFT_RIGHT), "bg.webp", 82)
-warm = np.array(load("environment/background_palace_original.png").convert("RGB").transpose(Image.FLIP_LEFT_RIGHT), dtype=float)
-warm = np.clip(warm @ np.array([[1.12, .10, .0], [.22, .86, .0], [.38, .12, .46]]), 0, 255); save(Image.fromarray(warm.astype("uint8")), "bg-bonus.webp", 82)
+# the backgrounds bg.webp and bg-bonus.webp: build_world.py
 # behind the symbols: the night palace, out of focus and dark, every reel rounded like a drum (one picture for all 5 x 4 places)
 w, h = 1290, 880; night = load("environment/background.png").convert("RGB").crop((430, 165, 1250, 724)).resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(11))
 n = np.asarray(night) / 255; n = n * .62 + n.mean(2, keepdims=True) * np.array([.30, .14, .46]); n = .50 * n ** 1.25

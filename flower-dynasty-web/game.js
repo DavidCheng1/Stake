@@ -1,12 +1,12 @@
 // Flower Dynasty: shows the rounds it is given (RGS, or demo.js while there is no maths) and never decides an outcome.
 const $ = id => document.getElementById(id), T = s => RGS.socialText(s), game = $("game"), cells = $("cells"), floats = $("floats"), lianEl = $("lian");
-const { REELS, ROWS, LINES, PAY, MODES, FREE, CAP } = FD;
+const { REELS, ROWS, LINES, PAY, MODES, CAP, ZODIAC } = FD, FREE = Object.values(FD.FREE).join(", ").replace(/, (\d+)$/, " or $1"); // "8, 10 or 12"
 const times = v => `${v.toLocaleString(RGS.lang, { maximumFractionDigits: 2 })}×`;
 const IDS = ["crown", "fan", "crystal", "elixir", "moon", "A", "K", "Q", "J", "10"], LOTUS = s => `lotus${s}`;
 const OFFERS = {
   BOOST: { name: "Lantern Luck", look: "amber", art: "lantern", text: "Bonus chance about four times as high, on every spin, until you turn it off." },
-  BONUS: { name: "Lantern Festival", look: "rose", art: "full", text: `${FREE} free spins. Every lotus stays until the end.` },
-  SUPER: { name: "Lian's Festival", look: "violet", art: "her", text: `${FREE} free spins with Lian on the middle reel from the start.` },
+  BONUS: { name: "Lantern Festival", look: "rose", art: "full", text: `${FREE} free spins with the zodiac wheel. Every lotus stays.` },
+  SUPER: { name: "Lian's Festival", look: "violet", art: "her", text: "Like Lantern Festival, with Lian on the middle reel from the start." },
 };
 let balance = 0, BETS = [1], betIdx = 0, busy = true, loading = true, boost = false, turbo = false, autoLeft = 0, fast = false, introOpen = true;
 let reels = [], lianMood = 0, inBonus = false;
@@ -30,7 +30,7 @@ addEventListener("resize", fit); fit();
 
 // ---------- sound: the music files run half a second past the loop, so the loop points never touch MP3 silence ----------
 const sound = (() => {
-  const LOOP = { "music-base": 53.33333, "music-bonus": 34.28571 }, SFX = ["click", "spin", "stop", "win", "winbig", "lotus", "bonus", "tease", "lian", "start", "count", "tier", "coin"];
+  const LOOP = { "music-base": 53.33333, "music-bonus": 60.95238 }, SFX = ["click", "spin", "stop", "win", "winbig", "lotus", "bonus", "tease", "lian", "start", "count", "tier", "coin", "petal", "glass", "leaf", "plate", "gem", "gust"];
   const saved = (() => { try { return JSON.parse(localStorage.getItem("flowerDynasty.sound")) || {}; } catch { return {}; } })();
   const st = { muted: !!saved.muted, music: saved.music ?? 70, sfx: saved.sfx ?? 80 }, buf = {};
   let ctx, master, mBus, sBus, cur, want;
@@ -66,7 +66,9 @@ function hud() {
   $("bonusBtn").classList.toggle("on", boost); $("autoLeft").textContent = autoLeft === Infinity ? "∞" : autoLeft; $("autoLeft").hidden = !autoLeft; $("autoBtn").setAttribute("aria-pressed", autoLeft > 0); game.classList.toggle("busy", busy);
 }
 // Lian as a living picture (puppet.js); without WebGL, or when the player wants less motion, the still picture stays
-let lian = null; const SMALL = [158, -22, 295, 628.6];  // the part of her shown on her wild reel (1.6 reels wide)
+let lian = null;
+// the drawings for her wild reel (flower-dynasty/build_reel.py makes the folders); they take turns, one after the other
+const LADIES = [2, 3, 1].map(n => ({ dir: `assets/reel/${n}/`, p: null })); let ladyTurn = 0;
 const turned = (n, path, off = 0) => Array.from({ length: n }, (_, i) => `<path d="${path}" transform="rotate(${i * 360 / n + off})"/>`).join("");
 const ring = s => `<g class="turn"><g class="halo">${s}</g><g class="line">${s}</g></g>`;
 const SEAL = `<svg viewBox="-100 -100 200 200"><defs><radialGradient id="sealGlow"><stop offset=".3" stop-color="#1d0636" stop-opacity=".94"/><stop offset=".82" stop-color="#5a1190" stop-opacity=".8"/><stop offset="1" stop-color="#e052ff" stop-opacity=".75"/></radialGradient></defs><circle r="98" fill="url(#sealGlow)"/>${ring(`<circle r="96"/><circle r="80"/>${turned(8, "M0 -80C24 -64 24 -48 0 -36C-24 -48 -24 -64 0 -80Z")}`)}${ring(`${turned(16, "M0 -84L3.4 -88L0 -92L-3.4 -88Z")}<circle r="38"/>${turned(8, "M0 -60C9 -52 9 -46 0 -38C-9 -46 -9 -52 0 -60Z", 22.5)}`)}</svg>`;  // a lotus seal, drawn in code
@@ -74,6 +76,8 @@ const lianReady = matchMedia("(prefers-reduced-motion: reduce)").matches ? Promi
   const [w, h] = p.size, v = [-46, -70, w + 92, h + 100], c = document.createElement("canvas"); c.style.cssText = `left:${v[0] / w * 100}%;top:${v[1] / h * 100}%;width:${v[2] / w * 100}%;height:${v[3] / h * 100}%`;
   lianEl.append(c); p.show(c, v); p.mood(+lianEl.dataset.mood); lianEl.classList.add("live"); lian = p; p.onlost = () => { lian = null; lianEl.classList.remove("live"); c.remove(); };
 }).catch(e => console.warn("Lian stays still:", e.message));
+const ladyReady = matchMedia("(prefers-reduced-motion: reduce)").matches ? Promise.resolve() : Promise.all(LADIES.map(l => Puppet.load(l.dir, { parts: ["front", "top"], cell: 12 }).then(p => { l.p = p; p.onlost = () => { l.p = null; }; }).catch(e => console.warn("Lian on the reel stays still:", e.message))));
+const everyLian = f => [lian, ...LADIES.map(l => l.p)].forEach(p => p && f(p));
 function mood(m, hop) { lianEl.dataset.mood = m; if (lian) { lian.mood(m); if (hop) { lian.hop(m > 1 ? 1.3 : .7); if (m < 3) lian.smile(m > 1 ? 2600 : 1500); } return; } if (hop) { lianEl.classList.remove("hop"); void lianEl.offsetWidth; lianEl.classList.add("hop"); } }
 async function countTo(el, to, ms, from = 0) {
   const stop = ms > 500 ? sound.play("count", .25) : null, t0 = performance.now();
@@ -81,19 +85,42 @@ async function countTo(el, to, ms, from = 0) {
   stop?.(); el.textContent = money(to);
 }
 
+// the bonus begins with Lian: her hand sinks, flicks up, and her lotus flies off (scenes.js takes it from there). Gives its place on the screen, or nothing if she cannot move
+async function toss() {
+  if (!lian || turbo || STILL) return null; lian.smile(3200); lian.state.vs += 1.1; const p = await Promise.race([lian.toss(), new Promise(r => setTimeout(r, 1500))]); if (!p) return null;
+  const b = lianEl.querySelector("canvas").getBoundingClientRect(), [w, h] = lian.size, [vx, vy, vw, vh] = [-46, -70, w + 92, h + 100], k = b.height / vh; sound.play("lotus", .8, 1.1);
+  return { x: b.right - (p[0] - vx) * k, y: b.top + (p[1] - vy) * k, w: 118 * k, img: "assets/lian/flower-fly.webp" };  // she is shown mirrored
+}
+
 // ---------- the win screen (winshow.js): Lian on the side rests while it is open ----------
 WinShow.use({ cap: CAP, sound, times, text: T, money: x => money(RGS.roundMoney(x * bet())), turbo: () => turbo, skipped: () => fast, unskip: () => { fast = false; }, wait: ms => wait(ms),
-  begin: () => { fast = false; sound.duck(true); lian?.pause(true); }, end: () => { sound.duck(false); lian?.pause(false); } });
-Scenes.use({ sound, text: T, money, turbo: () => turbo, skipped: () => fast, unskip: () => { fast = false; }, wait: ms => wait(ms), count: (...a) => countTo(...a), fit: (...a) => fitText(...a), lian: () => lian }); lianReady.then(() => Scenes.live(Scenes.intro, lian));
+  begin: () => { fast = false; sound.duck(true); everyLian(p => p.pause(true)); }, end: () => { sound.duck(false); everyLian(p => p.pause(false)); } });
+// the world around the reels (world.js): places are pixels of the background picture
+const gust = ({ dir = 1, ms, cover, power }) => { // the wind also goes through Lian's hair and over the reels
+  sound.play("gust", .9 * (power || 1)); everyLian(p => { p.state.gust = 5 * (power || 1); }); if (!STILL) reels.forEach(({ strip }, c) => [...strip.children].forEach((e, r) => e.firstChild?.animate([{ rotate: "0deg", translate: "0 0" }, { rotate: `${dir * 9}deg`, translate: `${dir * 10}px 0`, offset: .3 }, { rotate: `${dir * 5}deg`, translate: `${dir * 5}px 0`, offset: .6 }, { rotate: "0deg", translate: "0 0" }], { duration: (ms || 2300) * .6, delay: (ms || 2300) * (.14 + (dir > 0 ? c : 4 - c) * .05 + r * .01), easing: "ease-in-out" })));
+  return World.gust({ dir, ms, cover, power });
+};
+World.use({ size: [1672, 941], petal: "assets/petal.webp", lantern: "assets/world/lantern1.webp", skyLantern: "assets/world/lantern-sky.webp",
+  lanterns: [[90, 600, 34, 0], [215, 562, 24, 2], [420, 578, 26, 4], [330, 640, 42, 1], [130, 720, 62, 5], [480, 700, 54, 3], [1180, 566, 24, 2.4], [1400, 592, 30, .8], [1560, 640, 44, 3.6], [1440, 740, 64, 1.7], [700, 588, 28, 2.8], [950, 640, 42, .4], [706, 768, 60, 4.4], [1610, 800, 84, 2.2]],
+  rising: [[60, 13, 13], [260, 10, 10], [400, 18, 17], [520, 11, 11], [1150, 12, 11], [1330, 20, 18], [1460, 11, 10], [1600, 15, 14], [700, 10, 10], [980, 14, 13]],
+  night: { shore: 400, every: [3.5, 7], spots: [[190, 165, 95], [325, 178, 55, .8], [868, 270, 120], [670, 300, 45, .7], [1080, 300, 45, .7], [400, 285, 40, .7], [1555, 240, 50, .7], [160, 545, 70, .6], [325, 755, 120, .6], [1300, 675, 90, .6]],
+    sky: { wide: [[1388, 100, 112], [1258, 150, 66], [1500, 70, 80], [540, 128, 66], [1330, 190, 60], [1180, 70, 50]], tall: [[700, 70, 52], [655, 105, 38], [780, 42, 36], [1015, 40, 36]] },
+    lotus: [[325, 800, 1, 45], [1300, 690, .62, 30], [163, 562, .5, 20], [1478, 588, .42, 15], [293, 558, .32, 6]],
+    water: [[470, 430], [1200, 430], [1330, 520], [1350, 590], [1470, 612], [1385, 690], [1378, 745], [1250, 770], [1100, 800], [1000, 870], [960, 941], [500, 941], [490, 880], [470, 836], [575, 812], [560, 775], [480, 775], [500, 740], [440, 722], [400, 690], [270, 690], [205, 640], [228, 580], [225, 520], [250, 470]],
+    holes: [[295, 553, 35, 12], [1300, 665, 82, 40], [1010, 742, 108, 26], [1180, 702, 58, 18], [585, 765, 60, 18], [262, 628, 65, 13], [435, 638, 50, 11], [1170, 660, 45, 12]] },
+  fest: { shore: 536, every: [2, 4.2], spots: [[135, 180, 110, .8], [300, 270, 80, .7], [1385, 330, 70, .7], [1545, 250, 120, .8], [1290, 60, 100, .6], [450, 140, 60, .7], [1480, 470, 110, .7], [840, 210, 250, .35]],
+    sky: { wide: [[1165, 100, 66], [1392, 120, 108], [540, 190, 66], [1325, 220, 72], [1180, 60, 52], [1560, 80, 84]], tall: [[640, 70, 42], [1040, 62, 42], [1035, 330, 48], [640, 340, 48]] },
+    lotus: [[330, 655, .5, 12], [130, 745, .7, 18], [480, 722, .6, 14], [1440, 768, .7, 18], [1560, 657, .5, 12], [706, 793, .66, 16], [950, 657, .5, 12]], water: [[0, 575], [130, 545], [1360, 545], [1672, 578], [1672, 941], [0, 941]], holes: [] } });
+Scenes.use({ gust, sound, text: T, money, turbo: () => turbo, skipped: () => fast, unskip: () => { fast = false; }, wait: ms => wait(ms), count: (...a) => countTo(...a), fit: (...a) => fitText(...a), lian: () => lian }); lianReady.then(() => Scenes.live(Scenes.intro, lian));
+Zodiac.use({ animals: ZODIAC, sound, text: T, wait: ms => wait(ms), quick: () => fast || turbo });
 
 // ---------- reels ----------
 const idOf = x => x.name === "W" ? LOTUS(x.stage) : x.name === "S" ? "bonus" : x.name;
 function symEl(x) {
   const d = document.createElement("div"), id = idOf(x); d.className = "sym"; d.dataset.id = id;
-  if (id !== "L") d.innerHTML = `<span class="art" style="--pic:url(assets/sym/${id}.webp)"><img src="assets/sym/${id}.webp" alt="" draggable="false"></span>` + (x.m > 1 ? `<span class="tag">×${x.m}</span>` : ""); // under Lian the cell stays empty
+  if (id !== "L") d.innerHTML = `<span class="art" style="--pic:url(assets/sym/${id}.webp)"><img src="assets/sym/${id}.webp" alt="" draggable="false" decoding="sync"></span>` + (x.m > 1 ? `<span class="tag">×${x.m}</span>` : ""); // under Lian the cell stays empty
   return d;
 }
-const filler = () => ({ name: IDS[Math.floor(Math.random() * IDS.length)] }); // decoration flying past, never a result
 const holdEl = (c, r) => cells.querySelector(`.hold[data-k="${c},${r}"]`), ladyEl = c => cells.querySelector(`.ladyreel[data-c="${c}"]`);
 function drawStart() {
   cells.innerHTML = ""; reels = Array.from({ length: REELS }, (_, c) => {
@@ -103,44 +130,95 @@ function drawStart() {
   });
 }
 function hold(c, r, stage, pop) {
-  holdEl(c, r)?.remove(); const d = symEl({ name: "W", stage, m: FD.STAGE[stage] }); d.classList.add("hold"); d.dataset.k = `${c},${r}`; d.style.setProperty("--c", c); d.style.setProperty("--r", r);
+  holdEl(c, r)?.remove(); const on = reels[c].strip.children[r], keep = !pop && on?.dataset.id === LOTUS(stage) && !on.classList.contains("under"), d = keep ? on : symEl({ name: "W", stage, m: FD.STAGE[stage] });  // a lotus that just landed is kept itself, so nothing blinks
+  const below = symEl({ name: "W", stage, m: FD.STAGE[stage] }); below.classList.add("under"); on?.replaceWith(below); // the same picture waits unseen on the reel, for when the kept one goes
+  d.classList.remove("land", "under"); d.classList.add("hold"); d.dataset.k = `${c},${r}`; d.style.setProperty("--c", c); d.style.setProperty("--r", r);
   d.style.left = `calc(var(--cw) * ${c})`; d.style.top = `calc(var(--ch) * ${r})`; if (pop) d.classList.add("pop"); cells.append(d);
 }
 function lady(c, m) {
   let el = ladyEl(c);
-  if (el) { const t = el.querySelector(".tag"), o = el.querySelector(".seal"); t.textContent = `×${m}`; t.classList.remove("pop"); o.classList.remove("flare"); void t.offsetWidth; t.classList.add("pop"); o.classList.add("flare"); return; }
-  for (let r = 0; r < ROWS; r++) holdEl(c, r)?.remove();
-  el = document.createElement("div"); el.className = "ladyreel in"; el.dataset.c = c; el.style.setProperty("--c", c); el.style.left = `calc(var(--cw) * ${c})`; const [x, y, w, h] = SMALL;
-  el.innerHTML = `<i class="night"></i><i class="rim"></i><i class="her">${lian ? "<canvas></canvas>" : `<img src="assets/lian.webp" alt="" style="left:${-x / w * 100}%;top:${-y / h * 100}%;width:${58200 / w}%">`}</i><i class="seal">${SEAL}</i><img class="sign" src="assets/ui/wild-sign.webp" alt="${T("Wild")}"><span class="tag">×${m}</span>`;
-  cells.append(el); const cv = el.querySelector("canvas"); if (cv) lian.show(cv, SMALL);
+  if (el) { const t = el.querySelector(".tag"), o = el.querySelector(".seal"); t.textContent = `×${m}`; t.classList.remove("pop"); o.classList.remove("flare"); void t.offsetWidth; t.classList.add("pop"); o.classList.add("flare"); const p = el.her?.p; if (p) { p.smile(1500); p.state.gust = 1.2; } return; }
+  for (let r = 0; r < ROWS; r++) { const e = holdEl(c, r); if (!e) continue; delete e.dataset.k; e.classList.add("gone"); setTimeout(() => e.remove(), STILL ? 0 : 420); }  // the lotuses stay until she has covered them
+  el = document.createElement("div"); el.className = "ladyreel in"; el.dataset.c = c; el.style.setProperty("--c", c); el.style.left = `calc(var(--cw) * ${c})`; const her = el.her = LADIES[ladyTurn++ % LADIES.length];
+  el.innerHTML = `<i class="night"></i><i class="rim"></i><i class="her">${her.p ? "<canvas></canvas>" : `<img src="${her.dir}still.webp" alt="">`}</i><i class="seal">${SEAL}</i><img class="sign" src="assets/ui/wild-sign.webp" alt="${T("Wild")}"><span class="tag">×${m}</span>`;
+  cells.append(el); if (her.p?.over) { const [x, y, w, h] = her.p.over; el.querySelector(".her").style.setProperty("--over", `radial-gradient(${w}% ${h}% at ${x}% ${y}%, #000 86%, #0000)`); }
+  if (her.p) { her.p.show(el.querySelector("canvas"), her.p.view); her.p.smile(1800); her.p.state.gust = 1.5; }
 }
-const clearHeld = () => cells.querySelectorAll(".hold, .ladyreel").forEach(e => e.remove());
-async function spinTo(board, respin) {
+function clearHeld() {
+  cells.querySelectorAll(".hold").forEach(e => e.remove()); cells.querySelectorAll(".under").forEach(e => e.classList.remove("under"));
+  cells.querySelectorAll(".ladyreel[data-c]").forEach(e => { [...reels[e.dataset.c].strip.children].forEach(x => { if (x.dataset.id === "L") x.replaceWith(symEl(filler())); }); delete e.dataset.c; e.classList.remove("in"); if (turbo || STILL) return e.remove(); e.animate([{ opacity: 1 }, { transform: "translateY(5%)", opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).finished.then(() => e.remove(), () => e.remove()); });
+}
+const filler = () => ({ name: IDS[Math.floor(Math.random() * IDS.length)] }); // decoration flying past, never a result
+async function spinTo(board, respin) { // the reels turn; only what is behind the window when they stop is the result
   clearWins(); cells.querySelectorAll(".hold").forEach(e => e.classList.add("kept")); sound.play("spin", respin ? .5 : .8); let lanterns = 0, delay = 0;
   const quick = turbo || fast, h = cells.clientHeight / ROWS; let before = 0, waiting = 0;
   await Promise.all(reels.map(async ({ el, strip }, c) => {
-    const col = board[c], tease = !quick && !respin && lanterns >= 2; lanterns += col.some(x => x.name === "S");
-    if (col[0].name === "L" && ladyEl(c)) { strip.replaceChildren(...col.map(symEl)); return; }
+    const col = board[c], tease = !quick && !respin && lanterns === 2; lanterns += col.some(x => x.name === "S");
+    const fresh = col.map((x, r) => { const e = symEl(x); if (holdEl(c, r)) e.classList.add("under"); return e; });
+    if (col[0].name === "L" && ladyEl(c)) { strip.replaceChildren(...fresh); return; }
     if (tease) { delay += 1500; waiting++; }
+    if (STILL) { strip.replaceChildren(...fresh); await strip.animate([{ opacity: 0 }, { opacity: 1 }], 200).finished.catch(() => {}); return; }
     const n = (quick ? 4 : respin ? 6 : 10) + c * (quick ? 1 : 3) + waiting * 16, ms = (quick ? 260 : respin ? 520 : 760) + c * (quick ? 40 : 170) + delay, from = before; before = ms;
-    strip.replaceChildren(...col.map(symEl), ...Array.from({ length: n }, () => symEl(filler())), ...[...strip.children].slice(0, ROWS));
+    strip.replaceChildren(...fresh, ...Array.from({ length: n }, () => symEl(filler())), ...[...strip.children].slice(0, ROWS));
     const a = strip.animate([{ transform: `translateY(${-(n + ROWS) * h}px)` }, { transform: "translateY(0)" }], { duration: ms, easing: "cubic-bezier(.25,.6,.35,1.03)" }); a.id = "reel";
-    let off; if (tease) setTimeout(() => { if (a.playState === "running") { cells.classList.add("wait"); el.classList.add("tease"); off = sound.play("tease", .6); sound.duck(true); camera(c, ms - from); } }, from);  // the reel before has just stopped
+    let off; if (tease) setTimeout(() => { if (a.playState === "running") { cells.classList.add("wait"); el.classList.add("tease"); off = sound.play("tease", .6); sound.duck(true); camera(c, ms - from); } }, from);
     await a.finished.catch(() => {}); el.classList.remove("tease"); off?.();
     while (strip.children.length > ROWS) strip.lastChild.remove();
-    if (!turbo) [...strip.children].forEach((e, r) => { if (col[r].name === "S" || (col[r].name === "W" && !holdEl(c, r))) e.classList.add("land"); });
-    sound.play("stop", .55, 1 + c * .03); if (col.some(x => x.name === "S")) sound.play("bonus", .35, 1.2); if (col.some((x, r) => x.name === "W" && !holdEl(c, r))) sound.play("lotus", .3);
+    sound.play("stop", .55, 1 + c * .03); col.forEach((x, r) => { if (holdEl(c, r) || (x.name !== "S" && x.name !== "W")) return; x.name === "S" ? sound.play("bonus", .35, 1.2) : sound.play("lotus", .3); if (!turbo) { fresh[r].classList.add("land"); alive(fresh[r]); } });
   }));
+  // all reels stand still: new lotuses are kept, the camera goes back
   board.forEach((col, c) => col.forEach((x, r) => { if (x.name === "W" && !holdEl(c, r)) hold(c, r, x.stage, false); })); cells.querySelectorAll(".kept").forEach(e => e.classList.remove("kept"));
   if (waiting) { if (lanterns >= 3) await wait(450); cells.classList.remove("wait"); sound.duck(false); camera(null); await wait(250); }
 }
 
+// ---------- at rest the letters hop, one reel after the other from left to right; every special symbol lives in its own rhythm, so something is always going on ----------
+const LETTERS = ["10", "J", "Q", "K", "A"], SPECIAL = { gap: [450, 1150], rest: [1300, 4300] }; let restUntil = 0, nextSpecial = 0;  // ms between two of them, and how long one rests afterwards
+function hopLetters() {
+  reels.forEach(({ strip }, c) => [...strip.children].forEach((e, r) => { if (!LETTERS.includes(e.dataset.id)) return; const s = (c + r) % 2 ? 1 : -1, o = { transformOrigin: "50% 90%" };
+    e.firstChild.animate([{ translate: "0 0", rotate: "0deg", scale: "1", ...o }, { scale: "1.05 .94", offset: .16, ...o }, { translate: "0 -10px", rotate: `${-4 * s}deg`, scale: ".98 1.04", offset: .42, ...o }, { translate: "0 0", rotate: `${2.6 * s}deg`, scale: "1.04 .96", offset: .68, ...o }, { translate: "0 -2px", rotate: `${-1 * s}deg`, offset: .85, ...o }, { translate: "0 0", rotate: "0deg", scale: "1", ...o }], { duration: 640, delay: c * 130 + r * 30, easing: "ease-in-out" }); }));
+}
+if (!STILL) setInterval(() => { const t = performance.now(); if (busy || introOpen || document.hidden) restUntil = t + 2000; else if (t > restUntil) { restUntil = t + 5000 + Math.random() * 2000; hopLetters(); } }, 200);
+function oneSpecial() { // the next symbol whose time has come moves and shines on its own; each kind at its own pace
+  const t = performance.now(); if (busy || introOpen || document.hidden || cells.classList.contains("wins") || t < nextSpecial) return;
+  const list = [...cells.querySelectorAll(".strip > .sym:not(.under), .hold:not(.gone)")].filter(e => SWAY[e.dataset.id] && e.firstChild), some = ([a, b]) => a + Math.random() * (b - a);
+  for (const e of list) e.due ??= t + Math.random() * 2600; const e = list.filter(x => x.due <= t).sort((a, b) => a.due - b.due)[0]; if (!e) return;
+  if (Sway.play(e, e.dataset.id, .75, 0, true)) nextSpecial = t + some(SPECIAL.gap); e.due = t + 2600 + some(SPECIAL.rest);
+}
+if (!STILL) setInterval(oneSpecial, 120);
+
+// ---------- what happens inside a symbol on a win: light, bubbles and petals on top of the picture, placed in percent of it ----------
+const glint = (x, y, n, s = 34) => `<i class="tw" style="left:${x}%;top:${y}%;width:${s}%;--n:${n}"></i>`, many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+const INSIDE = {
+  crown: glint(17, 44, 0) + glint(50, 32, 1, 58) + glint(83, 44, 2) + glint(50, 13, 3) + glint(50, 67, 4, 28),              // its jewels light up one after another
+  fan: "",
+  crystal: `<i class="rise"></i>` + glint(50, 5, 3, 60) + glint(38, 30, 2, 24) + glint(62, 38, 1, 24),                   // light climbs to the tip
+  elixir: `<i class="brew">${many(9, i => `<i style="left:${[22, 60, 40, 74, 32, 52, 66, 28, 46][i]}%;width:${[15, 11, 19, 12, 10, 15, 17, 12, 9][i]}%;--n:${i}"></i>`)}</i>`, // it bubbles
+  moon: many(4, i => `<i class="round" style="--n:${i}"></i>`),                                                          // petals fly around it
+  bonus: `<i class="flame"></i>` + many(4, i => `<i class="spark" style="left:${[40, 56, 48, 62][i]}%;--n:${i}"></i>`),        // the flame flares up
+  lotus: `<i class="heart"></i>` + many(5, i => `<i class="spark" style="left:${[34, 50, 64, 42, 58][i]}%;--n:${i}"></i>`),     // golden pollen rises
+};
+function alive(e) { if (!STILL) Sway.play(e, e.dataset.id, 1, (+e.style.getPropertyValue("--i") || 0) * (turbo ? 45 : 95) + 60); const a = e.querySelector(".art"), x = INSIDE[e.dataset.id.replace(/^lotus\d/, "lotus")]; if (STILL || !a || !x) return; a.querySelectorAll("i").forEach(i => i.remove()); a.insertAdjacentHTML("beforeend", x); }
+
+
+// ---------- special symbols move a little (sway.js): on a win, when a lantern or lotus lands, and together with the letters at rest ----------
+const lotusSway = n => [`lotus${n}`, { fx: { col: [1, .5, .85], halo: .55, light: [.51, .34, .26, .75], dots: [.51, .2, .24, .24, 2] }, body: [.51, .52, 3.2, .52, .16], hang: [[.12, .7, .12, .95, .07, 9], [.88, .7, .88, .95, .07, 9]] }];
+const SWAY = {
+  crown: { fx: { col: [1, .55, .12], halo: .5, light: [.5, .3, .2, .8], fire: [[.5, .07, .25], [.305, .2, .2], [.695, .2, .2], [.15, .27, .17], [.85, .27, .17]], dots: [.5, .02, .4, .2, 2] }, body: [.5, .62, 2.4], hang: [[.08, .56, .08, .88, .06, 10], [.92, .56, .92, .88, .06, 10], [.37, .6, .37, .88, .05, 9], [.63, .6, .63, .88, .05, 9], [.5, .5, .5, .71, .055, 7], [.23, .62, .22, .95, .1, 4], [.77, .62, .78, .95, .1, 4]] },
+  fan: { fx: { col: [.55, 1, .86], halo: .3, light: [.53, .3, .2, .5], wind: [.565, .57, .5] }, fold: [.565, .57, -7, .15], hang: [[.57, .62, .52, .95, .44, 6], [.09, .42, .09, .72, .07, 10], [.92, .28, .92, .6, .07, 10]] },
+  crystal: { fx: { col: [.3, .78, 1], halo: .95, rise: .8, light: [.5, .34, .2, .6], dots: [.5, .22, .3, .26, 2] }, body: [.5, .64, 3, .6, .25], hang: [[.5, .72, .5, .97, .08, 11], [.35, .71, .33, .83, .09, 5], [.65, .71, .67, .83, .09, 5]] },
+  elixir: { fx: { col: [.5, 1, .35], halo: .6, light: [.505, .66, .24, .6], dots: [.505, .6, .18, .17, 1] }, body: [.505, .95, 2.4], hang: [[.505, .32, .505, .03, .2, 6], [.61, .31, .69, .5, .07, 12]] },
+  moon: { fx: { col: [.82, .6, 1], halo: .8, round: [.56, .42, .5], light: [.33, .62, .17, .35] }, body: [.5, .55, 3.6], hang: [[.75, .14, .75, .4, .07, 12], [.33, .77, .33, .97, .05, 11], [.255, .75, .255, .87, .035, 9], [.405, .75, .405, .87, .035, 9]] },
+  bonus: { fx: { col: [1, .62, .25], halo: .4, light: [.505, .45, .2, 1], dots: [.505, .3, .25, .24, 2] }, body: [.505, .6, 3.6, .6, .1], hang: [[.13, .7, .13, .96, .07, 9], [.88, .7, .88, .96, .07, 9]] },
+  ...Object.fromEntries([1, 2, 3].map(lotusSway)) };
+for (const n in SWAY) SWAY[n].pic = `assets/sym/${n}.webp`;
+if (!STILL) Sway.use(SWAY);
+
 // ---------- wins: line by line, with the sum written out ----------
-function clearWins() { cells.classList.remove("wins"); cells.querySelectorAll(".hit").forEach(e => e.classList.remove("hit")); floats.innerHTML = ""; }
+function clearWins() { cells.classList.remove("wins"); cells.querySelectorAll(".hit").forEach(e => { e.classList.remove("hit"); e.querySelectorAll(".art > i").forEach(i => i.remove()); }); floats.innerHTML = ""; }
 function mark(wins, fresh) { // lights up from left to right; the first time with a few petals
   clearWins(); void cells.offsetWidth; cells.classList.add("wins"); cells.style.setProperty("--beat", turbo ? "45ms" : "95ms"); const w = cells.clientWidth / REELS, h = cells.clientHeight / ROWS, seen = new Set();
   wins.forEach(x => x.positions.forEach(({ reel, row }) => {
-    [reels[reel].strip.children[row], holdEl(reel, row), ladyEl(reel)].forEach(e => { if (e) { e.style.setProperty("--i", reel); e.classList.remove("land", "pop"); e.classList.add("hit"); } });
+    [reels[reel].strip.children[row], holdEl(reel, row), ladyEl(reel)].forEach(e => { if (e) { e.style.setProperty("--i", reel); e.classList.remove("land", "pop"); e.classList.add("hit"); if (e.dataset.id && !e.classList.contains("under")) alive(e); } });
     if (!fresh || turbo || STILL || seen.has(reel + "," + row)) return; seen.add(reel + "," + row);
     for (let i = 0; i < 2; i++) {
       const p = document.createElement("i"), s = i ? 1 : -1; p.className = "petal"; p.style.left = (reel + .5) * w - 23 + "px"; p.style.top = (row + .5) * h - 23 + "px"; p.style.opacity = 0; cells.parentNode.append(p); p.style.zIndex = 2; p.style.marginLeft = cells.offsetLeft + "px"; p.style.marginTop = cells.offsetTop + "px";
@@ -150,11 +228,12 @@ function mark(wins, fresh) { // lights up from left to right; the first time wit
 }
 async function showWins(ev, before) {
   const b = bet(), list = [...ev.wins].sort((x, y) => y.win - x.win), sum = ev.totalWin / 100;
-  mood(sum >= 10 ? 2 : Math.max(1, +lianEl.dataset.mood), sum >= 2); sound.play(sum >= 5 ? "winbig" : "win", .8); const run = 420 + 95 * Math.max(...list.map(x => x.positions.length)); mark(list, true); countTo($(inBonus ? "fsWin" : "win"), (before + sum) * b, Math.min(1200, 350 + sum * 40), before * b);
+  if (sum >= 10) World.fireworks(4); mood(sum >= 10 ? 2 : Math.max(1, +lianEl.dataset.mood), sum >= 2); sound.play(sum >= 5 ? "winbig" : "win", .8); const run = 420 + 95 * Math.max(...list.map(x => x.positions.length)); mark(list, true); countTo($(inBonus ? "fsWin" : "win"), (before + sum) * b, Math.min(1200, 350 + sum * 40), before * b);
   if (list.length > 1) await wait(run);
   for (const x of list.slice(0, inBonus ? 2 : 4)) {
     if (list.length > 1) mark([x]); const d = document.createElement("div"); d.className = "maths";
-    d.innerHTML = x.mult > 1 ? `${money(x.base / 100 * b)} <em>×${x.mult}</em> = ${money(x.win / 100 * b)}` : money(x.win / 100 * b); fitText(d, 325, 34); floats.append(d); await wait(x.mult > 1 ? run + 250 : run);
+    const by = [x.mult, x.gate, x.animal].filter(m => m > 1).map(m => `<em>×${m}</em>`).join(" ");
+    d.innerHTML = by ? `${money(x.base / 100 * b)} ${by} = ${money(x.win / 100 * b)}` : money(x.win / 100 * b); fitText(d, 325, 34); floats.append(d); if (x.animal) Zodiac.pulse($("zplate")); await wait(by ? run + 250 : run);
   }
   clearWins();
 }
@@ -162,7 +241,7 @@ async function showWins(ev, before) {
 function ripple(c, r, lift = 11) {
   if (turbo || STILL) return; const w = cells.clientWidth / REELS, h = cells.clientHeight / ROWS, at = (e, x, y) => { const d = Math.hypot(x - c, y - r); if (d) e.animate([{ translate: "0 0", scale: 1 }, { translate: `0 ${-lift / (1 + d * .3)}px`, scale: 1.05 }, { translate: "0 3px", scale: .985 }, { translate: "0 0", scale: 1 }], { duration: 460, delay: d * 85, easing: "ease-in-out" }); };
   reels.forEach(({ strip }, x) => [...strip.children].forEach((e, y) => e.firstChild && at(e.firstChild, x, y)));
-  cells.querySelectorAll(".hold").forEach(e => { const [x, y] = e.dataset.k.split(",").map(Number); at(e.firstChild, x, y); });
+  cells.querySelectorAll(".hold[data-k]").forEach(e => { const [x, y] = e.dataset.k.split(",").map(Number); at(e.firstChild, x, y); });
   const i = document.createElement("i"); i.className = "wave"; i.style.left = (c + .5) * w + "px"; i.style.top = (r + .5) * h + "px"; cells.append(i); i.animate([{ transform: "scale(.4)", opacity: 1 }, { transform: "scale(7)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.2, .5, .5, 1)" }).finished.then(() => i.remove(), () => i.remove());
 }
 function petals(c, r) {
@@ -182,31 +261,57 @@ async function banner(top, big, sub, ms, count) {
   const el = $("banner"), [a, b, c] = el.lastElementChild.children; $("fireworks").hidden = !count; fitText(b, 720, 130, count ? money(big) : T(big)); a.textContent = T(top); b.textContent = count ? money(0) : T(big); c.textContent = T(sub || ""); el.hidden = false; fast = false;
   if (count) await countTo(b, big, ms); await wait(count ? 1500 : ms); el.hidden = true;
 }
-function setBonus(on) { inBonus = on; document.body.classList.toggle("bonus", on); $("fs").hidden = !on; hud(); sound.music(on ? "music-bonus" : "music-base"); }
+function setBonus(on) { inBonus = on; document.body.classList.toggle("bonus", on); game.classList.toggle("inbonus", on); gateTurn("moon"); $("fs").hidden = !on; if (!on) $("zplate").hidden = true; hud(); sound.music(on ? "music-bonus" : "music-base"); }
+
+// ---------- the moon gate: stands still and shows the moon; a "gate" event turns it over once and says what it changes ----------
+const GATE = { moon: ["Moon gate", ""], open: ["Every lotus opens one step", `<img src="assets/sym/lotus3.webp" alt="" draggable="false">`], lotus: ["One more lotus lands", `<img src="assets/sym/lotus1.webp" alt="" draggable="false">`], double: ["This win counts twice", "<b>×2</b>"], lian: ["Lian comes to a reel", `<img class="face" src="assets/ui/lian-face.webp" alt="" draggable="false">`] };
+$("mgList").innerHTML = ["open", "lotus", "double", "lian"].map(k => `<i data-k="${k}">${GATE[k][1]}</i>`).join("");
+let gateNow = "moon", gateAngle = 0;
+const gateFace = () => { const d = $("mgDoor"); d.innerHTML = GATE[gateNow][1]; d.classList.toggle("full", gateNow !== "moon"); };
+function gateTurn(k) { // shows k; with the next spin or respin it goes back to the moon, because a result counts for one spin only
+  if (k === gateNow) return; gateNow = k; const on = k !== "moon", d = $("mgDoor"), half = (a, b, ms, easing) => d.animate([{ transform: `perspective(900px) rotateY(${a}deg)` }, { transform: `perspective(900px) rotateY(${b}deg)` }], { duration: ms, easing });
+  $("mg").classList.toggle("on", on); $("mgName").textContent = T(GATE[k][0]); $("mgList").querySelectorAll("i").forEach(e => e.classList.toggle("on", e.dataset.k === k)); if (on) { $("mg").style.setProperty("--turn", (gateAngle += 90) + "deg"); sound.play("tier", .5, 1.12); }
+  d.getAnimations().forEach(a => a.cancel()); if (STILL) return gateFace(); half(0, 90, 150, "ease-in").finished.then(() => { gateFace(); half(-90, 0, 380, "cubic-bezier(.2, 1.4, .4, 1)"); }, () => {});
+}
+// something flies from the gate to a place on the reels (column and row may lie between two cells)
+function fly(c, r, delay = 0, html) {
+  if (turbo || fast || STILL) return; const b = $("board"), s = parseFloat(getComputedStyle(b).scale) || 1, m = $("mg"), e = document.createElement("i"), x0 = m.offsetLeft + m.clientWidth / 2, y0 = m.offsetTop + m.clientHeight / 2;
+  const x = b.offsetLeft + s * (cells.offsetLeft + cells.clientWidth * (c + .5) / REELS), y = b.offsetTop + s * (cells.offsetTop + cells.clientHeight * (r + .5) / ROWS), up = Math.min(y0, y) - 130; e.className = html ? "fly two" : "fly"; e.innerHTML = html || ""; e.style.left = x0 + "px"; e.style.top = y0 + "px"; $("cam").append(e);
+  return e.animate([{ transform: "scale(.4)", opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(x - x0) * .5}px, ${up - y0}px) rotate(${html ? 0 : 260}deg) scale(1.25)`, offset: .5, easing: "ease-in" }, { transform: `translate(${x - x0}px, ${y - y0}px) rotate(${html ? 0 : 540}deg) scale(.9)`, opacity: 1 }], { duration: 560, delay, fill: "both", easing: "ease-out" }).finished.then(() => e.remove(), () => e.remove());
+}
+async function gateGives({ result, changes }) {
+  await wait(150); gateTurn(result); await wait(700);
+  if (result === "double") { await Promise.race([fly(2, 3.9, 0, "×2"), wait(600)]); sound.play("bonus", .5, 1.3); }
+  else { const to = changes.flatMap(x => x.lian ? [0, 1, 2, 3].map(r => [x.reel, r]) : [[x.reel, x.row]]); await Promise.race([Promise.all(to.flatMap(([c, r], i) => [fly(c, r, i * 60), fly(c, r, i * 60 + 70)])), wait(1300)]); await bloom(changes); }
+}
 
 // ---------- one round, event by event ----------
+async function bloom(changes) { // lotuses open, or Lian takes a reel
+  for (const x of changes) {
+    if (x.lian) { const fresh = !ladyEl(x.reel); lady(x.reel, x.lian); if (fresh) { mood(3, true); sound.play("lian", .9); setTimeout(() => ripple(x.reel, 1.5, 16), 380); await wait(1000); } else sound.play("lotus", .5, 1.2); }
+    else { hold(x.reel, x.row, x.stage, true); petals(x.reel, x.row); ripple(x.reel, x.row); sound.play("lotus", .7, .9 + x.stage * .12); mood(Math.max(+lianEl.dataset.mood, x.stage - 1), x.stage === 3); await wait(220); }
+  }
+  await wait(250);
+}
 async function playEvents(events) {
   let total = 0; clearHeld(); mood(0);
   for (const ev of events) switch (ev.type) {
-    case "reveal": await spinTo(ev.board, ev.respin); await wait(120); break;
+    case "reveal": gateTurn("moon"); await spinTo(ev.board, ev.respin); await wait(120); break;
+    case "gate": await gateGives(ev); break;
     case "winInfo": { const base = inBonus ? total - bonusFrom : total; await showWins(ev, base); break; }
     case "setTotalWin": total = ev.amount / 100; if (inBonus) $("win").textContent = money(total * bet()); break;
-    case "bloom":
-      for (const x of ev.changes) {
-        if (x.lian) { const fresh = !ladyEl(x.reel); lady(x.reel, x.lian); if (fresh) { mood(3, true); sound.play("lian", .9); setTimeout(() => ripple(x.reel, 1.5, 16), 380); await wait(1000); } else sound.play("lotus", .5, 1.2); }
-        else { hold(x.reel, x.row, x.stage, true); petals(x.reel, x.row); ripple(x.reel, x.row); sound.play("lotus", .7, .9 + x.stage * .12); mood(Math.max(+lianEl.dataset.mood, x.stage - 1), x.stage === 3); await wait(220); }
-      }
-      await wait(250); break;
+    case "bloom": await bloom(ev.changes); break;
     case "scatter": {
-      cells.classList.add("wins"); lanternsAt = ev.positions.map(p => { const e = reels[p.reel].strip.children[p.row], b = e.getBoundingClientRect(); e.classList.remove("land"); e.style.setProperty("--i", p.reel); e.classList.add("hit"); return [b.x + b.width / 2, b.y + b.height / 2]; });
-      sound.play("bonus", 1); mood(2, true); await wait(1500); break; }
+      cells.classList.add("wins"); lanternsAt = ev.positions.map(p => { const e = reels[p.reel].strip.children[p.row], b = e.getBoundingClientRect(); e.classList.remove("land"); e.style.setProperty("--i", p.reel); e.classList.add("hit"); alive(e); return [b.x + b.width / 2, b.y + b.height / 2]; });
+      sound.play("bonus", 1); mood(2); lian?.smile(2600); if (!lian) mood(2, true); await wait(lian && !turbo ? 900 : 1500); break; }
     case "fsTrigger":
       bonusFrom = total; $("fsLeft").textContent = ev.total; $("fsWin").textContent = money(0);
-      await Scenes.bonusStart({ from: lanternsAt, count: ev.total, word: T("free spins"), name: T(ev.mode === "SUPER" ? OFFERS.SUPER.name : OFFERS.BONUS.name), sub: T("Every lotus stays until the end"), hint: T("Press anywhere to start"), hold: autoLeft ? 2600 : 9000, cover: () => { clearWins(); clearHeld(); setBonus(true); } }); lanternsAt = []; break;
+      await Scenes.bonusStart({ from: lanternsAt, seed: await toss(), count: ev.total, word: T("free spins"), name: T(ev.mode === "SUPER" ? OFFERS.SUPER.name : OFFERS.BONUS.name), sub: T(`${ev.lanterns} lanterns. Every lotus stays until the end`), hint: T("Press anywhere to start"), hold: autoLeft ? 2600 : 9000, cover: () => { clearWins(); clearHeld(); setBonus(true); } }); lanternsAt = []; lian?.flower(true); break;
+    case "zodiac": fast = false; await Zodiac.spin(ev.animal, $("zplate")); World.fireworks(ev.mult >= 5 ? 6 : 3); break;  // the animal multiplies every win of this bonus
     case "updateFreeSpin": fast = false; $("fsLeft").textContent = ev.total - ev.amount; say(`Free spin ${ev.amount} of ${ev.total}`); break;
     case "fsEnd": { // a large bonus climbs first (up to MAX at the cap), then Lian shows the total
       const capped = events.at(-1).amount / 100 >= CAP, x = capped ? CAP : ev.amount / 100, climbed = await WinShow.show(x, 900);
-      await Scenes.total({ top: T("Total win"), amount: x * bet(), sub: T(`${times(x)} your bet`), ms: climbed || !x ? 0 : Math.min(2200, 900 + x * 60), hold: climbed ? 2000 : 2300, cover: () => { clearHeld(); setBonus(false); } }); break; }
+      await Scenes.total({ top: T("Total win"), amount: x * bet(), sub: T(`${times(x)} your bet`), ms: climbed || !x ? 0 : Math.min(2200, 900 + x * 60), hold: climbed ? 2000 : 2300, cover: () => {}, after: () => gust({ dir: -1, ms: 1700, power: .75, cover: () => setBonus(false) }) }); break; }
     case "finalWin": {
       const x = ev.amount / 100, name = WinShow.name(x), bonus = events.some(e => e.type === "fsTrigger");
       $("win").textContent = money(x * bet()); say(x ? "" : "Press Spin");
@@ -263,8 +368,10 @@ function openRules() {
     <h3>Lotus (wild)</h3><p>${img("lotus1")} ×1 ${img("lotus2")} ×2 ${img("lotus3")} ×3</p><p>${T("Lotuses land on reels 2, 3 and 4 and stand in for every symbol except the lantern. A line win is multiplied by its lotuses; several on one line are added together.")}</p>
     <p>After a win, every lotus in it opens one stage and stays, and the other places spin again. No new lotuses land on these respins. They end when a spin has no lotus win.</p>
     <h3>Lian</h3><p>When a lotus in full bloom is part of a win, Lian fills its reel as a wild with ×${FD.LIAN}. Outside the bonus one last spin follows. In the bonus she stays, and her multiplier grows by 1 with every win she joins.</p>
-    <h3>${OFFERS.BONUS.name}</h3><p>${img("bonus")} 3 or more lanterns anywhere start ${FREE} free spins. Lotuses stay on their places until the end; there are no respins.</p>
-    <h3>Ways to play</h3><p>${Object.entries(OFFERS).map(([m, o]) => `<b>${o.name}</b> (${MODES[m].cost}×): ${T(o.text)}`).join("<br>")}${T(`<br>${OFFERS.SUPER.name} starts Lian at ×${FD.LIAN - 2}.`)}</p>
+    <h3>${T("Moon gate")}</h3><p>${T("The gate on the left shows the moon. On some normal spins and free spins, never on respins, it turns over and changes the spin before wins are counted:")}<br>${["open", "lotus", "double", "lian"].map(k => `• ${T(GATE[k][0])}${{ open: ". Lotuses in full bloom stay as they are", lotus: " on a free place of reels 2, 3 or 4", double: ": every line win of this spin ×2", lian: ` as a wild with ×${FD.LIAN}` }[k]}.`).join("<br>")}</p>
+    <h3>${OFFERS.BONUS.name}</h3><p>${img("bonus")} 3, 4 or 5 lanterns anywhere start ${FREE} free spins. A bought bonus begins with a spin that lands 3 to 5 lanterns. Lotuses stay on their places until the end; there are no respins.</p>
+    <h3>Zodiac wheel</h3><p>${T("When the free spins begin, the wheel turns once. Its animal multiplies every win of that bonus:")}<br>${[2, 3, 5, 10].map(m => `×${m}: ${ZODIAC.filter(a => a[1] === m).map(a => a[0]).join(", ")}`).join("<br>")}<br>The fields are not equally likely: the higher the multiplier, the rarer the animal.</p>
+    <h3>Ways to play</h3><p>${Object.entries(OFFERS).map(([m, o]) => `<b>${o.name}</b> (${MODES[m].cost}×): ${T(o.text)}`).join("<br>")}${T(`<br>${OFFERS.SUPER.name} starts Lian at ×${FD.LIAN - 3}.`)}</p>
     <h3>Lines</h3><div class="lines">${LINES.map((l, i) => `<div>${Array.from({ length: 20 }, (_, k) => `<i class="${l[k % 5] === Math.floor(k / 5) ? "x" : ""}"></i>`).join("")}<span>${i + 1}</span></div>`).join("")}</div>
     <h3>Controls</h3><p>Space or the round button spins; press again to speed up the round. Next to it: lightning for turbo, play sign for autoplay.</p>
     <p><small>${T("Malfunction voids all pays and plays. A consistent internet connection is required. In the event of a disconnection, reload the game to finish any uncompleted rounds. The expected return is calculated over many plays. The game display is not representative of any physical device and is for illustrative purposes only. Winnings are settled according to the amount received from the Remote Game Server and not from events within the web browser.")}</small></p>`);
@@ -281,7 +388,7 @@ $("bonusBtn").onclick = () => { if (!busy && !autoLeft) openBonus(); };
 $("turbo").onclick = () => { turbo = !turbo; $("turbo").setAttribute("aria-pressed", turbo); sound.play("click", .5); };
 $("betMinus").onclick = () => { if (!busy && betIdx > 0) betIdx--; sound.play("click", .5); hud(); }; $("betPlus").onclick = () => { if (!busy && betIdx < BETS.length - 1) betIdx++; sound.play("click", .5); hud(); };
 cells.onclick = () => { if (busy) hurry(); };
-$("banner").onclick = WinShow.el.onclick = Scenes.el[0].onclick = Scenes.el[1].onclick = e => {  // they all cover the bar: a tap where Spin or Auto is still stops autoplay
+$("banner").onclick = WinShow.el.onclick = Scenes.el[0].onclick = Scenes.el[1].onclick = Zodiac.el.onclick = e => {  // they all cover the bar: a tap where Spin or Auto is still stops autoplay
   const on = b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
   if (autoLeft && (on($("spin")) || on($("autoBtn")))) { autoLeft = 0; hud(); }
   if (busy) hurry();
@@ -302,9 +409,9 @@ async function boot() {
   if (s.round) { // an unfinished round (or the one to replay) plays first
     if (s.round.amount && !BETS.includes(s.round.amount)) BETS = [...BETS, s.round.amount].sort((a, b) => a - b); if (s.round.amount) betIdx = BETS.indexOf(s.round.amount);
     busy = true; hud(); await runRound(s.round); busy = false; hud();
-  } else { await Promise.race([lianReady, new Promise(r => setTimeout(r, 2500))]); if (!busy && !ladyEl(2)) { lady(2, FD.LIAN); mood(2, true); sound.play("lian", .5); setTimeout(() => { if (!busy) mood(0); }, 2600); } }  // Lian opens the show on the middle reel until the first spin
+  } else { await Promise.race([Promise.all([lianReady, ladyReady]), new Promise(r => setTimeout(r, 2500))]); if (!busy && !ladyEl(2)) { lady(2, FD.LIAN); mood(2, true); sound.play("lian", .5); setTimeout(() => { if (!busy) mood(0); }, 2600); } }  // Lian opens the show on the middle reel until the first spin
 }
 if (RGS.social) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = T(n.nodeValue); }
-LOADER.track(["bg", "bg-bonus", "frame", "lian", "lian/back", "lian/front", "lian/top", "lian/faces", "reels", ...[...IDS, "bonus", "lotus1", "lotus2", "lotus3"].map(n => "sym/" + n), ...["logo", "popup_frame", "display_wide", "display_compact", "reel-night", "reel-frame", "wild-sign", "lian-face"].map(n => "ui/" + n), "studio-ink", "scene/window", "scene/total", "scene/panel-tall", "scene/panel-wide", "petal"].map(n => `assets/${n}.webp`));
+LOADER.track(["bg", "bg-bonus", "world/platform", "world/platform-bonus", "world/lantern1", "frame", "lian", "lian/back", "lian/front", "lian/top", "lian/faces", "reels", ...[...IDS, "bonus", "lotus1", "lotus2", "lotus3"].map(n => "sym/" + n), ...["logo", "popup_frame", "display_wide", "display_compact", "reel-night", "reel-frame", "wild-sign", "lian-face"].map(n => "ui/" + n), ...[1, 2, 3].flatMap(n => ["front", "top", "faces"].map(p => `reel/${n}/${p}`)), "win/star", "win/coin", "win/rays", "scene/window", ...["petal", "leaf", "slim", "lotus", "gem", "disc"].map(n => "scene/w-" + n), "scene/wheel-out", "scene/wheel-in", "zodiac/wheel", "zodiac/hub", "zodiac/pin", "zodiac/animals", "world/lantern-sky", "scene/gate-ring", "scene/gate-moon", "scene/panel-tall", "scene/panel-wide", "petal"].map(n => `assets/${n}.webp`));
 LOADER.onGesture(() => sound.init());
 boot();

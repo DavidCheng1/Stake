@@ -1,6 +1,6 @@
-"""Flower Dynasty: pictures for scenes.js (bonus start, total win, start and bonus page). Free, local.
+"""Flower Dynasty: pictures for scenes.js (bonus start, start and bonus page). Free, local.
     python flower-dynasty/build_scenes.py
-Reads new-art/"Background bonus.png" (the lotus window), new-art/9-scene-total.png and the frame of Lian's wild reel; writes assets/scene/."""
+Reads new-art/window-parts.png (the parts of the lotus window), "Background bonus.png" (the moon gate) and the frame of Lian's wild reel; writes assets/scene/."""
 import os
 from pathlib import Path
 import numpy as np
@@ -14,14 +14,37 @@ def save(im, name, q=88):
     im.save(OUT / name, quality=q, method=6, alpha_quality=95); print(f"{name:18s} {im.size} {os.path.getsize(OUT / name) // 1024} KB")
 
 
-# ---- the lotus window: the plain background around it goes, its dark glass stays. scenes.js takes it apart with clip paths
+# ---- the lotus window: whole parts, each drawn once. Name: box in the sheet, size on the window (1254 wide), distance from the middle, first angle, how many.
+# The order is from back to front. scenes.js has the same distances and angles (KINDS) and lets the parts fly in one by one
+PARTS = dict(petal=((627, 100, 460, 382), .84, 455, 0, 8), leaf=((75, 617, 533, 321), .46, 500, 22.5, 8), slim=((767, 560, 171, 417), .66, 340, 22.5, 8),
+             lotus=((1129, 126, 329, 325), .7, 345, 0, 8), gem=((1120, 603, 305, 326), .2, 452, 22.5, 8), disc=((60, 19, 523, 510), .96, 0, 0, 1))
+a = np.asarray(Image.open(HERE / "new-art" / "window-parts.png").convert("RGBA")).astype(np.float32); a[..., 3] = np.clip((a[..., 3] - 24) / 210, 0, 1) * 255; sheet = Image.fromarray(a.round().astype("uint8"))
+part = {n: sheet.crop((x - 4, y - 4, x + w + 4, y + h + 4)).resize((round((w + 8) * k), round((h + 8) * k)), Image.LANCZOS) for n, ((x, y, w, h), k, *_) in PARTS.items()}
+for n, p in part.items(): save(p, f"w-{n}.webp", 90); print("   size for KINDS:", n, p.size)
+
+
+def window(*names):
+    o = Image.new("RGBA", (1254, 1254))
+    for n in names:
+        _, _, r, first, count = PARTS[n]
+        for k in range(count):
+            t = first + k * 360 / count; q = part[n].rotate(-t, expand=True, resample=Image.BICUBIC); o.alpha_composite(q, (round(627 + r * np.sin(np.radians(t)) - q.width / 2), round(627 - r * np.cos(np.radians(t)) - q.height / 2)))
+    return o
+
+
+save(window(*PARTS).resize((800, 800), Image.LANCZOS), "window.webp", 86)                                          # whole, behind the pages
+save(window("petal", "leaf", "gem").resize((1000, 1000), Image.LANCZOS), "wheel-out.webp", 84); save(window("slim", "lotus").resize((1000, 1000), Image.LANCZOS).crop((110, 110, 890, 890)), "wheel-in.webp", 84)  # total win: two wheels turning against each other
+
+# ---- the moon gate on the left: the petals of the first drawing as a ring (its plain background goes), and the moon over the palace behind it
 im = Image.open(HERE / "new-art" / "Background bonus.png").convert("RGB"); a = np.asarray(im).astype(int)
 plain = Image.fromarray(((np.abs(a - a[4, 4]).max(2) < 14) * 255).astype("uint8")).filter(ImageFilter.MinFilter(3))
 for c in ((0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)): ImageDraw.floodfill(plain, c, 128) if plain.getpixel(c) == 255 else None
-solid = Image.fromarray(((np.asarray(plain) != 128) * 255).astype("uint8")).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.1))
-im.putalpha(solid); save(im.resize((1000, 1000), Image.LANCZOS), "window.webp", 88)
-
-save(Image.open(HERE / "new-art" / "9-scene-total.png").convert("RGB"), "total.webp", 84)
+im.putalpha(Image.fromarray(((np.asarray(plain) != 128) * 255).astype("uint8")).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.1)))
+S2 = 460; w = im.resize((S2 * 2, S2 * 2), Image.LANCZOS); hole = Image.new("L", w.size, 255); R = S2 * 2 * .352; ImageDraw.Draw(hole).ellipse([S2 - R, S2 - R, S2 + R, S2 + R], fill=0)
+w.putalpha(Image.fromarray(np.minimum(np.asarray(w.getchannel("A")), np.asarray(hole)))); d = ImageDraw.Draw(w)
+for r, col, n in ((R + 15, "#4a1a0c", 30), (R + 12, "#b9772a", 24), (R + 9, "#f2c468", 16), (R + 6, "#fff0b8", 5)): d.ellipse([S2 - r, S2 - r, S2 + r, S2 + r], outline=col, width=n)
+save(w.resize((S2, S2), Image.LANCZOS), "gate-ring.webp")
+sky = Image.open(WEB / "bg.webp").convert("RGB").crop((590, 0, 920, 330)).resize((360, 360), Image.LANCZOS); save(sky, "gate-moon.webp", 86)
 
 # ---- frames for the panels, used as border-image: only the plain bars between the ornaments get longer
 f = Image.open(WEB / "ui" / "reel-frame.webp").convert("RGBA"); TOP, BOT = 236, 124; H = f.height

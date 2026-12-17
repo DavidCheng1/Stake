@@ -1,9 +1,9 @@
 """Flower Dynasty: the game's music and sound effects, synthesized here with numpy. Free, local, nothing to license.
     python flower-dynasty/make_audio.py           (needs ffmpeg on PATH)
 
-Music: one tune in D minor pentatonic, two arrangements, so the bonus feels like the same song waking up:
-    music-base   72 BPM   guzheng, bamboo flute, soft strings, a distant drum and gong
-    music-bonus 112 BPM   the same tune with erhu, running guzheng, bass and big drums
+Music: two songs with the same five notes (C D F G A), so every sound effect fits both:
+    music-base   72 BPM   song()      guzheng, bamboo flute, soft strings, a distant drum and gong
+    music-bonus 126 BPM   festival()  its own tune: big drums, cymbals, running pipa, high flute and erhu, a calm middle, a drum break
 Every note wraps around the end of the loop, and the file runs LAP seconds past it, so the game can loop
 [LAP/2, LAP/2 + length] without a gap, whatever silence MP3 adds. The lengths are printed and used in game.js."""
 import os
@@ -186,6 +186,67 @@ def song(name, bpm, lively):
     print(f"  loop length for game.js: {m.n / SR:.5f}")
 
 
+# ---------------------------------------------------------------- the festival: 32 bars, A (the tune) B (calm) A2 (everybody) C (drums call, strings answer)
+def cymbal(sec=.5, lo=3200):
+    t = axis(sec); o = band(rng.standard_normal(len(t)), lo, 12000); o += .35 * sum(np.sin(2 * np.pi * f * t + i) for i, f in enumerate((3127, 4211, 5386, 6733, 8219)))
+    return o * np.exp(-t * 7 / sec) * np.minimum(t / .001, 1) * np.minimum((sec - t) / .03, 1)
+
+
+def luo(sec=.9):  # the small opera gong: its tone bends up
+    t = axis(sec); f = 560 * (1 + .16 * (1 - np.exp(-t * 9))); p = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(p) + .5 * np.sin(1.51 * p) + .3 * np.sin(2.43 * p) + .15 * np.sin(3.9 * p)) * np.exp(-t * 5) * np.minimum(t / .002, 1) * np.minimum((sec - t) / .05, 1)
+
+
+A = [(0, "D5", .5), (.5, "F5", .5), (1, "G5", .5), (1.5, "A5", 1), (2.5, "G5", .5), (3, "F5", .5), (3.5, "G5", .5), (4, "A5", 1.5), (5.5, "C6", .5), (6, "A5", 1), (7, "G5", 1),
+     (8, "F5", .5), (8.5, "G5", .5), (9, "A5", .5), (9.5, "C6", 1), (10.5, "A5", .5), (11, "G5", .5), (11.5, "F5", .5), (12, "G5", 2.5), (14.5, "F5", .5), (15, "D5", .5), (15.5, "C5", .5),
+     (16, "D5", .5), (16.5, "F5", .5), (17, "G5", .5), (17.5, "A5", 1), (18.5, "C6", .5), (19, "D6", 1), (20, "C6", 1), (21, "A5", .5), (21.5, "G5", .5), (22, "A5", 1.5), (23.5, "G5", .5),
+     (24, "F5", .5), (24.5, "G5", .5), (25, "A5", .5), (25.5, "G5", .5), (26, "F5", .5), (26.5, "D5", .5), (27, "C5", 1), (28, "D5", 3.2)]
+B = [(0, "A5", 3), (3, "C6", 1), (4, "G5", 3), (7, "A5", 1), (8, "F5", 1.5), (9.5, "G5", .5), (10, "A5", 1), (11, "C6", 1), (12, "D6", 3.5), (16, "D6", 1.5), (17.5, "C6", .5), (18, "A5", 2), (20, "C6", 1.5), (21.5, "A5", .5), (22, "G5", 2),
+     (24, "A5", 1), (25, "G5", 1), (26, "F5", 1), (27, "D5", 1), (28, "C5", 1.5), (29.5, "D5", .5), (30, "G5", 1.5)]
+CALL = [(4, "A5 G5 F5 D5 F5 G5 A5 C6"), (12, "D6 C6 A5 G5 A5 G5 F5 D5"), (20, "F5 G5 A5 C6 D6 C6 A5 G5")]  # eighths, the answer of the strings
+CH = {"Dm": ("D3", "D4 F4 A4 D5"), "Bb": ("Bb2", "D4 F4 Bb4 D5"), "F": ("F2", "C4 F4 A4 C5"), "C": ("C3", "C4 G4 C5 D5"), "Gm": ("G2", "D4 G4 Bb4 D5"), "Am": ("A2", "C4 E4 A4 C5")}
+PLAN = "Dm Bb F C Dm Bb C Dm  F C Dm Bb Gm F C C  Dm Bb F C Dm Bb C Dm  Dm Dm Bb Bb F F C Am".split()
+
+
+def festival(name, bpm=126):
+    b = 60 / bpm; m = Mix(128 * b, True); low = lambda n: hz(n) if hz(n) < 130 else hz(n) / 2
+    for bar, c in enumerate(PLAN):
+        o, part, fs = bar * 4 * b, bar // 8, [hz(x) for x in CH[c][1].split()]; bass = low(CH[c][0])
+        if part in (0, 2):  # running pipa, a bar up and a bar down, accents off the beat
+            for s in range(16): k = (0, 1, 2, 3, 2, 1, 2, 3, 1, 2, 3, 2, 1, 2, 3, 2)[s]; m.add(zheng(fs[k], .7, 1.2), o + s * b / 4 + rng.normal(0, .002), .15 * (1.25 if s % 8 in (0, 3, 6) else .7), -.4, .15)
+        if part == 1:  # calm: long chords and slow broken strings
+            m.add(strings([bass * 2] + fs[:3], 4 * b), o, .34, 0, .5); [m.add(zheng(fs[(0, 1, 2, 3, 2, 3, 1, 2)[s]] , 2.2, .95), o + s * b / 2, .2, -.35 + .08 * s, .4) for s in range(8)]
+        else: m.add(strings([bass * 2, fs[1], fs[2]], 4 * b), o, .15, 0, .4)
+        for s, v in (((0, 1), (2, .8), (3.5, .6)) if part == 1 else ((0, 1), (.75, .6), (1.5, .8), (2, .9), (2.75, .6), (3.5, .7))): m.add(zheng(bass, .8, .6), o + s * b, .34 * v, 0, .06)
+        # drums: bar drum on the heavy beats, a smaller one between, wood and cymbals on top
+        if part == 1:
+            m.add(drum(54, 1.3, .2), o, .38, 0, .35); m.add(drum(62, 1, .3), o + 2.5 * b, .26, .1, .3); [m.add(wood(1250 if s % 2 else 950), o + (s + .5) * b, .05, .5, .25) for s in range(4)]
+        elif part == 3 and bar % 2 == 0 and bar < 30:  # the drums call
+            for s, f, v in ((0, 54, 1), (.5, 54, .6), (.75, 54, .6), (1, 78, .9), (1.5, 78, .6), (2, 54, 1), (2.25, 66, .5), (2.5, 78, .7), (2.75, 92, .7), (3, 54, 1), (3.5, 54, .9)): m.add(drum(f, .8, .8), o + s * b, .5 * v, (f - 66) / 60, .22)
+            m.add(luo(), o, .16, .35, .35); m.add(luo(.5), o + 3 * b, .12, .35, .3)
+        else:
+            for s, v in ((0, 1), (.75, .45), (1.5, .6), (2, .85), (2.75, .5)): m.add(drum(58, .8), o + s * b, .42 * v, 0, .16)
+            for s in (1, 3): m.add(drum(150, .35, 1.2), o + s * b, .27, .25, .2); m.add(cymbal(.28), o + s * b, .10, -.25, .25)
+            for s in range(16): m.add(wood(1350 if s % 4 == 2 else 1000, .1), o + s * b / 4, .022 + .035 * (s % 4 == 2), .5, .15)
+            if bar % 4 == 3: [m.add(drum(84 + 9 * s, .5), o + (3 + s / 4) * b, .3 + .08 * s, -.3 + .2 * s, .2) for s in range(4)]
+        if bar in (0, 16): m.add(gong(98, 5), o, .22, 0, .4); m.add(cymbal(1.6, 2500), o, .20, .2, .4)
+        if bar in (4, 20, 24): m.add(cymbal(1.1, 2600), o, .13, -.2, .35)
+    last = None
+    for start, tune in ((0, A), (32, B), (64, A)):
+        for at, n, d in tune:
+            f, t = hz(n), (start + at) * b; slide = hz(last) if last and d >= 1 and rng.random() < .5 else None; last = n
+            if start == 0: m.add(flute(f, d * b * .92, slide), t, .25, .18, .35); m.add(zheng(f, 1.0, 1.15), t, .28, -.1, .25)
+            elif start == 32: m.add(erhu(f / 2 if at < 16 else f, d * b * .97, slide / (2 if at < 16 else 1) if slide else None), t, .30, .12, .45); at >= 16 and m.add(flute(f, d * b * .95), t, .11, .35, .5)
+            else: m.add(erhu(f, d * b * .94, slide), t, .22, .25, .3); m.add(flute(f * 2, d * b * .9), t, .10, -.3, .35); m.add(zheng(f, 1.0, 1.2), t, .30, -.05, .25); m.add(zheng(f * 2, .8, 1.1), t, .12, .4, .3)
+    for at, notes in CALL:
+        for i, n in enumerate(notes.split()):  # two strings strokes for every note, the way a pipa trembles
+            for r in (0, .25): m.add(zheng(hz(n), .9, 1.25), (96 + at + i / 2 + r) * b, .34 if not r else .2, -.1 + .05 * i, .25)
+            m.add(erhu(hz(n), .42 * b), (96 + at + i / 2) * b, .15, .3, .3)
+    for i in range(16): m.add(drum(60 + 4 * i, .5, .8), (124 + i / 4) * b, .2 + .03 * i, -.4 + .05 * i, .2)  # the roll and the sweep that lead back to the start
+    for j in range(14): m.add(zheng(hz(PENTA[5 + j]), 1.6, 1.15), (125.2 + j * .2) * b, .13 + .014 * j, -.5 + j * .08, .45)
+    x = m.out(1.7, rms=.155); write(name, np.concatenate([x[:, -int(LAP / 2 * SR):], x, x[:, :int(LAP / 2 * SR)]], axis=1), 128); print(f"  loop length for game.js: {m.n / SR:.5f}")
+
+
 ONLY = sys.argv[1:]  # e.g. `make_audio.py tier coin` writes only these
 def sfx(name, sec, parts, room=1.2):
     if ONLY and name not in ONLY: return
@@ -203,7 +264,8 @@ def whoosh(sec, lo, hi):
 
 
 if __name__ == "__main__":
-    if not ONLY: song("music-base", 72, False); song("music-bonus", 112, True)
+    if not ONLY or "music-base" in ONLY: song("music-base", 72, False)
+    if not ONLY or "music-bonus" in ONLY: festival("music-bonus")
     sfx("click", .18, [(wood(1500), 0, 1, 0, .1)], .3)
     sfx("spin", .5, [(whoosh(.42, 500, 2200), 0, .8, 0, .15), (wood(700), 0, .35, 0, .2)], .5)
     sfx("stop", .22, [(wood(520), 0, 1, 0, .12), (drum(120, .2, .8), 0, .6, 0, .05)], .3)
@@ -217,3 +279,10 @@ if __name__ == "__main__":
     sfx("count", .5, [(wood(1100 + 150 * (i % 2), .1), i * .0625, .5, -.2 + .4 * (i % 2), .05) for i in range(8)], .2)
     sfx("tier", 2.4, [(drum(54, 1.2, .8), .16, 1, 0, .2), (gong(110, 2.1), .16, .55, 0, .4), (whoosh(.3, 500, 3200), 0, .35, 0, .2)] + [(bell(hz(n), 1.5), .2 + .055 * i, .26, -.5 + .2 * i, .5) for i, n in enumerate("D5 F5 A5 D6 F6 A6".split())])
     sfx("coin", .5, [(bell(2350, .45), 0, .6, -.1, .15), (bell(3520, .35), .03, .35, .1, .15)], .4)
+    # the parts of the lotus window, one sound for each kind; the game plays them higher from part to part
+    sfx("petal", 1.1, [(whoosh(.32, 500, 2400), 0, .5, 0, .2), (zheng(hz("D4"), 1.0, 1.0), .05, .8, 0, .35), (drum(110, .3, .6), .05, .5, 0, .1)], .9)
+    sfx("glass", .9, [(bell(hz("D5"), .8), 0, .7, 0, .45), (bell(hz("A5"), .6), .02, .25, .2, .45)], .9)
+    sfx("leaf", .5, [(whoosh(.26, 1400, 5200), 0, .8, 0, .25), (wood(980, .1), .09, .5, 0, .15)], .5)
+    sfx("plate", 1.2, [(zheng(hz("D5"), 1.1, 1.2), 0, .8, 0, .4), (bell(hz("D6"), .8), 0, .25, 0, .4), (wood(620, .12), 0, .5, 0, .1)], .9)
+    sfx("gust", 2.8, [(whoosh(2.3, 260, 1500), 0, 1, 0, .3), (whoosh(1.5, 900, 4200), .25, .45, -.3, .3), (whoosh(1.3, 1600, 6000), .7, .3, .35, .3)] + [(a, b + .55, c, d, e) for a, b, c, d, e in run("A4 C5 D5 F5 G5 A5 C6 D6 F6".split(), .07, .16, .015)])
+    sfx("gem", .5, [(bell(1175, .45), 0, .6, 0, .3), (bell(3520, .3), 0, .2, 0, .3)], .6)

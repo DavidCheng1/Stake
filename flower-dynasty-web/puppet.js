@@ -1,6 +1,7 @@
 /* Puppet: a flat picture that moves. Reads the layers and the skeleton in a folder (made by flower-dynasty/lian_rig.py) and bends the picture live with WebGL:
    body bones sway and breathe, chains (hair, cloth, tassels) are pulled by wind and by her own movement and swing back like springs.
-   const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.hop(); p.smile(1500);   positions in units, the picture is 1000 high */
+   const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.hop(); p.smile(1500);   positions in units, the picture is 1000 high
+   A rig with a `flower` (something that floats over her hand, layer flower.webp) can throw it:  await p.toss() ends when it leaves her hand, p.flower(true) lets a new one grow */
 const Puppet = (() => {
   const TIES = 6, TAU = Math.PI * 2;
   const VS = "attribute vec2 p,t;uniform vec4 v;varying vec2 u;void main(){u=t;gl_Position=vec4((p-v.xy)/v.zw*vec2(2,-2)+vec2(-1,1),0,1);}";
@@ -11,8 +12,9 @@ const Puppet = (() => {
   const outside = (pts, x, y) => { // 0 inside an outline, else how far away
     let inside = false, d = 1e9; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; d = Math.min(d, toSegment(x, y, a, b)); if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }); return inside ? 0 : d; };
 
-  async function load(dir, { parts = ["back", "front", "top"], cell: CELL = 7 } = {}) {  // a rig without `face` has one look and no faces.webp
-    const rig = await fetch(dir + "rig.json").then(r => r.json()), [faces, ...pics] = await Promise.all([rig.face && image(dir + "faces.webp"), ...parts.map(n => image(dir + n + ".webp"))]);
+  async function load(dir, { parts, cell: CELL = 7 } = {}) {  // a rig without `face` has one look and no faces.webp
+    const rig = await fetch(dir + "rig.json").then(r => r.json()); parts ||= ["back", ...(rig.flower ? ["flower"] : []), "front", "top"];
+    const [faces, ...pics] = await Promise.all([rig.face && image(dir + "faces.webp"), ...parts.map(n => image(dir + n + ".webp"))]);
     const gc = document.createElement("canvas"), opt = { alpha: true, antialias: true, premultipliedAlpha: true }, gl2 = gc.getContext("webgl2", opt), gl = gl2 || gc.getContext("webgl", opt);
     if (!gl) throw new Error("no WebGL");
     const [W, H] = rig.size;
@@ -55,7 +57,7 @@ const Puppet = (() => {
         const a = vertex(i, j, f), b = vertex(i + 1, j, f), d = vertex(i, j + 1, f), e = vertex(i + 1, j + 1, f); index.push(a, b, d, b, e, d);
       }
       const uv = new Float32Array(rest.map((v, k) => v / (k % 2 ? H : W))), buf = (kind, data, use) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, use); return b; };
-      return { img, rest: new Float32Array(rest), bone: new Uint16Array(bone), weight: new Float32Array(weight), pos: new Float32Array(rest), n: index.length,
+      return { name: layer, img, rest: new Float32Array(rest), bone: new Uint16Array(bone), weight: new Float32Array(weight), pos: new Float32Array(rest), n: index.length,
         bPos: buf(gl.ARRAY_BUFFER, new Float32Array(rest), gl.DYNAMIC_DRAW), bUv: buf(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW), bIdx: buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW), tex: texture(img) };
     }
     function texture(img) {
@@ -68,9 +70,9 @@ const Puppet = (() => {
     gl.useProgram(prog); const at = k => gl.getUniformLocation(prog, k), U = { v: at("v"), g: at("g"), z: at("z") }, aP = gl.getAttribLocation(prog, "p"), aT = gl.getAttribLocation(prog, "t");
     gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(U.z, W, H);
     const layers = parts.map((n, i) => mesh(pics[i], n)), head = layers[parts.indexOf("front")], fc = document.createElement("canvas"); if (rig.face) [, , fc.width, fc.height] = rig.face; const fx = fc.getContext("2d");
-    let faceNow = 0;
-    function face(k) { // swaps the part of the picture around eyes and mouth
-      if (!rig.face || k === faceNow) return; faceNow = k; fx.drawImage(faces, 0, -k * rig.face[3]); gl.bindTexture(gl.TEXTURE_2D, head.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, rig.face[0], rig.face[1], gl.RGBA, gl.UNSIGNED_BYTE, fc); if (gl2) gl.generateMipmap(gl.TEXTURE_2D);
+    let faceNow = "0|0";
+    function face(k, smiling) { // the part of the picture around eyes and mouth: k = how far the lids are closed (0 to 3), over it the same face smiling (the second half of the strip), as strong as she smiles
+      const s = Math.round(smiling * 14) / 14, key = k + "|" + s; if (!rig.face || key === faceNow) return; faceNow = key; const h = rig.face[3], half = rig.faces / 2; fx.clearRect(0, 0, fc.width, fc.height); fx.drawImage(faces, 0, -k * h); if (s) { fx.globalAlpha = s; fx.drawImage(faces, 0, -(k + half) * h); fx.globalAlpha = 1; } gl.bindTexture(gl.TEXTURE_2D, head.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, rig.face[0], rig.face[1], gl.RGBA, gl.UNSIGNED_BYTE, fc); if (gl2) gl.generateMipmap(gl.TEXTURE_2D);
     }
 
     // ---- movement
@@ -80,13 +82,16 @@ const Puppet = (() => {
       if (up < 0) { M[o] = c; M[o + 1] = s; M[o + 2] = x; M[o + 3] = y; return; }
       const a = M[p], b = M[p + 1]; M[o] = a * c - b * s; M[o + 1] = b * c + a * s; M[o + 2] = a * x - b * y + M[p + 2]; M[o + 3] = b * x + a * y + M[p + 3];
     };
-    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, smiled: 0, tilt: 0, tiltTo: 0 };
+    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, smiling: 0, tilt: 0, tiltTo: 0, toss: -1, flower: 1, flowerTo: 1, side: -1, thrown: null };
+    const soft = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, TOSS = [.5, .72, 2.6], ARM = { armR: 6, foreR: 10, handR: 18 };  // the throw: the hand sinks, flicks up (the flower leaves at the second time), and comes back; degrees per bone
     function step(dt) {
       st.time += dt; const t = st.time, ease = Math.min(1, dt * 2.5); st.wind += (st.windTo - st.wind) * ease; st.glow += (st.glowTo - st.glow) * ease; st.tilt += (st.tiltTo - st.tilt) * ease * 1.6; st.gust *= Math.exp(-dt * 1.3);
       if (st.vy || st.y) { st.vy += 1500 * dt; st.y += st.vy * dt; if (st.y >= 0) { st.vs += st.vy * .00165; st.y = st.vy = 0; } }  // jump, then the knees give a little
+      let arm = 0; if (st.toss >= 0) { st.toss += dt; const c = st.toss; arm = c < TOSS[0] ? -.8 * soft(c / TOSS[0]) : c < TOSS[1] ? -.8 + 1.8 * soft((c - TOSS[0]) / (TOSS[1] - TOSS[0])) : 1 - soft((c - TOSS[1]) / (TOSS[2] - TOSS[1])); if (c >= TOSS[1] && st.thrown) { st.flower = st.flowerTo = 0; st.thrown(); st.thrown = null; } if (c > TOSS[2]) st.toss = -1; }
+      st.flower += (st.flowerTo - st.flower) * Math.min(1, dt * 3.2);
       st.vs += (-240 * st.squash - 17 * st.vs) * dt; st.squash += st.vs * dt;
       for (const b of rig.body) {
-        const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt : 0)) * Math.PI / 180, 1 + wave(b.grow, t) - (legs ? st.squash * .5 : 0), wave(b.x, t), wave(b.y, t) + (legs ? st.y : b.id === "spine" ? st.squash * 60 : 0));
+        const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt : 0) + arm * (ARM[b.id] || 0) * st.side) * Math.PI / 180, (1 + wave(b.grow, t)) * (b.id === "lotus" ? Math.max(.001, st.flower) : 1) - (legs ? st.squash * .5 : 0), wave(b.x, t), wave(b.y, t) + (legs ? st.y : b.id === "spine" ? st.squash * 60 : 0));
       }
       const pullY = -(st.vy * .0036) - st.vs * 1.6, w = st.wind + st.gust;
       for (const c of rig.chains) {
@@ -103,8 +108,8 @@ const Puppet = (() => {
       });
       rig.floats.forEach((f, k) => { const s = TAU * t / f.s + k * 1.7; put(f.i, -1, f.at, f.rot * Math.PI / 180 * Math.sin(s * .83), 1, f.dx * Math.sin(s), f.dy * Math.sin(s * .71 + 1) + st.y * .35); });
       // face: smiling, or a blink every few seconds
-      if (st.smile > 0) { st.smile -= dt; st.smiled += dt; const e = Math.min(st.smiled, st.smile); face(st.smile <= 0 ? 0 : e < .04 ? 1 : e < .08 ? 2 : 4); st.blink = 1.5; }  // the lids close and open softly
-      else { st.blink -= dt; const b = -st.blink; face(b < 0 ? 0 : b < .04 ? 1 : b < .08 ? 2 : b < .17 ? 3 : b < .21 ? 2 : b < .26 ? 1 : 0); if (b > .26) st.blink = Math.random() < .18 ? .12 : 2.2 + Math.random() * 3.4; }
+      st.smile = Math.max(0, st.smile - dt); st.smiling += Math.max(-dt / .45, Math.min(dt / .28, (st.smile ? 1 : 0) - st.smiling)); st.blink -= dt; const b = -st.blink;
+      face(b < 0 ? 0 : b < .04 ? 1 : b < .08 ? 2 : b < .17 ? 3 : b < .21 ? 2 : b < .26 ? 1 : 0, soft(st.smiling)); if (b > .26) st.blink = Math.random() < .18 ? .12 : 2.2 + Math.random() * 3.4;
     }
     function bend() { // moves every point of the grid with its bones
       for (const { rest, bone, weight, pos, bPos } of layers) {
@@ -115,7 +120,7 @@ const Puppet = (() => {
     function draw(view, w, h) {
       if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.v, ...view); gl.uniform4f(U.g, ...rig.glow, (.1 + .1 * Math.sin(st.time * 2.4)) + st.glow);
-      for (const l of layers) { gl.bindTexture(gl.TEXTURE_2D, l.tex); gl.bindBuffer(gl.ARRAY_BUFFER, l.bPos); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, l.bUv); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.bIdx); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0); }
+      for (const l of layers) { if (l.name === "flower" && st.flower < .02) continue; gl.bindTexture(gl.TEXTURE_2D, l.tex); gl.bindBuffer(gl.ARRAY_BUFFER, l.bPos); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, l.bUv); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, l.bIdx); gl.drawElements(gl.TRIANGLES, l.n, gl.UNSIGNED_SHORT, 0); }
     }
 
     // ---- canvases that show her; the same picture is drawn once per size
@@ -133,11 +138,13 @@ const Puppet = (() => {
       cost += (performance.now() - began - cost) * .05;
     }
     const api = {
-      size: rig.size, state: st, layers,
+      size: rig.size, view: rig.view, over: rig.over, state: st, layers,
       show(canvas, view) { shows.add({ canvas, view, age: 0, seen: false }); },
       mood(m) { st.windTo = [1, 1.15, 1.4, 1.8][m]; st.glowTo = [0, .15, .3, .5][m]; st.tiltTo = [0, -1, -2.2, 1.6][m]; },
       hop(power = 1) { st.vy = -330 * Math.sqrt(power); st.gust = Math.max(st.gust, .8 * power); },
-      smile(ms) { if (st.smile <= 0) st.smiled = 0; st.smile = Math.max(st.smile, ms / 1000); },
+      smile(ms) { st.smile = Math.max(st.smile, ms / 1000); },
+      toss() { if (!rig.flower || st.toss >= 0 || st.flowerTo < 1) return Promise.resolve(null); st.toss = 0; return new Promise(r => { st.thrown = () => { const i = n.body.lotus * 4, [x, y] = rig.flower; st.gust = Math.max(st.gust, 1.1); r([M[i] * x - M[i + 1] * y + M[i + 2], M[i + 1] * x + M[i] * y + M[i + 3]]); }; }); },  // gives the place it leaves from
+      flower(on) { st.flowerTo = on ? 1 : 0; },
       pause(on) { paused = on; },
       onlost: null
     };

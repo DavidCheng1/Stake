@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="dash.css">
 <link rel="stylesheet" href="winshow.css">
-<link rel="stylesheet" href="scenes.css">
+<link rel="stylesheet" href="scenes.css"><link rel="stylesheet" href="zodiac.css">
 </head>
 <body>
 <div class="loader" id="loader">
@@ -24,6 +24,7 @@
 <div class="backdrop" aria-hidden="true"><i></i><i class="warm"></i></div>
 <div class="game" id="game">
   <div class="cam" id="cam"><!-- moves closer while a deciding reel is still spinning -->
+  <div class="ground" aria-hidden="true"><i></i><i class="warm"></i></div><!-- the stone platform she stands on -->
   <div class="lian" id="lian" data-mood="0" aria-hidden="true"><i class="aura"></i><img src="assets/lian.webp" alt="" draggable="false"></div>
 
   <div class="board" id="board">
@@ -32,6 +33,10 @@
     <div class="floats" id="floats"></div>
   </div>
 
+  <!-- the moon gate: stands still, turns over when it changes the reels (gate events) -->
+  <div class="mg" id="mg"><i class="mg-glow"></i><div class="mg-door" id="mgDoor"></div><i class="mg-ring"></i><b class="mg-name" id="mgName" aria-live="polite">Moon gate</b><div class="mg-list" id="mgList" aria-hidden="true"></div></div>
+
+  <div class="zplate" id="zplate" hidden></div>
   <div class="logo" role="img" aria-label="Flower Dynasty"><img src="assets/ui/logo.webp" alt="" draggable="false"></div>
   <div class="fs" id="fs" hidden><small>Spins</small><small>Bonus win</small><b id="fsLeft">8</b><b id="fsWin"></b></div>
   </div>
@@ -41,7 +46,7 @@
 
   <!-- the dashboard, laid out like Night Drive and Turnstone Forge (dash.css) -->
   <div class="dash">
-    <button class="bonus-btn" id="bonusBtn" aria-label="Bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"></button>
+    <button class="bonus-btn" id="bonusBtn" aria-label="Bonus" aria-haspopup="dialog"><img src="assets/sym/bonus.webp" alt="" draggable="false"></button>
     <div class="dash-bar">
       <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
       <div class="stat bal"><small>Balance</small><span id="balance">–</span></div>
@@ -80,8 +85,11 @@
 <script src="rgs.js"></script>
 <script src="demo.js"></script><!-- prototype only -->
 <script src="puppet.js"></script>
+<script src="sway.js"></script>
+<script src="world.js"></script>
 <script src="winshow.js"></script>
 <script src="scenes.js"></script>
+<script src="zodiac.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
