@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lian's voice</title>
+<style>
+body { margin: 0; background: #160c26; color: #f7efff; font: 17px/1.5 system-ui, sans-serif; } main { max-width: 760px; margin: auto; padding: 32px 20px 80px; } h1 { margin: 0 0 6px; font-size: 28px; } h2 { margin: 36px 0 4px; font-size: 20px; } p { margin: 0; color: #d3c5ea; } a { color: #ffd884; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; padding: 10px 16px; background: #23143c; border: 2px solid #47306b; border-radius: 10px; } .row.in { border-color: #ffd884; } .row b { min-width: 36px; font-size: 20px; } .row span { color: #ffd884; font-size: 14px; } audio { flex: 1 1 260px; height: 38px; } .row small { flex-basis: 100%; color: #bfaedb; font-size: 14px; }
+</style></head><body><main><h1>Lian's voice</h1><p>The versions of the last round, sorted by what Codex heard. The game only uses her "Oh?". The laughs are no longer in the game. <a href="/prompts/">Back to the prompts</a></p><div id="list"></div></main>
+<script>
+fetch("voice/takes.json").then(r => r.json()).then(({ takes, pick }) => {
+  for (const [k, letter, title] of [["hello", "A", "\"Oh?\" when you tap her"], ["laugh1", "B", "Small laughs, not used"], ["laugh2", "C", "Laughs that begin with a hum, not used"]]) {
+    const s = document.createElement("section"); s.innerHTML = `<h2>${letter}. ${title}</h2>`;
+    takes.filter(([t]) => t.startsWith(k + "-")).forEach(([t, j], i) => { const on = Object.values(pick).includes(t); s.insertAdjacentHTML("beforeend", `<div class="row${on ? " in" : ""}"><b>${letter}${i + 1}</b><audio controls preload="auto" src="voice/done/${t}.mp3"></audio><span>${on ? "in the game now" : ""}</span><small>Codex: ${j.score} of 10, ${j.note}</small></div>`); });
+    document.getElementById("list").append(s);
+  }
+});
+</script></body></html>

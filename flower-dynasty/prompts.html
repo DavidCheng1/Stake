@@ -19,7 +19,8 @@ details { margin-top: 24px; } summary { cursor: pointer; font-size: 18px; font-w
 </style></head><body><main>
 <div class="top"><h1>Flower Dynasty: what to make now</h1>
 <p>Work from top to bottom, and drop each result into the box on its card.</p>
-<p><b>Pictures:</b> ChatGPT. Add the pictures from the card, paste the prompt.</p></div>
+<p><b>Pictures:</b> ChatGPT. Add the pictures from the card, paste the prompt.</p>
+<p><b>Lian's voice:</b> <a href="voice.html">listen to the versions and pick</a>.</p></div>
 <ol id="plan"></ol><div id="list"></div>
 <details id="fixes"><summary>Something is wrong with a result? Short fixes to copy</summary></details>
 <details id="ready" hidden><summary>Done</summary></details><p style="margin-top:28px"><a class="dl small" href="ideas.html">Sketches of the ideas that are not decided yet</a></p></main>
@@ -32,13 +33,13 @@ async function copyPic(b, img) { try { const c = el("canvas", { width: img.natur
 // The box that takes the finished file: drop it, choose it, or point at the card and press Ctrl + V
 const clearCorners = img => { const c = el("canvas", { width: img.naturalWidth, height: img.naturalHeight }), g = c.getContext("2d"); g.drawImage(img, 0, 0); return [[0, 0], [c.width - 1, 0], [0, c.height - 1], [c.width - 1, c.height - 1]].every(([x, y]) => g.getImageData(x, y, 1, 1).data[3] < 40); };
 function dropBox(name, prompt, box) {
-  const video = /mp4$/.test(name), shown = el("div"), note = el("div", { className: "note" }), pick = el("input", { type: "file", accept: video ? "video/mp4" : "image/*", hidden: true });
+  const video = /mp[34]$/.test(name), sound = /mp3$/.test(name), shown = el("div"), note = el("div", { className: "note" }), pick = el("input", { type: "file", accept: sound ? "audio/mpeg" : video ? "video/mp4" : "image/*", hidden: true });
   note.setAttribute("role", "status");
   const b = el("button", { className: "small", textContent: "Choose a file" }); b.onclick = () => pick.click();
   const say = (text, bad) => { note.textContent = text; note.classList.toggle("bad", !!bad); };
   const show = async () => { // the saved file, with its size and whether the background is really transparent
     const src = `new-art/${name}?${Date.now()}`;
-    if (video) { if (!(await fetch(src, { method: "HEAD" })).ok) return false; shown.replaceChildren(el("video", { src, controls: true, loop: true, muted: true })); say("Saved as " + name); return true; }
+    if (video) { if (!(await fetch(src, { method: "HEAD" })).ok) return false; shown.replaceChildren(sound ? el("audio", { src, controls: true }) : el("video", { src, controls: true, loop: true, muted: true })); say("Saved as " + name); return true; }
     const img = await there(src); if (!img) return false; img.alt = "Your " + name; shown.replaceChildren(img);
     const solid = /transparent background/.test(prompt) && !clearCorners(img); say(`Saved as ${name}, ${img.naturalWidth} x ${img.naturalHeight}.` + (solid ? " The background is not transparent, see the repair prompts." : ""), solid); return true; };
   const save = async file => {
@@ -49,7 +50,7 @@ function dropBox(name, prompt, box) {
       await show(); box.dataset.done = 1;
     } catch (e) { say(/fetch/i.test(e.message) ? "Not saved: the game server is not running. Start play.bat." : e.message.includes("decoded") ? "Not saved: this is not a picture." : "Not saved: " + e.message, true); } };
   pick.onchange = () => { save(pick.files[0]); pick.value = ""; };
-  const zone = el("div", { className: "drop" }, el("div", {}, el("b", { textContent: `Drop your ${video ? "video" : "picture"} here` }), video ? " or choose it." : ", choose it, or press Ctrl + V while the mouse is on this card."), b, shown, note, pick);
+  const zone = el("div", { className: "drop" }, el("div", {}, el("b", { textContent: `Drop your ${sound ? "sound (mp3)" : video ? "video" : "picture"} here` }), video ? " or choose it." : ", choose it, or press Ctrl + V while the mouse is on this card."), b, shown, note, pick);
   box.ondragover = e => { e.preventDefault(); zone.classList.add("over"); }; box.ondragleave = e => box.contains(e.relatedTarget) || zone.classList.remove("over");
   box.ondrop = e => { e.preventDefault(); zone.classList.remove("over"); save(e.dataTransfer.files[0]); }; box.paste = save;
   return { zone, show };

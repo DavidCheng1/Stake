@@ -4,20 +4,47 @@
 
 ## Waiting for the user (prompts at http://localhost:8137/prompts/)
 
-1. **The twelve zodiac animals, painted** (`zodiac-animals.png`), optional. Then run `build_zodiac.py` again. Until then simple golden animals from a free font stand in.
+1. **Lian leans out of the moon gate** (`gate-lian.png`, transparent). Then run `build_scenes.py`. Until then her bud drawing stands in.
+2. **Painted doors for the moon gate** (`gate-doors.png`), optional. Then run `build_scenes.py`.
+3. **The twelve zodiac animals, painted** (`zodiac-animals.png`), optional. Then run `build_zodiac.py` again. Until then simple golden animals from a free font stand in.
 
 ## Waiting for the user's decision
 
-- **Moon gate:** keep it as it is, or make it explain itself better? The user asked twice what it is for. It carries a large part of the payout: without it the demo pays about half as much in normal play and a fifth in the bonus.
+- **Symbols (Claude's strict view):** every special symbol contains the same glowing lotus, so they resemble each other and the wild; wild, bonus lantern, moon and the J are all purple;
+  wild and bonus have the same kind of sign; the crystal is a common game gem; the letters are flatter than the rest. Proposal: red and gold bonus lantern, jade pendant instead of the crystal, then the letters.
+- **Moon gate:** it stays (without it the demo pays about half as much in normal play and a fifth in the bonus) and now says "The moon gate can change your spin" under it. Enough?
 - **Ideas left, with sketches** at http://localhost:8137/prompts/ideas.html: living night (looks only) and silk painting (changes the maths,
   so decide before the real maths is made). Not possible: filling something up over many spins, on Stake every spin stands alone.
 
 ## Later (ideas)
 
-1. Real maths. Payouts and chances are still made up (roughly: BONUS 103%, SUPER 120% of its price).
+1. Real maths (about 1½ to 2 working days). Payouts and chances are still made up (rough numbers in `README.md`). Nearly the whole bonus comes from Lian: without weights half of all bought bonuses pay less than 1×.
+   The demo now keeps results by size (`TUNE.shape` in `demo.js`, the bonus as it should feel: typical 30× for 100×, 5% under 1×, 19% pay the price back). The optimizer of the real maths needs the same targets.
 2. Lian is visible twice when she is on a reel. She could leave her place and step onto it.
 3. Sounds and music are synthesized. Listen to them, then replace the most important ones.
-4. Test on a real phone. Replay screen and Stake review run are missing.
+4. Test on a real phone.
+5. Stake review again before the upload: fill in RTP and max win per mode (`game-data.js`), delete `demo.js`, and let a person look at age, theme, name and the two screen sizes (points 213, 217, 253, 193, 194).
+
+## Done on 2026-12-18, sixth round (not judged by the user yet)
+
+Lantern path in the free spins (every 3 lanterns take the 10, then the J, then the Q off the reels, test button "Lantern path"); Lian's voice is gone completely, also the "Oh?";
+the bought bonus is even (weights in the demo); more lanterns in the free spins, the bonus comes in 1 of 240 normal spins instead of 150.
+
+## Done on 2026-12-17, fifth round (not judged by the user yet)
+
+Lian's three gifts (bud, petal, fan) with their own effects, rules and test buttons; Lian comes out of the moon gate with ×10 instead of ×20 in Moon Night; laughs removed; Lian leans out of the moon gate; the
+Cancel button on the bonus page no longer leaves its card.
+
+## Done on 2026-12-17, fourth round (not judged by the user yet)
+
+4 special symbols and 5 letters (elixir gone), 4 straight and 6 zigzag lines, new game info page with pictures; wild on all reels, up to five Lians; five ways to play; lanterns in free spins give
+more spins; three zodiac animals bring only x1; closed doors on the moon gate; Lian no longer jumps, has six small scenes, follows the mouse, reacts to taps, near misses and bad luck; winning
+symbols keep their size and place; symbols fade behind a kept lotus; a hidden tab pauses round and sound.
+
+## Done on 2026-12-17, third round: the points of the Stake review
+
+All currencies with the right decimals, long amounts always fit (bar, bonus page, rules), rules explain all buttons, multipliers, free spins and modes, replay with start window
+and Play again, window for a lost connection, social words complete, broken language codes, own layout for 400×225. Open: RTP.
 
 ## Done on 2026-12-17, second round (not judged by the user yet)
 

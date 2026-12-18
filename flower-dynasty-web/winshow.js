@@ -93,7 +93,7 @@ const WinShow = (() => {
     g.sound.play("tier", .9, 1.1225 ** i); const scene = !s.lotus;
     st.rate = s.coins; st.raysTo = [.5, .75, .28, .7, .85][i]; st.petalRate = scene ? 3.5 : i ? 2 : 0; st.fire = i > 2 ? i - 2 : 0;
     if (s.lotus) { st.flowerTo = 1; if (RM || st.stage < s.lotus[0]) open(RM ? s.lotus[1] : s.lotus[0]); }
-    if (scene) { if (!st.scene) { st.scene = true; const [fy, fk] = base(); if (!RM) { petals(26, fy - 170 * fk, 1150); light({ pic: "burst", y: fy - 170 * fk, from: 200, to: 1900, life: .8 }); } g.sound.play("lian", .8); } st.flowerTo = st.flower = 0; dance?.pause(false); dance?.mood(i > 2 ? 3 : 2); if (i !== 3) dance?.hop(.8); }
+    if (scene) { if (!st.scene) { st.scene = true; const [fy, fk] = base(); if (!RM) { petals(26, fy - 170 * fk, 1150); light({ pic: "burst", y: fy - 170 * fk, from: 200, to: 1900, life: .8 }); } g.sound.play("lian", .8); } st.flowerTo = st.flower = 0; dance?.pause(false); dance?.mood(i > 2 ? 3 : 2); dance?.pose(i === 3 ? "sway" : "raise"); }
     if (RM) { st.rate = st.petalRate = st.fire = 0; return; } // less motion: the picture and the amount, nothing flies
     flash.animate([{ opacity: 0 }, { opacity: .5 + i * .09, offset: .2 }, { opacity: 0 }], { duration: 560, easing: "ease-out" });
     const p = 4 + i * 2; stages.forEach(e => e.animate([0, 1, -.8, .6, -.4, .2, 0].map((v, n) => ({ translate: `${v * p}px ${(n % 2 ? -1 : 1) * v * p * .7}px` })), { delay: 190, duration: 420 }));
@@ -108,7 +108,7 @@ const WinShow = (() => {
       if (performance.now() > ping) { ping = performance.now() + rand(70, 150); g.sound.play("coin", rand(.12, .3), rand(.9, 1.2)); }
     }
   }
-  let max = 0; const amount = x => { const t = g.money(x); if (t.length !== max) { max = t.length; sum.style.fontSize = Math.min(port ? 132 : 112, (port ? 900 : 1000) / (t.length * .62)) + "px"; } sum.textContent = t; };
+  let max = 0; const amount = x => { const t = g.money(x); if (t.length !== max) { max = t.length; sum.style.fontSize = Math.min(port ? 132 : 112, (port ? 900 : 1000) / (t.length * .68)) + "px"; } sum.textContent = t; };
 
   return {
     el, load, fit, clean: () => clearFx(),

@@ -17,12 +17,12 @@ const Scenes = (() => {
   // ---------- panels: the same tall frames on the start screen and on the bonus page; on phones they lie on their side ----------
   const panel = (key, art, name, text, foot = "") => `<div class="panel ${key}"><i class="pn-bg"></i><div class="pn-art">${art}</div><div class="pn-txt"><b>${name}</b><p>${text}</p>${foot}</div></div>`;
   const pic = n => `<img src="assets/sym/${n}.webp" alt="" draggable="false">`, HER = `<div class="pn-her"><img src="assets/lian.webp" alt="" draggable="false"></div>`;
-  const ART = { lantern: `<i class="pn-glow"></i><span class="swing">${pic("bonus")}</span>`, lotus: `<i class="pn-glow"></i><span class="bloom">${pic("lotus1")}${pic("lotus2")}${pic("lotus3")}</span>`, full: `<i class="pn-glow"></i><span class="breath">${pic("lotus3")}</span>`, her: HER };
+  const ART = { lantern: `<i class="pn-glow"></i><span class="swing">${pic("bonus")}</span>`, lotus: `<i class="pn-glow"></i><span class="bloom">${pic("lotus1")}${pic("lotus2")}${pic("lotus3")}</span>`, full: `<i class="pn-glow"></i><span class="breath">${pic("lotus3")}</span>`, her: HER, gate: `<i class="pn-glow"></i><span class="pn-gate"><img src="assets/scene/gate-door.webp" alt="" draggable="false"><img src="assets/scene/gate-ring.webp" alt="" draggable="false"></span>`, dance: `<i class="pn-glow"></i><span class="pn-dance">${[1, 2, 3].map(n => `<img src="assets/reel/${n}/still.webp" alt="" draggable="false">`).join("")}</span>` };
   const live = (page, lian) => page.querySelectorAll(".pn-her:not(.live)").forEach(h => { if (!lian) return; const c = document.createElement("canvas"); h.append(c); h.classList.add("live"); lian.show(c, [96, -42, 400, 560]); });
 
   const intro = make("intro", `<div class="sc-back"></div>${drift(12)}<div class="sc-stage">
     <img class="pg-logo" src="assets/ui/logo.webp" alt="Flower Dynasty" draggable="false">
-    <div class="panels">${panel("rose", ART.lotus, "Lotuses bloom", "A lotus is wild. Every win it joins opens it one stage, it stays in place and the reels spin again.")}${panel("violet", HER, "Lian steps in", "After full bloom she fills the whole reel as a wild, starting at ×5.")}${panel("amber", ART.lantern, "Lantern Festival", "3 lanterns start 8 free spins. Every lotus stays until the end.")}</div>
+    <div class="panels">${panel("rose", ART.lotus, "Lotuses bloom", "A lotus is wild. Every win it joins opens it one stage, it stays in place and the reels spin again.")}${panel("violet", HER, "Lian steps in", "She fills a whole reel as a wild, ×5 or more. What she holds is her gift: bud, petal or fan.")}${panel("amber", ART.lantern, "Lantern Festival", "3 lanterns start 8 free spins. Every lotus stays until the end.")}</div>
     <p class="go">Press anywhere to continue</p></div>`, "page"); intro.hidden = false;
 
   const shop = make("shop", `<div class="sc-back"><i></i></div>${drift(8)}<div class="sc-stage"></div>`, "page"); shop.setAttribute("role", "dialog"); shop.setAttribute("aria-modal", "true"); shop.setAttribute("aria-label", "Bonus");
@@ -30,10 +30,12 @@ const Scenes = (() => {
   function openShop(o) {
     const T = g.text, s = $1(shop, ".sc-stage"), list = o.ask ? o.offers.filter(x => x.key === o.ask.key) : o.offers;
     s.innerHTML = `<h2>${T("Bonus")}</h2><p class="pg-top">${T(o.top)}</p><button class="sc-x" aria-label="${T("Close")}"><img src="assets/ui/close.webp" alt=""></button>
-      <div class="panels${o.ask ? " one" : ""}">${list.map(x => panel(`${x.look}${x.on ? " on" : ""}`, ART[x.art], T(x.name), o.ask ? o.ask.text : T(x.text), o.ask ? `<div class="pn-row"><button class="pn-btn yes">${o.ask.yes}</button><button class="pn-btn plain no">${T("Cancel")}</button></div>`
+      <div class="panels${o.ask ? " one" : list.length > 3 ? " many" : ""}">${list.map(x => panel(`${x.look}${x.on ? " on" : ""}`, ART[x.art], T(x.name), o.ask ? o.ask.text : T(x.text), o.ask ? `<div class="pn-row"><button class="pn-btn yes">${o.ask.yes}</button><button class="pn-btn plain no">${T("Cancel")}</button></div>`
         : `<div class="pn-foot"><strong>${x.price}</strong><button class="pn-btn">${T(x.button)}</button></div>`)).join("")}</div>
       ${o.ask ? "" : `<div class="pg-bet"><button class="less" aria-label="${T("Lower bet")}">−</button><span><small>${T("Bet")}</small><b>${o.bet}</b></span><button class="more" aria-label="${T("Raise bet")}">+</button></div>`}`;
     const fresh = shop.hidden; shop.hidden = false; shop.classList.toggle("fresh", fresh); shop.classList.toggle("asking", !!o.ask); live(shop, g.lian()); $1(s, ".sc-x").onclick = () => o.ask ? o.back() : closeShop();
+    const tiny = document.body.classList.contains("tiny"), many = list.length > 3, amounts = [[".many .panel:not(:last-child) .pn-foot strong, .pn-foot strong", many ? (port ? [186, 44] : tiny ? [300, 66] : [280, 42]) : port ? [300, 52] : tiny ? [490, 66] : [346, 44]], [".pg-bet b", port ? [430, 58] : tiny ? [560, 62] : [330, 44]]];
+    for (const [q, how] of amounts) s.querySelectorAll(q).forEach(e => g.fit(e, ...how)); // long amounts (pesos, rupiah) get smaller letters instead of pushing the button away
     if (o.ask) { $1(s, ".yes").onclick = () => { closeShop(); o.ask.go(); }; $1(s, ".no").onclick = o.back; $1(s, ".yes").focus({ preventScroll: true }); return; }
     s.querySelectorAll(".panel").forEach((p, i) => { p.onclick = () => list[i].pick(); });
     for (const k of ["less", "more"]) { const b = $1(s, "." + k); b.disabled = !o[k]; b.onclick = o[k]; } if (fresh) $1(s, ".sc-x").focus({ preventScroll: true });

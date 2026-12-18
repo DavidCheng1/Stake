@@ -1,6 +1,6 @@
 """Serves the prototype at http://localhost:8137/ and the picture prompts at http://localhost:8137/prompts/ (this folder).
-The browser keeps nothing, so a reload always shows the newest version. The prompts page can save finished pictures and
-videos into new-art/: only under a "Save as" name from prompts-animation.md; an older file moves to new-art/old/."""
+The browser keeps nothing, so a reload always shows the newest version. The prompts page can save finished pictures, videos
+and sounds into new-art/: only under a "Save as" name from prompts-animation.md; an older file moves to new-art/old/."""
 import re, time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 GAME = HERE.parent / "flower-dynasty-web"
 ART = HERE / "new-art"
 MAX = 300 * 1024 * 1024
-KIND = {".png": lambda b: b[:8] == b"\x89PNG\r\n\x1a\n", ".mp4": lambda b: b[4:8] == b"ftyp"}
+KIND = {".png": lambda b: b[:8] == b"\x89PNG\r\n\x1a\n", ".mp4": lambda b: b[4:8] == b"ftyp", ".mp3": lambda b: b[:3] == b"ID3" or (b[0] == 255 and b[1] >= 224)}
 
 
 class Fresh(SimpleHTTPRequestHandler):

@@ -1,6 +1,6 @@
 /* Puppet: a flat picture that moves. Reads the layers and the skeleton in a folder (made by flower-dynasty/lian_rig.py) and bends the picture live with WebGL:
    body bones sway and breathe, chains (hair, cloth, tassels) are pulled by wind and by her own movement and swing back like springs.
-   const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.hop(); p.smile(1500);   positions in units, the picture is 1000 high
+   const p = await Puppet.load("assets/lian/"); p.show(canvas, [x, y, w, h]); p.mood(2); p.pose("raise"); p.smile(1500); p.look(.5, 0);   positions in units, the picture is 1000 high
    A rig with a `flower` (something that floats over her hand, layer flower.webp) can throw it:  await p.toss() ends when it leaves her hand, p.flower(true) lets a new one grow */
 const Puppet = (() => {
   const TIES = 6, TAU = Math.PI * 2;
@@ -82,18 +82,29 @@ const Puppet = (() => {
       if (up < 0) { M[o] = c; M[o + 1] = s; M[o + 2] = x; M[o + 3] = y; return; }
       const a = M[p], b = M[p + 1]; M[o] = a * c - b * s; M[o + 1] = b * c + a * s; M[o + 2] = a * x - b * y + M[p + 2]; M[o + 3] = b * x + a * y + M[p + 3];
     };
-    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, y: 0, vy: 0, squash: 0, vs: 0, blink: 2, smile: 0, smiling: 0, tilt: 0, tiltTo: 0, toss: -1, flower: 1, flowerTo: 1, side: -1, thrown: null };
+    const st = { time: 0, wind: 1, windTo: 1, gust: 0, glow: 0, glowTo: 0, squash: 0, vs: 0, look: [0, 0], lookTo: [0, 0], pose: null, at: 0, power: 1, blink: 2, smile: 0, smiling: 0, tilt: 0, tiltTo: 0, toss: -1, flower: 1, flowerTo: 1, side: -1, thrown: null };
     const soft = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, TOSS = [.5, .72, 2.6], ARM = { armR: 6, foreR: 10, handR: 18 };  // the throw: the hand sinks, flicks up (the flower leaves at the second time), and comes back; degrees per bone
+    // small scenes she plays with her whole body: [second, value] for the arm with the flower (1 = as high as in the throw), the back, the head (degrees; + = towards the hand) and the hips (units)
+    const POSES = {
+      raise: { arm: [[0, 0], [.22, -.35], [.75, 1.25], [1.75, 1.15], [2.6, 0]], back: [[0, 0], [.25, .5], [.8, -1.5], [1.75, -1.3], [2.7, 0]], head: [[0, 0], [.25, 1], [.85, -4], [1.8, -3.4], [2.8, 0]], hip: [[0, 0], [.8, 5], [1.8, 4], [2.8, 0]], gust: [.55, 1.1] },
+      sway: { arm: [[0, 0], [.6, .35], [1.5, .1], [2.2, 0]], back: [[0, 0], [.5, 1.3], [1.25, -1.2], [2.1, 0]], head: [[0, 0], [.5, -3.5], [1.25, 4], [2.2, 0]], hip: [[0, 0], [.5, -6], [1.25, 6], [2.1, 0]], gust: [.2, .7] },
+      tilt: { back: [[0, 0], [.5, -.5], [1.6, -.4], [2.2, 0]], head: [[0, 0], [.45, 6], [1.6, 5.2], [2.3, 0]], hip: [[0, 0], [.5, 3], [1.6, 3], [2.2, 0]], gust: [0, .3] },
+      toss: { back: [[0, 0], [.3, 1], [.75, -1.6], [1.6, 0]], head: [[0, 0], [.28, 5], [.7, -6], [1.2, 1.2], [1.8, 0]], gust: [.3, 2.2] },  // her hair flies
+      sorry: { arm: [[0, 0], [.5, -.45], [1.4, -.3], [2.1, 0]], back: [[0, 0], [.5, .6], [1.5, .5], [2.2, 0]], head: [[0, 0], [.35, -3], [.75, 3], [1.15, -2.4], [1.6, 1], [2.2, 0]], gust: [0, 0] },
+      bow: { arm: [[0, 0], [.7, .3], [1.6, .3], [2.4, 0]], back: [[0, 0], [.7, 2.6], [1.3, 2.4], [2.2, 0]], head: [[0, 0], [.7, 6], [1.3, 5.6], [2.3, 0]], hip: [[0, 0], [.7, -5], [1.3, -5], [2.2, 0]], gust: [.2, .4] },
+    };
+    const key = (k, t) => { if (!k) return 0; const i = k.findIndex(p => p[0] > t); if (i < 1) return i ? k.at(-1)[1] : k[0][1]; const [a, x] = k[i - 1], [b, y] = k[i]; return x + (y - x) * soft((t - a) / (b - a)); };
     function step(dt) {
       st.time += dt; const t = st.time, ease = Math.min(1, dt * 2.5); st.wind += (st.windTo - st.wind) * ease; st.glow += (st.glowTo - st.glow) * ease; st.tilt += (st.tiltTo - st.tilt) * ease * 1.6; st.gust *= Math.exp(-dt * 1.3);
-      if (st.vy || st.y) { st.vy += 1500 * dt; st.y += st.vy * dt; if (st.y >= 0) { st.vs += st.vy * .00165; st.y = st.vy = 0; } }  // jump, then the knees give a little
-      let arm = 0; if (st.toss >= 0) { st.toss += dt; const c = st.toss; arm = c < TOSS[0] ? -.8 * soft(c / TOSS[0]) : c < TOSS[1] ? -.8 + 1.8 * soft((c - TOSS[0]) / (TOSS[1] - TOSS[0])) : 1 - soft((c - TOSS[1]) / (TOSS[2] - TOSS[1])); if (c >= TOSS[1] && st.thrown) { st.flower = st.flowerTo = 0; st.thrown(); st.thrown = null; } if (c > TOSS[2]) st.toss = -1; }
+      let arm = 0, back = 0, nod = 0, hip = 0; const P = POSES[st.pose]; if (P) { const was = st.at; st.at += dt; const c = st.at, w = st.power; arm = key(P.arm, c) * w; back = key(P.back, c) * w; nod = key(P.head, c) * w; hip = key(P.hip, c) * w; if (was <= P.gust[0] && c > P.gust[0]) st.gust = Math.max(st.gust, P.gust[1] * w); if (c > 3) st.pose = null; }
+      for (const i of [0, 1]) st.look[i] += (st.lookTo[i] - st.look[i]) * Math.min(1, dt * 4); nod += st.look[0] * 3.2; back += st.look[0] * .5;  // her head follows what she looks at
+      if (st.toss >= 0) { st.toss += dt; const c = st.toss; arm += c < TOSS[0] ? -.8 * soft(c / TOSS[0]) : c < TOSS[1] ? -.8 + 1.8 * soft((c - TOSS[0]) / (TOSS[1] - TOSS[0])) : 1 - soft((c - TOSS[1]) / (TOSS[2] - TOSS[1])); if (c >= TOSS[1] && st.thrown) { st.flower = st.flowerTo = 0; st.thrown(); st.thrown = null; } if (c > TOSS[2]) st.toss = -1; }
       st.flower += (st.flowerTo - st.flower) * Math.min(1, dt * 3.2);
       st.vs += (-240 * st.squash - 17 * st.vs) * dt; st.squash += st.vs * dt;
       for (const b of rig.body) {
-        const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt : 0) + arm * (ARM[b.id] || 0) * st.side) * Math.PI / 180, (1 + wave(b.grow, t)) * (b.id === "lotus" ? Math.max(.001, st.flower) : 1) - (legs ? st.squash * .5 : 0), wave(b.x, t), wave(b.y, t) + (legs ? st.y : b.id === "spine" ? st.squash * 60 : 0));
+        const p = b.up ? n.body[b.up] : -1, legs = p < 0; put(b.i, p, b.at, (wave(b.rot, t) * (.8 + st.wind * .2) + (b.id === "head" ? st.tilt + nod * -st.side : b.id === "spine" ? back * -st.side : 0) + arm * (ARM[b.id] || 0) * st.side) * Math.PI / 180, (1 + wave(b.grow, t)) * (b.id === "lotus" ? Math.max(.001, st.flower) : 1) - (legs ? st.squash * .5 : 0), wave(b.x, t) + (b.id === "spine" ? hip * -st.side : 0), wave(b.y, t) + (b.id === "spine" ? st.squash * 60 : b.id === "head" ? st.look[1] * 2.5 : 0));
       }
-      const pullY = -(st.vy * .0036) - st.vs * 1.6, w = st.wind + st.gust;
+      const pullY = -st.vs * 1.6, w = st.wind + st.gust;
       for (const c of rig.chains) {
         let up = n.body[c.up], a = c.phase;
         c.joints.forEach((j, k) => {
@@ -106,7 +117,7 @@ const Puppet = (() => {
         const u = k / (all.length - 1), e = Math.sin(Math.PI * u) * b.amount * (.6 + .4 * w), s = t * 1.5 - k * .9, o = (b.i + k) * 4; for (let m = 0; m < 4; m++) M[o + m] = M[b.a + m] * (1 - u) + M[b.b + m] * u;
         M[o + 2] += e * Math.sin(s); M[o + 3] += e * .8 * Math.sin(s * .8 + 1);
       });
-      rig.floats.forEach((f, k) => { const s = TAU * t / f.s + k * 1.7; put(f.i, -1, f.at, f.rot * Math.PI / 180 * Math.sin(s * .83), 1, f.dx * Math.sin(s), f.dy * Math.sin(s * .71 + 1) + st.y * .35); });
+      rig.floats.forEach((f, k) => { const s = TAU * t / f.s + k * 1.7; put(f.i, -1, f.at, f.rot * Math.PI / 180 * Math.sin(s * .83), 1, f.dx * Math.sin(s), f.dy * Math.sin(s * .71 + 1)); });
       // face: smiling, or a blink every few seconds
       st.smile = Math.max(0, st.smile - dt); st.smiling += Math.max(-dt / .45, Math.min(dt / .28, (st.smile ? 1 : 0) - st.smiling)); st.blink -= dt; const b = -st.blink;
       face(b < 0 ? 0 : b < .04 ? 1 : b < .08 ? 2 : b < .17 ? 3 : b < .21 ? 2 : b < .26 ? 1 : 0, soft(st.smiling)); if (b > .26) st.blink = Math.random() < .18 ? .12 : 2.2 + Math.random() * 3.4;
@@ -141,7 +152,8 @@ const Puppet = (() => {
       size: rig.size, view: rig.view, over: rig.over, state: st, layers,
       show(canvas, view) { shows.add({ canvas, view, age: 0, seen: false }); },
       mood(m) { st.windTo = [1, 1.15, 1.4, 1.8][m]; st.glowTo = [0, .15, .3, .5][m]; st.tiltTo = [0, -1, -2.2, 1.6][m]; },
-      hop(power = 1) { st.vy = -330 * Math.sqrt(power); st.gust = Math.max(st.gust, .8 * power); },
+      pose(name, power = 1) { if (st.toss >= 0 || (st.pose && st.at < 1.2 && st.power >= power)) return false; st.pose = name; st.at = 0; st.power = power; return true; },  // a scene that has just begun is not cut off by a smaller one
+      look(x, y) { st.lookTo = [Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))]; },  // -1 to 1; x: towards the hand with the flower
       smile(ms) { st.smile = Math.max(st.smile, ms / 1000); },
       toss() { if (!rig.flower || st.toss >= 0 || st.flowerTo < 1) return Promise.resolve(null); st.toss = 0; return new Promise(r => { st.thrown = () => { const i = n.body.lotus * 4, [x, y] = rig.flower; st.gust = Math.max(st.gust, 1.1); r([M[i] * x - M[i + 1] * y + M[i + 2], M[i + 1] * x + M[i] * y + M[i + 3]]); }; }); },  // gives the place it leaves from
       flower(on) { st.flowerTo = on ? 1 : 0; },

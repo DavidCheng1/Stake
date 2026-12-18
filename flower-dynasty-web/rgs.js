@@ -5,19 +5,28 @@ const RGS = (() => {
   const url = new URLSearchParams(location.search);
   const sessionID = url.get("sessionID") || "";
   const rgsUrl = url.get("rgs_url") || "";
-  const lang = (url.get("lang") || "en").toLowerCase();
+  const lang = "en"; // the game speaks English only, so every other language code falls back to it, numbers included
   const replay = url.get("replay") === "true";
   // social casino (Stake.us): restricted gambling words are replaced, English only
-  const social = url.get("social") === "true";
+  let social = url.get("social") === "true"; // the RGS can also ask for it (jurisdiction.socialCasino, see init)
   const base = /^https?:\/\//.test(rgsUrl) ? rgsUrl : "https://" + rgsUrl;
   const MODE = "BASE"; // default bet mode; the bonus buy plays "BONUS"
 
-  // https://stake-engine.com/docs/rgs: symbol, decimals, symbol after the amount
+  // the whole table of https://stake-engine.com/docs/rgs (2026-12-17): symbol, decimals, symbol after the amount; unknown codes: 10.00 CODE
   const CURRENCIES = {
-    USD: ["$", 2], CAD: ["CA$", 2], JPY: ["¥", 0], EUR: ["€", 2], RUB: ["₽", 2], CNY: ["CN¥", 2], PHP: ["₱", 2],
-    INR: ["₹", 2], IDR: ["Rp", 0], KRW: ["₩", 0], BRL: ["R$", 2], MXN: ["MX$", 2], DKK: ["KR", 2, true],
-    PLN: ["zł", 2, true], VND: ["₫", 0, true], TRY: ["₺", 2], CLP: ["CLP", 0, true], ARS: ["ARS", 2, true],
-    PEN: ["S/", 2, true], XGC: ["GC", 2, true], XSC: ["SC", 2, true], XEC: ["SC", 2, true],
+    USD: ["$", 2], CAD: ["CA$", 2], JPY: ["¥", 0], EUR: ["€", 2], RUB: ["₽", 2], CNY: ["CN¥", 2], PHP: ["₱", 2], INR: ["₹", 2], IDR: ["Rp", 0],
+    KRW: ["₩", 0], BRL: ["R$", 2], MXN: ["MX$", 2], DKK: ["kr", 2, true], PLN: ["zł", 2, true], VND: ["₫", 0, true], TRY: ["₺", 2],
+    CLP: ["CLP", 0, true], ARS: ["ARS", 2, true], PEN: ["S/", 2], NGN: ["₦", 2], SAR: ["SAR", 2, true], ILS: ["₪", 2], AED: ["AED", 2, true],
+    TWD: ["NT$", 2], NOK: ["kr", 2, true], KWD: ["KD", 3], JOD: ["JD", 3], CRC: ["₡", 2], TND: ["TND", 3, true], SGD: ["SG$", 2], MYR: ["RM", 2],
+    OMR: ["OMR", 3, true], QAR: ["QAR", 2, true], BHD: ["BD", 3], PKR: ["₨", 2], EGP: ["EGP", 2, true], NZD: ["NZ$", 2], BOB: ["Bs", 2],
+    GHS: ["GH₵", 2], KES: ["KSh", 2], MAD: ["MAD", 2, true], BAM: ["KM", 2], ISK: ["kr", 0, true], TZS: ["TSh", 2], UGX: ["USh", 0],
+    XOF: ["CFA", 0, true], AUD: ["A$", 2], BWP: ["P", 2], GEL: ["₾", 2], HNL: ["L", 2], JMD: ["J$", 2], KGS: ["KGS", 2, true], MZN: ["MZN", 2, true],
+    PGK: ["K", 2], TMT: ["TMT", 2, true], TTD: ["TT$", 2], UAH: ["₴", 2], XCD: ["EC$", 2], APE: ["APE", 4, true], BCH: ["BCH", 6, true],
+    BNB: ["BNB", 6, true], BTC: ["BTC", 6, true], BUSD: ["BUSD", 2, true], CRO: ["CRO", 4, true], DAI: ["DAI", 2, true], DOGE: ["DOGE", 4, true],
+    EOS: ["EOS", 4, true], ETH: ["ETH", 6, true], LINK: ["LINK", 4, true], LTC: ["LTC", 6, true], POL: ["POL", 4, true], SAND: ["SAND", 4, true],
+    SHIB: ["SHIB", 0, true], SOL: ["SOL", 6, true], TRUMP: ["TRUMP", 4, true], TRX: ["TRX", 4, true], UNI: ["UNI", 4, true], USDC: ["USDC", 2, true],
+    USDT: ["USDT", 2, true], XRP: ["XRP", 4, true], XGC: ["GC", 2, true], XSC: ["SC", 2, true], XEC: ["SC", 2, true], XRC: ["SC", 2, true],
+    WRW: ["SC", 2, true],
   };
   let currency = url.get("currency") || "USD";
   const meta = () => CURRENCIES[currency] || [currency, 2, true];
@@ -66,6 +75,7 @@ const RGS = (() => {
   const socialMap = Object.fromEntries(SOCIAL);
   const socialText = t => social ? String(t).replace(socialRe, m => keepCase(m, socialMap[m.toLowerCase().replace(/\s+/g, " ")])) : t;
 
+  const SESSION = "Your session could not be confirmed. Please reload the game.";
   class RGSError extends Error {
     constructor(code, message) { super(message || code); this.code = code; }
   }
@@ -86,7 +96,7 @@ const RGS = (() => {
   }
 
   const api = {
-    lang, replay, social, socialText, formatMoney, formatBalance, formatNumber, roundMoney, RGSError,
+    lang, replay, get social() { return social; }, socialText, formatMoney, formatBalance, formatNumber, roundMoney, RGSError,
     jurisdiction: {},
     minimumRoundDuration: 0,
 
@@ -97,13 +107,15 @@ const RGS = (() => {
         const amount = (Number(url.get("amount")) || API) / API;
         const p = ["game", "version", "mode", "event"].map(k => encodeURIComponent(url.get(k) || ""));
         const data = await call("GET", `/bet/replay/${p.join("/")}`);
+        if (!Array.isArray(data.state) || !data.state.length) throw new RGSError("ERR_EMPTY_ROUND");
         const mode = (url.get("mode") || MODE).toUpperCase(), cost = Number(data.costMultiplier) || 1;
         return { balance: 0, betLevels: [amount], defaultBet: amount, jurisdiction: {}, round: { state: data.state, active: false, amount, mode, cost, payoutMultiplier: data.payoutMultiplier } };
       }
       const data = await call("POST", "/wallet/authenticate", { sessionID, language: lang });
+      if (!data.balance) throw new RGSError("ERR_NETWORK", "no RGS at this address"); // a page answered, but not the game server
       currency = data.balance.currency;
       const cfg = data.config || {};
-      api.jurisdiction = cfg.jurisdiction || {};
+      api.jurisdiction = cfg.jurisdiction || {}; if (api.jurisdiction.socialCasino) social = true;
       // unit is not documented: small values are taken as seconds, large ones as milliseconds
       const mrd = Number(api.jurisdiction.minimumRoundDuration) || 0;
       api.minimumRoundDuration = mrd < 100 ? mrd * 1000 : mrd;
@@ -142,17 +154,12 @@ const RGS = (() => {
       call("POST", "/bet/event", { sessionID, event: String(index) }).catch(e => console.warn("bet/event", e));
     },
     errorText(err) {
-      const de = lang === "de";
       const T = {
-        ERR_IPB: de ? "Guthaben reicht nicht" : "Insufficient balance",
-        ERR_IS: de ? "Sitzung abgelaufen, bitte neu laden" : "Session expired, please reload",
-        ERR_ATE: de ? "Anmeldung abgelaufen, bitte neu laden" : "Authentication expired, please reload",
-        ERR_GLE: de ? "Spiellimit erreicht" : "Play limit reached",
-        ERR_LOC: de ? "In deinem Land nicht verfügbar" : "Not available in your location",
-        ERR_MAINTENANCE: de ? "Wartungsarbeiten, bitte später erneut versuchen" : "Under maintenance, please try again later",
-        ERR_NETWORK: de ? "Keine Verbindung, bitte erneut versuchen" : "Connection lost, please try again",
-      };
-      return T[err && err.code] || (de ? "Fehler, bitte neu laden" : "Something went wrong, please reload");
+        ERR_IPB: "Not enough balance", ERR_GLE: "Play limit reached", ERR_ACT: "One moment, please try again", ERR_LOC: "Not available in your location",
+        ERR_MAINTENANCE: "Under maintenance, please try again later", ERR_GEN: "The game server has a problem. Please reload the game.",
+        ERR_VAL: SESSION, ERR_IS: SESSION, ERR_ATE: SESSION,
+      }, code = (err && err.code) || "";
+      return T[code] || (/^(HTTP_|ERR_NETWORK)/.test(code) ? "No connection to the game server. Please check your internet connection and reload the game." : "Something went wrong. Please reload the game.");
     },
   };
   return api;

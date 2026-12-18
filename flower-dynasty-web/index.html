@@ -31,10 +31,11 @@
     <img class="frame" src="assets/frame.webp" alt="" draggable="false">
     <div class="cells" id="cells"></div>
     <div class="floats" id="floats"></div>
+    <div class="path" id="path" role="img" hidden></div><!-- lantern path, only in the free spins -->
   </div>
 
   <!-- the moon gate: stands still, turns over when it changes the reels (gate events) -->
-  <div class="mg" id="mg"><i class="mg-glow"></i><div class="mg-door" id="mgDoor"></div><i class="mg-ring"></i><b class="mg-name" id="mgName" aria-live="polite">Moon gate</b><div class="mg-list" id="mgList" aria-hidden="true"></div></div>
+  <div class="mg" id="mg"><i class="mg-glow"></i><div class="mg-door" id="mgDoor"></div><i class="mg-ring"></i><i class="mg-her"></i><b class="mg-name" id="mgName" aria-live="polite">The moon gate can change your spin</b><div class="mg-list" id="mgList" aria-hidden="true"></div></div>
 
   <div class="zplate" id="zplate" hidden></div>
   <div class="logo" role="img" aria-label="Flower Dynasty"><img src="assets/ui/logo.webp" alt="" draggable="false"></div>
@@ -49,7 +50,7 @@
     <button class="bonus-btn" id="bonusBtn" aria-label="Bonus" aria-haspopup="dialog"><img src="assets/sym/bonus.webp" alt="" draggable="false"></button>
     <div class="dash-bar">
       <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
-      <div class="stat bal"><small>Balance</small><span id="balance">–</span></div>
+      <div class="stat bal"><small id="balLabel">Balance</small><span id="balance">–</span></div>
       <div class="stat win"><small>Win</small><span id="win"></span></div>
       <div class="stat bet" id="betStat"><small id="betLabel">Bet</small><span id="bet">–</span><i class="bet-track"><i class="bet-line" id="betLine"></i></i></div>
       <div class="bet-arrows">
@@ -58,6 +59,7 @@
       </div>
     </div>
     <button class="spin" id="spin" aria-label="Spin"><span class="spin-bg"></span><svg viewBox="0 0 100 100" aria-hidden="true"><g class="spin-ico"><path id="spinArrow" d="M35.21 81.72 A35 35 0 0 1 25.25 25.25 L20.30 20.30 L45.96 21.28 L38.69 38.69 L33.74 33.74 A23 23 0 0 0 40.28 70.85 Z"/><use href="#spinArrow" transform="rotate(180 50 50)"/></g></svg></button>
+    <button class="again" id="againBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L6.5 6 12 10.5V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.5 7.5 0 1 0 12 5Z"/></svg><span>Play again</span></button><!-- replays only -->
     <div class="side-btns">
       <button class="rbtn auto" id="autoBtn" aria-label="Autoplay" aria-pressed="false" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.2 10.7h-2.3A6.3 6.3 0 1 1 12 5.7c1.8 0 3.3.7 4.5 1.8L13.4 10.6h7.1V3.5l-2.4 2.4A8.4 8.4 0 0 0 12 3.5Z"/><path d="M10 8.6v6.8l5.4-3.4Z"/></svg><span class="auto-left" id="autoLeft" hidden></span></button>
       <button class="rbtn" id="turbo" aria-label="Turbo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2 4.6 13.6h6.2L9.6 22l9.2-11.8h-6.3Z"/></svg></button>
@@ -83,7 +85,8 @@
 <div class="dlg" id="dlg" hidden><div class="box" role="dialog" aria-modal="true"><button class="close" id="dlgClose" aria-label="Close"><img src="assets/ui/close.webp" alt=""></button><div id="dlgBody"></div></div></div>
 
 <script src="rgs.js"></script>
-<script src="demo.js"></script><!-- prototype only -->
+<script src="game-data.js"></script>
+<script src="demo.js"></script><!-- prototype only: delete this line and the file before the upload -->
 <script src="puppet.js"></script>
 <script src="sway.js"></script>
 <script src="world.js"></script>
