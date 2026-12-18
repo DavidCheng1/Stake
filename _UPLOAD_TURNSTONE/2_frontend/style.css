@@ -370,9 +370,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .offer h3 { margin: 0; font: italic 900 40px/1.05 var(--big); text-transform: uppercase; color: #fff4c8; -webkit-text-stroke: 1.5px #0c1440; paint-order: stroke fill;
   text-shadow: 0 3px 0 #0c1440, 0 0 18px rgb(var(--oc) / .8); }
 .offer p { min-height: 84px; margin: 0 0 2px; font: 500 20px/1.4 var(--num); color: #f6e6cf; text-shadow: 0 2px 4px #000; }
-.price { display: grid; font: italic 900 52px/1.1 var(--big); color: #fff4c8; text-shadow: 0 0 16px rgb(var(--magma) / .7); font-variant-numeric: tabular-nums; }
+.price { display: grid; white-space: nowrap; font: italic 900 52px/1.1 var(--big); color: #fff4c8; text-shadow: 0 0 16px rgb(var(--magma) / .7); font-variant-numeric: tabular-nums; }
 .price small { font: 700 18px var(--num); text-transform: uppercase; letter-spacing: .1em; color: #fff; text-shadow: none; opacity: .8; }
-.offer .go { margin-top: 8px; width: 84%; padding: 15px; border-radius: 18px; border: none; cursor: pointer; font: 900 30px var(--num); text-transform: uppercase; letter-spacing: .06em;
+.offer .go { margin-top: 8px; white-space: nowrap; width: 84%; padding: 15px; border-radius: 18px; border: none; cursor: pointer; font: 900 30px var(--num); text-transform: uppercase; letter-spacing: .06em;
   color: #0d1430; background: linear-gradient(#eef3ff, #7fa2f2); box-shadow: 0 6px 0 #22306e, 0 0 20px rgb(var(--magma) / .5); }
 .offer .go:hover:not(:disabled) { filter: brightness(1.08); }
 .offer .go:disabled { filter: grayscale(.8) brightness(.6); cursor: default; font-size: 22px; }

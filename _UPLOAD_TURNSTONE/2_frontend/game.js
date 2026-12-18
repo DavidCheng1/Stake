@@ -139,17 +139,40 @@ const VEXT = APPLE ? "mp4" : "webm";
 // density, so a full-screen layer of the 1080 x 2400 stage took about 90 MB on an iPhone instead of about 12 MB. The free
 // spins add several such layers at once, and iOS closed the page (it reloaded, then "this site isn't available").
 // With zoom the stage is laid out (nearly) at the size it is shown, and each layer is painted at that size.
-// Not below a zoom of .5, though: older Safari never lets a zoomed text go under 9 px, so the small type (the intro cards,
-// the counter's plaque, the dashboard) grew and ran out of its panels. At .5 every text of 18 px or more stays itself;
-// a scale does the rest (a layer is then still painted at about a quarter of its old size)
+// Not below a zoom of .5, though; a scale does the rest (a layer is then still painted at about a quarter of its old size).
+// (The text that grew under zoom on iPhones and ran out of its panels was iOS leaving the zoom out of font sizes: textFix.)
 const ZOOM = APPLE && PERF.handheld && CSS.supports("zoom", "0.5"), ZOOM_MIN = .5;
 function fit() {
   const port = innerHeight > innerWidth; game.classList.toggle("port", port); furnaceSync();
   const w = port ? 1080 : 1920, h = port ? Math.round(Math.min(2400, Math.max(1920, 1080 * innerHeight / innerWidth))) : 1080;
   game.style.width = w + "px"; game.style.height = h + "px"; game.style.setProperty("--dy", (port ? h - 1920 : 0) + "px");
   const s = Math.min(innerWidth / w, innerHeight / h);
-  if (ZOOM) { const z = Math.max(s, ZOOM_MIN); game.style.zoom = z; game.style.transform = `translate(-50%, -50%) scale(${s / z})`; game.classList.add("zoomed"); }
+  if (ZOOM) { const z = Math.max(s, ZOOM_MIN); game.style.zoom = z; game.style.transform = `translate(-50%, -50%) scale(${s / z})`; game.classList.add("zoomed"); textFix(z); }
   else game.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+// iOS Safari before WebKit's fix of May 2026 (bug 293617) sets a font's size from its specified size times
+// -webkit-text-size-adjust (100 %, style.css) and leaves the zoom out: every text in the zoomed stage came out 1/zoom too big,
+// twice its size at .5 (Stake's iPhone 12 on iOS 18.6.2: the amounts ran into each other, the buy window's texts out of their
+// cards). A probe measures the size the browser really draws. If it is too big, text-size-adjust takes the zoom's place
+// (50 % at a zoom of .5), and stays only if the probe then measures right. A Safari with the fix zooms the text itself.
+let tzFor = 0, tprobe = null;
+function textFix(z) {
+  if (z === tzFor) return; tzFor = z;
+  const set = v => { for (const p of ["-webkit-text-size-adjust", "text-size-adjust"]) v ? game.style.setProperty(p, v) : game.style.removeProperty(p); };
+  set(""); const r = textScale(); game.dataset.text = r.toFixed(2);
+  if (Math.abs(r - 1) < .05) return;
+  set((100 / r).toFixed(1) + "%"); const r2 = textScale(); game.dataset.text += " " + r2.toFixed(2);
+  if (Math.abs(r2 - 1) > Math.abs(r - 1) - .02) set(""); // no better: as it was
+}
+// a 100 px text against a 100 px box, in the stage over outside it: 1 when the stage's text is drawn at its size
+function textScale() {
+  tprobe ||= [game, document.body].map(host => {
+    const p = document.createElement("x-probe"); p.setAttribute("aria-hidden", "true");
+    p.style.cssText = "position: absolute; left: 0; top: 0; display: block; width: 100px; height: 0; visibility: hidden; pointer-events: none";
+    p.innerHTML = '<span style="font: 400 100px/1 sans-serif; white-space: nowrap">MMMMMMMM</span>'; host.append(p); return p;
+  });
+  const [a, b] = tprobe.map(p => p.firstChild.getBoundingClientRect().width / p.getBoundingClientRect().width);
+  return a && b ? a / b : 1;
 }
 fit(); addEventListener("resize", fit);
 
@@ -546,6 +569,16 @@ function fitPlaque(el, text) {
   const room = el.parentElement.clientWidth * .8, w = el.scrollWidth;
   if (room && w > room) el.style.scale = (room / w).toFixed(3); // (no room yet while the counter is hidden)
 }
+// a text wider than its room (a long balance, bet or price in a big currency) is set smaller rather than into its neighbour
+// (again until it fits: a Safari that draws text bigger than it says still ends up fitting)
+function fitLine(el, room = el.parentElement.clientWidth * .98) {
+  el.style.removeProperty("font-size");
+  let w = el.offsetWidth, f = parseFloat(getComputedStyle(el).fontSize);
+  for (let i = 0; i < 4 && room && w > room; i++) { f *= room / w; el.style.setProperty("font-size", f.toFixed(1) + "px", "important"); w = el.offsetWidth; }
+}
+const AMOUNTS = ["bal", "win", "bet"].map($), fitAmounts = () => AMOUNTS.forEach(el => fitLine(el));
+for (const el of AMOUNTS) new MutationObserver(() => { if (el.fitFor !== el.textContent) { el.fitFor = el.textContent; fitLine(el); } }).observe(el, { childList: true, characterData: true, subtree: true });
+addEventListener("resize", fitAmounts); document.fonts?.ready.then(fitAmounts);
 // the four turns to the next Forge Strike (free spins)
 function drawPips(all) { const n = all ? 4 : tilts % 4; [...$("fsPips").children].forEach((p, i) => p.classList.toggle("on", i < n)); }
 function bumpSpins() { const b = $("fsLeft"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); sound.play("spinsplus", .8); }
@@ -1262,8 +1295,22 @@ function openBonus() {
   ["awakens", "molten", "whitehot"].forEach(k => { $("cost-" + k).textContent = money(MODES[k].cost * bet()); });
   $("cost-boost").textContent = money(MODES.BOOST.cost * bet());
   $("boostToggle").setAttribute("aria-pressed", boostOn); $("boostToggle").textContent = boostOn ? "Turn off" : "Turn on";
-  bonusDlg.hidden = false;
+  bonusDlg.hidden = false; fitOffers();
 }
+// a price wider than its card (850x a big bet) and a label wider than its button ("Not enough balance") are set smaller,
+// on one line
+function fitOffers() {
+  for (const p of bonusDlg.querySelectorAll(".price")) { const b = p.parentElement, cs = getComputedStyle(b); fitLine(p, (b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * .98); }
+  for (const b of bonusDlg.querySelectorAll(".offer .go")) fitLabel(b);
+}
+function fitLabel(el) {
+  el.style.removeProperty("font-size");
+  const cs = getComputedStyle(el), r = document.createRange(); r.selectNodeContents(el);
+  const room = el.getBoundingClientRect().width * (el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / el.offsetWidth * .9; // (clear of the scroll's rolled ends)
+  let f = parseFloat(cs.fontSize), w = r.getBoundingClientRect().width;
+  for (let i = 0; i < 4 && room > 0 && w > room; i++) { f *= room / w; el.style.setProperty("font-size", f.toFixed(1) + "px", "important"); w = r.getBoundingClientRect().width; }
+}
+addEventListener("resize", () => { if (!bonusDlg.hidden) fitOffers(); });
 const closeBonus = () => { bonusDlg.hidden = true; };
 function ask(title, text, cost, yes = "Confirm") {
   const T_ = RGS.socialText, dlg = $("confirm"); $("cfTitle").textContent = T_(title); $("cfText").textContent = T_(text); $("cfCost").textContent = cost; $("cfYes").textContent = T_(yes); dlg.hidden = false;
@@ -1290,7 +1337,7 @@ for (const b of bonusDlg.querySelectorAll("[data-buy]")) b.addEventListener("cli
   if (!await ask(MODES[kind].name, MODES[kind].text, money(cost))) return;
   closeBonus(); buy(kind);
 });
-function setBoost(on) { boostOn = on; hud(); $("boostToggle").setAttribute("aria-pressed", on); $("boostToggle").textContent = on ? "Turn off" : "Turn on"; say(on ? `Chance ×3 on: ${money(spinCost())} per spin` : "Chance ×3 off", true); }
+function setBoost(on) { boostOn = on; hud(); $("boostToggle").setAttribute("aria-pressed", on); $("boostToggle").textContent = on ? "Turn off" : "Turn on"; if (!bonusDlg.hidden) fitOffers(); say(on ? `Chance ×3 on: ${money(spinCost())} per spin` : "Chance ×3 off", true); }
 $("boostToggle").addEventListener("click", async () => {
   click();
   if (busy || autoOn) return;
