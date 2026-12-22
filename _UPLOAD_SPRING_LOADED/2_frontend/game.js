@@ -3,9 +3,10 @@
 // and new toys tumble in. Every tumble turns the crank of the Jack's box one notch (the four lamps on the box); on the
 // 4th notch the Jack pops out and his sign multiplies the spin's whole win (x2 x3 x5 x10 x25; pops add up). The wind-up
 // key springs up over its whole reel as an expanding wild; every key reel in a win winds the crank two extra notches.
-// Wound Up (4 / 5 / 6 presents): 10 / 12 / 15 free spins, 5 and 6 with the crank half wound; every free spin turns the
-// crank once by itself, the crank and the Jack's multiplier carry over; 3+ presents: +5 spins. Bonus buys: Wound Up 90x,
-// Super Wound Up 150x (the Jack starts at x10), Chance x3 (2x per spin). Max win 25,000x the bet.
+// Presents start the free spins: 3 Wound Up (10 spins), 4 Super Wound Up (10 spins, the Jack out at x10), 5+ Midnight
+// Wound Up (15 spins, x10, the crank turning twice a spin); every free spin turns the crank by itself, the crank and the
+// Jack's multiplier carry over; 3+ presents: +5 spins. Bonus buys: Wound Up 90x, Super Wound Up 150x, Mystery Present 50x
+// (one spin that may start any of the three, mostly none), Chance x3 (2x per spin). Max win 25,000x the bet.
 // With an rgs_url it plays the RGS's books (math-sdk/games/spring_loaded); without one it plays a local stand-in book
 // (the same events, random, not the real math) for quick tests: W = a guaranteed win, B = free spins (no cost).
 const $ = id => document.getElementById(id);
@@ -303,14 +304,16 @@ let BETS = [.2, .5, 1, 2, 5, 10, 20, 50, 100];
 let betIdx = 2, balance = 1000, busy = false, boostOn = false, forceKind = null, forceWin = false;
 let autoOn = false, autoLeft = 0, autoChoice = 0, spaceOff = false;
 const bet = () => BETS[betIdx];
-const fs = { on: false, left: 0, total: 0, pops: 0 };
+const fs = { on: false, left: 0, total: 0, pops: 0, name: "" };
 // every mode as the math publishes it (tools/release/sync_frontend.py rewrites rtp and maxWin from the math's stats)
 const MODES = {
   BASE: { mode: "BASE", cost: 1, rtp: 96.00, maxWin: 25000, name: "Base game" },
   BOOST: { mode: "BOOST", cost: 2, rtp: 96.00, maxWin: 25000, name: "Chance ×3" },
   woundup: { mode: "WOUNDUP", cost: 90, rtp: 96.00, maxWin: 25000, name: "Wound Up", text: "3 presents: 10 free spins; the crank and the Jack's multiplier carry over. Start it for" },
-  superwound: { mode: "SUPERWOUND", cost: 150, rtp: 96.00, maxWin: 25000, name: "Super Wound Up", text: "10 free spins, and the Jack starts at ×10. Start it for" },
+  superwound: { mode: "SUPERWOUND", cost: 150, rtp: 96.00, maxWin: 25000, name: "Super Wound Up", text: "4 presents: 10 free spins, and the Jack starts at ×10. Start it for" },
+  mystery: { mode: "MYSTERY", cost: 50, rtp: 96.00, maxWin: 25000, name: "Mystery Present", text: "One spin with a surprise inside: 3, 4 or 5 presents start Wound Up, Super Wound Up or Midnight Wound Up, but most of the time no free spins start. Unwrap it for" },
 };
+const BUYS = ["woundup", "superwound", "mystery"];
 const modeCost = mode => (MODES[mode] || MODES[mode.toLowerCase()] || { cost: 1 }).cost;
 const spinCost = () => bet() * (boostOn ? MODES.BOOST.cost : 1);
 function hud() {
@@ -727,17 +730,19 @@ function fsIntro(n, extra) {
     setTimeout(() => { el.onclick = go; fsIntroGo = go; }, 700);
   });
 }
+// the three free spins by their start: Midnight Wound Up (5+ presents), Super Wound Up (4, or bought), Wound Up (3)
+const fsName = (kind, jev = {}) => jev.midnight ? "Midnight Wound Up" : kind === "superwound" || jev.jack >= 10 ? "Super Wound Up" : "Wound Up";
 async function startFs(n, presents, kind, jev = {}) {
-  const midnight = !!jev.midnight;
+  const midnight = !!jev.midnight, name = fsName(kind, jev); fs.name = name;
   sound.play("fsstart", 1); sound.music("music-fs"); bubble(midnight ? "It's MIDNIGHT!" : "Wind me ALL the way up!", 2000); voice("jack", "jack_laugh", .9, 400);
   game.classList.add("fs-bg"); game.classList.toggle("midnight", midnight); // the room turns to midnight for the bonus
   if (VIDEO) $("bgFsV").play().catch(() => {});
   const crack = nutCrack();
   await sleep(1100);
-  $("fsiTitle").textContent = RGS.socialText(midnight ? "Midnight Wound Up!" : "Wound Up!");
+  $("fsiTitle").textContent = RGS.socialText(name + "!");
   $("fsiCrank").textContent = RGS.socialText(midnight ? "Every free spin turns the crank twice by itself." : "Every free spin turns the crank once by itself.");
   const extra = midnight ? "The hidden bonus! The Jack starts at ×10, and the crank turns twice every spin"
-    : kind === "superwound" ? "The Jack starts at ×10" : jev.jack > 0 ? `The Jack starts at ×${jev.jack}` : "";
+    : jev.jack > 0 ? `The Jack starts at ×${jev.jack}` : kind === "superwound" ? "The Jack starts at ×10" : "";
   await fsIntro(n, extra);
   await crack;
   fs.on = true; fs.left = n; fs.total = 0; fs.pops = 0; hud();
@@ -746,7 +751,7 @@ async function endFs(maxed) {
   const total = fs.total, midnight = game.classList.contains("midnight"); fs.on = false; nerves(0); hud();
   game.classList.remove("fs-bg", "midnight"); if (VIDEO) setTimeout(() => $("bgFsV").pause(), 1300); // after the crossfade
   sound.play("fsend", .9); lightsMode("flash", 3000); voice("nut", "nut_ho", .9, 500);
-  await winScreen(total, "Bonus Win", `${midnight ? "Midnight Wound Up" : "Wound Up"} · the Jack popped ${fs.pops} time${fs.pops === 1 ? "" : "s"}`, maxed, true);
+  await winScreen(total, "Bonus Win", `${fs.name || "Wound Up"} · the Jack popped ${fs.pops} time${fs.pops === 1 ? "" : "s"}`, maxed, true);
   sound.music("music-base"); lamps(0); plaque(0); drawPresents();
   $("win").textContent = money(total); hud();
 }
@@ -754,9 +759,10 @@ async function endFs(maxed) {
 // ---------- the book: event by event (the RGS's, or the local stand-in's) ----------
 const ev$ = { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false };
 async function playEvents(events, mode = "BASE") {
-  const b = bet(), kind = { WOUNDUP: "woundup", SUPERWOUND: "superwound" }[mode] || "natural";
+  const b = bet(), kind = { WOUNDUP: "woundup", SUPERWOUND: "superwound", MYSTERY: "mystery" }[mode] || "natural";
   Object.assign(ev$, { cur: 0, tot: 0, total: 0, before: 0, maxed: false, fs: false });
   let final = 0;
+  if (kind === "mystery") await fsBanner("Mystery Present", "3 presents start the free spins!", 1300);
   for (const ev of events) {
     switch (ev.type) {
       case "reveal":
@@ -798,6 +804,7 @@ async function playEvents(events, mode = "BASE") {
   }
   $("win").textContent = money(final);
   if (!ev$.fs && final >= TIERS[0].x * b) { nutCrack(); lightsMode("flash", 3000); voice("jack", "jack_laugh", .9); await winScreen(final, "", "", ev$.maxed); }
+  else if (kind === "mystery" && !ev$.fs) { voice("nut", "nut_hmph", .8); nutSay(pick(["Empty box!", "Only tissue paper!", "Hmph. Empty!"])); }
   else if (!ev$.fs && !final && Math.random() < .18) { voice("nut", "nut_hmph", .8); nutSay(pick(["Hmph.", "Wind it again!", "Bah."])); }
   lastAct = performance.now();
 }
@@ -816,7 +823,7 @@ const LOCAL = (() => {
   }
   const cl = b => b.map(col => col.map(name => ({ name })));
   function round(mode) {
-    const ev = [], buy = mode === "woundup" || mode === "superwound", baseTable = { ...W.base, ...(mode === "BOOST" ? W.boost : {}) }, freeTable = { ...W.base, ...W.free };
+    const ev = [], baseTable = { ...W.base, ...(mode === "BOOST" ? W.boost : {}) }, freeTable = { ...W.base, ...W.free };
     let notch = 0, jack = 0, total = 0, keys = new Set();
     const push = e => ev.push({ index: ev.length, ...e });
     function crank(why) { notch++; let pop = 0; if (notch >= 4) { pop = weighted(POPS); jack += pop; notch = 0; } push({ type: "crank", why, notch, pop, jack }); }
@@ -850,12 +857,13 @@ const LOCAL = (() => {
       push({ type: "setTotalWin", amount: total });
       return b.flat().filter(s => s === "S").length;
     }
-    const pres = spin(board(baseTable, buy ? 3 : forceKind ? 3 : 0), "basegame");
+    const mystery = () => { const r = Math.random(); return r < .02 ? 5 : r < .105 ? 4 : r < .425 ? 3 : 0; }; // about the real odds
+    const pres = spin(board(baseTable, { woundup: 3, superwound: 4, mystery: mystery() }[mode] ?? (forceKind ? 3 : 0)), "basegame");
     forceKind = null;
     if (pres >= 3) {
-      const n = { 3: 10, 4: 12 }[pres] ?? 15, perSpin = pres >= 5 ? 2 : 1; let tot = n;
+      const n = pres >= 5 ? 15 : 10, perSpin = pres >= 5 ? 2 : 1; let tot = n;
       push({ type: "freeSpinTrigger", totalFs: n, positions: [] });
-      notch = 0; jack = mode === "superwound" || pres >= 5 ? 10 : pres === 4 ? 5 : 0; push({ type: "jack", notch, jack, perSpin, midnight: pres >= 5 });
+      notch = 0; jack = pres >= 4 ? 10 : 0; push({ type: "jack", notch, jack, perSpin, midnight: pres >= 5 });
       const before = total;
       for (let i = 0; i < tot; i++) {
         push({ type: "updateFreeSpin", amount: i, total: tot }); keys = new Set(); for (let k = 0; k < perSpin; k++) crank("spin");
@@ -885,11 +893,11 @@ async function playLocal(mode) {
   balance += r.payout * bet(); busy = false; hud();
 }
 
-// ---------- The bonus menu: two bonuses for a price and the Chance x3 switch; each one is confirmed with its cost ----------
+// ---------- The bonus menu: three bonuses for a price and the Chance x3 switch; each one is confirmed with its cost ----------
 const bonusDlg = $("bonusDlg");
 function openBonus() {
   for (const b of bonusDlg.querySelectorAll("[data-buy]")) { const k = b.dataset.buy, short = balance < MODES[k].cost * bet(); b.disabled = short; b.textContent = RGS.socialText(short ? "Not enough balance" : "Get"); }
-  ["woundup", "superwound"].forEach(k => { $("cost-" + k).textContent = money(MODES[k].cost * bet()); });
+  BUYS.forEach(k => { $("cost-" + k).textContent = money(MODES[k].cost * bet()); });
   $("cost-boost").textContent = money(MODES.BOOST.cost * bet());
   $("boostToggle").setAttribute("aria-pressed", boostOn); $("boostToggle").textContent = RGS.socialText(boostOn ? "Turn off" : "Turn on");
   bonusDlg.hidden = false;
@@ -935,12 +943,12 @@ function paytable() {
     const row = (lbl, t) => `<b>${lbl}</b> ${money(PAYS[k][t] * bet())}`;
     d.innerHTML = `<img src="${symUrl(id)}" alt=""><div><i class="pt-name">${RGS.socialText(NAMES[id])}</i>${row("15+", 3)}<br>${row("12", 2)}<br>${row("10", 1)}<br>${row("8", 0)}</div>`; return d;
   }));
-  $("modesTable").tBodies[0].replaceChildren(...[MODES.BASE, MODES.BOOST, MODES.woundup, MODES.superwound].map(m => {
+  $("modesTable").tBodies[0].replaceChildren(...[MODES.BASE, MODES.BOOST, ...BUYS.map(k => MODES[k])].map(m => {
     const tr = document.createElement("tr");
     [m.name, `${m.cost}× ${RGS.socialText("the bet")}`, `${m.rtp.toLocaleString(RGS.lang, { minimumFractionDigits: 2 })} %`, `${m.maxWin.toLocaleString(RGS.lang)}×`].forEach(t => { tr.insertCell().textContent = t; });
     return tr;
   }));
-  ["woundup", "superwound"].forEach(k => { $("rc-" + k).textContent = MODES[k].cost; }); $("rc-boost").textContent = MODES.BOOST.cost;
+  BUYS.forEach(k => { $("rc-" + k).textContent = MODES[k].cost; }); $("rc-boost").textContent = MODES.BOOST.cost;
 }
 $("infoBtn").addEventListener("click", () => { click(); closeMenu(); paytable(); $("info").hidden = false; });
 $("infoClose").addEventListener("click", () => { click(); $("info").hidden = true; });
@@ -1111,7 +1119,7 @@ setInterval(() => {
 // a first board, already standing (no presents, no keys)
 { const ids = ["teddy", "horse", "mouse", "train", "A", "K", "Q", "J"]; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = makeSym(pick(ids), r, c); }
 lamps(0); plaque(0); hud(); $("win").textContent = money(0); drawPresents();
-LOADER.track(["assets/bg-land.webp", "assets/logo.webp", "assets/studio-ink.webp", "assets/jack-rattle.webp", "assets/nut-idle.webp", "assets/jack-popped.webp",
+LOADER.track(["assets/bg-land.webp", "assets/logo.webp", "assets/studio-m.webp", "assets/jack-rattle.webp", "assets/nut-idle.webp", "assets/jack-popped.webp",
   "assets/grid.webp", "assets/grid-over.webp", "assets/boom1.webp", "assets/boom2.webp", "assets/boom3.webp", "assets/boom4.webp", ...ANIMS.map(id => `assets/anim-${id}.webp`), ...HIGHS.map(id => `assets/idle-${id}.webp`), "assets/sym-present-lit.webp", "assets/anim-present-lit.webp", "assets/anim-present-land.webp", "assets/wild-col.webp", "assets/wild-tag.webp", "assets/win-frame.webp",
   ...Object.values(SYM).map(symUrl)]);
 if (VIDEO) LOADER.trackMedia([jackIdle, nutIdle]);

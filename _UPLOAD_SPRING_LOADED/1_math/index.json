@@ -23,6 +23,12 @@
             "cost": 150.0,
             "events": "books_superwound.jsonl.zst",
             "weights": "lookUpTable_superwound_0.csv"
+        },
+        {
+            "name": "mystery",
+            "cost": 50.0,
+            "events": "books_mystery.jsonl.zst",
+            "weights": "lookUpTable_mystery_0.csv"
         }
     ]
 }

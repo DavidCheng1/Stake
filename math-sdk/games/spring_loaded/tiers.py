@@ -1,5 +1,5 @@
-r"""The free spins by how many presents started them (3, 4, 5 = Midnight): average, median, p90, max. Forces the
-trigger count through the woundup buy's conditions.   math-sdk\env\Scripts\python.exe games\spring_loaded\tiers.py [n]"""
+r"""The free spins by how many presents started them (3 Wound Up, 4 Super, 5 Midnight): average, median, p90, max.
+Forces the trigger count through the woundup buy's conditions.   math-sdk\env\Scripts\python.exe games\spring_loaded\tiers.py [n]"""
 import sys, statistics
 from gamestate import GameState
 from game_config import GameConfig
@@ -9,7 +9,7 @@ mode = next(m for m in config.bet_modes if m.get_name() == "woundup")
 for tier in (3, 4, 5):
     for d in mode.get_distributions():
         if d._conditions.get("scatter_triggers"):
-            d._conditions["scatter_triggers"] = {tier: 1}
+            d._conditions["scatter_triggers"], d._conditions["presents"] = {tier: 1}, tier
     gs.betmode, gs.criteria = "woundup", "freegame"
     wins = []
     for sim in range(n):

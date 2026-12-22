@@ -29,8 +29,9 @@ slots before release). The playable prototype is `prototype/index.html`; the rul
   pops out with a sign: a multiplier (×2, ×3, ×5, ×10, rarely ×25) on the whole spin. Pops in one spin add up.
 - **Wind-up key (wild):** counts as one of every toy (a toy still needs one of its own); every key in a win turns
   the crank one extra notch.
-- **Wound Up** (free spins): 3 presents give 10 spins; 4 give 12 with the Jack already out at ×5; 5 or more open
-  the hidden bonus, **Midnight Wound Up**: 15 spins, the Jack out at ×10 and the crank turning two notches every spin.
+- **Wound Up** (free spins): 3 presents give 10 spins; 4 give **Super Wound Up** (10 spins with the Jack already out at
+  ×10, the same as the bought one); 5 or more open the hidden bonus, **Midnight Wound Up**: 15 spins, the Jack out at
+  ×10 and the crank turning two notches every spin.
   Every free spin turns the crank by itself; the crank and the multiplier carry over and keep growing. The room turns
   to midnight for the bonus (bg-*-fs.webp). 3 presents in the bonus: +5 spins. **Buys:** Wound Up 52×, Super Wound Up 67× (10 spins, the Jack
   starts at ×5).
@@ -109,10 +110,12 @@ Animation, by cost:
 - **Math** `math-sdk/games/spring_loaded` (from Turnstone's release layer + pay-anywhere rules): 6x5 pay anywhere,
   tumbles, the crank (a notch per tumble, two per key reel in a win, one per free spin; 4 = a pop, x2/x3/x5/x10/x25,
   pops add up, the whole spin's win multiplied at its end), the key as an expanding wild (keys only on the middle two
-  reels), presents 3/4/5+ -> 10 / 12 at x5 / 15 at x10 with two notches a spin (Midnight), +5 on 3 in the bonus
-  (`tiers.py` measures each tier: about 85x / 139x / 390x). Modes: base 1x, boost (Chance x3) 2x,
-  woundup 90x, superwound 150x (the Jack from x10), cap 25,000x, all at 96.00 %. Quick run: `run.py 20000 5000`; the
-  full run (1M base books) is still to do, and boost's etl40b is 1.03 in the SDK reading (0.51 per cost).
+  reels), presents 3/4/5+ -> Wound Up 10 / Super Wound Up 10 at x10 / Midnight 15 at x10 with two notches a spin,
+  +5 on 3 in the bonus (`tiers.py` measures each tier: about 85x / 145x / 390x). Modes: base 1x, boost (Chance x3) 2x,
+  woundup 90x (lands with exactly 3 presents), superwound 150x (exactly 4), mystery 50x (Mystery Present, Dec 22: one
+  spin, about 60 % no bonus, 30 % Wound Up, 8 % Super, 2 % Midnight; release.py's tiers scale the odds to 96 % and
+  its fences find each tier's books by the trigger's "tier" record), cap 25,000x, all at 96.00 %. Quick run:
+  `run.py 20000 5000`; full run `run.py --batch 5000`.
   `natural.py` measures the rules without the optimizer.
 - **Frontend** `springloaded-web` (Turnstone's frame: Maestro Studios loader, dashboard, bonus menu, autoplay, info,
   replay, jurisdiction): the board, the key columns, the Jack (rattle loop + pop clip, lamps and sign in HTML), the

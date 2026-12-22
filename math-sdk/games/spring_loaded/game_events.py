@@ -31,7 +31,7 @@ def crank_event(gamestate, why, pop):
 
 
 def jack_event(gamestate, midnight=False):
-    """The start of Wound Up: the crank's notches, the Jack's multiplier (4 presents: x5; 5+ and Super: x10), the notches
+    """The start of the free spins: the crank's notches, the Jack's multiplier (4 presents, Super: x10; 5+: x10), the notches
     the crank turns every spin (2 in Midnight Wound Up) and whether it is Midnight Wound Up, the hidden bonus (5+ presents)."""
     gamestate.book.add_event({"index": len(gamestate.book.events), "type": JACK, "notch": gamestate.notch, "jack": gamestate.jack_mult,
                               "perSpin": gamestate.per_spin, "midnight": midnight})

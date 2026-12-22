@@ -1,5 +1,5 @@
 from game_executables import GameExecutables
-from game_config import WOUND_UP, SUPER_START, MIDNIGHT
+from game_config import WOUND_UP, MIDNIGHT
 from game_events import jack_event
 
 
@@ -17,11 +17,11 @@ class GameStateOverride(GameExecutables):
 
     def reset_fs_spin(self):
         super().reset_fs_spin()
-        # the start of Wound Up by the presents that started it: 4 have the Jack out at x5, 5+ (Midnight Wound Up) at x10
-        # with the crank turning two notches a spin; a bought Super Wound Up starts the Jack at x10
+        # the start of the free spins by the presents that started them: 4 (Super Wound Up) have the Jack out at x10, 5+
+        # (Midnight Wound Up) too, with the crank turning two notches a spin
         spins, start, per_spin = WOUND_UP[min(max(self.presents, 3), MIDNIGHT)]
         self.notch = 0
-        self.jack_mult = SUPER_START if getattr(self, "betmode", None) == "superwound" else start
+        self.jack_mult = start
         self.per_spin = per_spin
         self.key_cols = set()
         jack_event(self, self.presents >= MIDNIGHT)
@@ -31,7 +31,8 @@ class GameStateOverride(GameExecutables):
 
     def run_freespin_from_base(self, scatter_key="scatter"):
         self.presents = self.count_special_symbols(scatter_key)
-        self.record({"kind": self.presents, "symbol": scatter_key, "gametype": self.gametype})
+        # tier: which bonus (3 Wound Up, 4 Super, 5 Midnight for 5+); Mystery Present's fences find their books by it
+        self.record({"kind": self.presents, "symbol": scatter_key, "gametype": self.gametype, "tier": min(self.presents, MIDNIGHT)})
         self.update_freespin_amount()
         self.run_freespin()
 
@@ -44,4 +45,9 @@ class GameStateOverride(GameExecutables):
             if self.get_current_distribution_conditions()["force_freegame"] and not (self.triggered_freegame):
                 self.repeat = True
             if self.win_manager.running_bet_win == 0 and self.criteria != "0":
+                self.repeat = True
+            cond = self.get_current_distribution_conditions()
+            if cond.get("presents") and min(self.presents, MIDNIGHT) != cond["presents"]:  # exactly the bonus asked for
+                self.repeat = True
+            if cond.get("no_freegame") and self.triggered_freegame:  # Mystery Present's rounds without a bonus
                 self.repeat = True

@@ -2,9 +2,10 @@
 a toy anywhere pay, the winners go poof and new toys tumble in. Every tumble turns the crank of the Jack's box one notch;
 on the 4th notch the Jack pops out with a multiplier for the whole spin (pops in one spin add up). The wind-up key (W)
 springs up over its whole reel as an expanding wild; every key reel in a win winds the crank two extra notches. 3+
-presents (S) start Wound Up: 3 give 10 free spins, 4 give 12 with the Jack already out at x5, and 5 or more open the hidden
-bonus, Midnight Wound Up: 15 spins, the Jack out at x10 and the crank turning two notches every spin. In the free spins
-every spin turns the crank by itself and the crank and the Jack's multiplier carry over.
+presents (S) start the free spins: 3 Wound Up (10 spins), 4 Super Wound Up (10 spins with the Jack already out at x10, the
+same as the bought one), and 5 or more the hidden bonus, Midnight Wound Up: 15 spins, the Jack out at x10 and the crank
+turning two notches every spin. In the free spins every spin turns the crank by itself and the crank and the Jack's
+multiplier carry over. Mystery Present (a buy): one spin that mostly starts nothing, now and then 3, 4 or 5 presents.
 
 Symbols (frontend ids): H1 teddy, H2 rocking horse, H3 wind-up mouse, H4 toy train, L1..L4 toy blocks A K Q J,
 W wind-up key (expanding wild), S present (scatter). The SDK sample 0_0_cluster (sample_config.py) supplies the
@@ -23,11 +24,12 @@ NOTCHES = 4                                                     # notches to a p
 KEY_NOTCHES = 2                                                 # a key reel in a win winds the crank this many notches
 POPS = {2: 40, 3: 28, 5: 18, 10: 10, 25: 4}                     # the Jack's multiplier per pop (weights)
 POPS_WCAP = {5: 20, 10: 40, 25: 40}                             # rounds aimed at the max win
-# presents -> (free spins, the Jack's multiplier at the start, crank notches every free spin); 5+: Midnight Wound Up
-WOUND_UP = {3: (10, 0, 1), 4: (12, 5, 1), 5: (15, 10, 2)}
+# presents -> (free spins, the Jack's multiplier at the start, crank notches every free spin): 3 Wound Up, 4 Super Wound
+# Up (the same as the bought one), 5+ Midnight Wound Up (the hidden bonus)
+WOUND_UP = {3: (10, 0, 1), 4: (10, 10, 1), 5: (15, 10, 2)}
 MIDNIGHT = 5
 RETRIGGER = 5                                                   # 3+ presents in a free spin: +5 spins
-SUPER_START = 10                                                # Super Wound Up: the Jack starts at x10
+BOUGHT = {"woundup": 3, "superwound": 4}                        # a bought bonus lands with exactly these presents
 
 
 class GameConfig(SampleConfig):
@@ -59,8 +61,21 @@ class GameConfig(SampleConfig):
         if criteria == "wincap":
             reels[free] = {"FR0": 1, "WCAP": 3}
         cond = {"reel_weights": reels}
-        if criteria in ("wincap", "freegame") or mode["kind"] == "buy":
-            # a bought Wound Up lands with 3 presents (10 spins); a natural one mostly with 3, now and then 4 (the Jack
-            # out at x5), rarely 5 (Midnight Wound Up, the hidden bonus)
-            cond["scatter_triggers"] = {3: 1} if mode["kind"] == "buy" else {3: 90, 4: 9, 5: 1}
+        if mode["kind"] == "buy":
+            # a bought bonus lands with exactly its presents (a tumble bringing in one more would start a bigger bonus)
+            n = BOUGHT[name]
+            cond["scatter_triggers"], cond["presents"] = {n: 1}, n
+        elif mode["kind"] == "mystery":
+            # Mystery Present: 3, 4 or 5 presents by its criteria (fs3, fs4, fs5), or none (0, nobonus); the max win
+            # comes through Super or Midnight Wound Up
+            if criteria.startswith("fs"):
+                n = int(criteria[2:])
+                cond["scatter_triggers"], cond["presents"] = {n: 1}, n
+            elif criteria == "wincap":
+                cond["scatter_triggers"] = {4: 1, 5: 1}
+            else:
+                cond["no_freegame"] = True
+        elif criteria in ("wincap", "freegame"):
+            # a natural bonus mostly with 3 presents, now and then 4 (Super Wound Up), rarely 5 (Midnight Wound Up)
+            cond["scatter_triggers"] = {3: 90, 4: 9, 5: 1}
         return cond

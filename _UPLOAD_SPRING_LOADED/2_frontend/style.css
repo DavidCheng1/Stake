@@ -670,13 +670,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .bw-word i { animation-duration: .5s; animation-delay: calc(var(--i) * .04s); }
 @keyframes amtBounce { 0% { transform: none; } 40% { transform: scale(1.07, .94); } 75% { transform: scale(.98, 1.02); } 100% { transform: none; } }
 
-/* ---------- the win screen, animated: the sign hangs in the middle of the screen on long chains (the painted chain, cut
-   and repeated up out of sight); it drops in, swings to rest on its chains and then sways gently, its marquee bulbs chase
-   (two alternating sets lit warm yellow); the words below stand still in the game's cartoon lettering ---------- */
+/* ---------- the win screen, animated: the sign hangs in the middle of the screen on long chains (one seamless period of
+   the painted chain, drawn link by link by springloaded/anim/chain.py and repeated up out of sight, in phase with the
+   stubs on the sign: the tile ends 2px below the sign's top edge, centred on the stubs at 175.2 and 724.2px); it drops in,
+   swings to rest on its chains and then sways gently, its marquee bulbs chase (two alternating sets lit warm yellow); the
+   words below stand still in the game's cartoon lettering ---------- */
 .bw-in, .port .bw-in { top: calc(50% - 330px); }
 .bw-title { isolation: isolate; overflow: visible; }
 .bw-title::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); height: 3000px; z-index: 0; pointer-events: none;
-  background: url(assets/chain.webp) 156px 100% / 34.7px 30.9px repeat-y, url(assets/chain.webp) 706px 100% / 34.7px 30.9px repeat-y; }
+  background: url(assets/chain-l.webp) 156.54px 100% / 37.286px 55.286px repeat-y, url(assets/chain-r.webp) 705.54px 100% / 37.286px 55.286px repeat-y; }
 .bw-title::after, .bw-title .bw-ribbon { content: ""; display: block; position: absolute; inset: 0; left: 0; top: 0; width: auto; height: auto; translate: none; clip-path: none;
   z-index: 1; pointer-events: none; background: url(assets/bulbs-a.webp) 0 0 / 100% 100% no-repeat; animation: bulbA .9s steps(1, end) infinite; }
 .bw-title .bw-ribbon { background-image: url(assets/bulbs-b.webp); animation: bulbB .9s steps(1, end) infinite; }
@@ -702,3 +704,34 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: manipulati
 .bw-skip { margin-top: 12px; font: 26px var(--big); font-weight: 400; letter-spacing: .06em; color: var(--cream); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .bw-title, .bw-title::after, .bw-title .bw-ribbon { animation: none !important; } }
 .bw-amt { z-index: 2; }
+/* ---------- the bonus menu: the three bonuses (Wound Up, Super Wound Up, Mystery Present) stand in the cabinet's three
+   bays; Chance x3, a switch for every spin rather than a bonus, is on a brass plate fixed under the cabinet (the win
+   screen's painted plate, its ornamented ends kept and its plain middle stretched) ---------- */
+#bonusDlg .bonus-in { translate: 0 -44px; }
+.bonus-in .offer.mystery .offer-tag { background: #6a3d9a; }
+.bonus-in .offer.boost, .port .bonus-in .offer.boost { left: 26%; width: 48%; top: 90.5%; height: 16.5%; box-sizing: border-box; overflow: visible;
+  border-style: solid; border-color: transparent; border-width: 23px 62px; border-image: url(assets/win-plate.webp) 56 150 54 150 fill / 23px 62px stretch;
+  background: none; outline: none; border-radius: 0; }
+.bonus-in .offer.boost:hover { transform: translateY(-4px); }
+.bonus-in .offer.boost .offer-tag { display: none; }
+.bonus-in .offer.boost .offer-art, .port .bonus-in .offer.boost .offer-art { left: 0; top: 4px; bottom: 4px; right: auto; width: 74px; height: auto; border: none; }
+.bonus-in .offer.boost .offer-art img, .port .bonus-in .offer.boost .offer-art img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: 100%; max-height: 100%; }
+.bonus-in .offer.boost .offer-body, .port .bonus-in .offer.boost .offer-body { left: 86px; right: 0; top: 0; bottom: 0; padding: 0; display: grid; grid-template-columns: 1fr auto;
+  align-content: center; align-items: center; column-gap: 20px; row-gap: 2px; text-align: left; justify-items: start; }
+.bonus-in .offer.boost h3 { grid-column: 1; grid-row: 1; font-size: 32px; }
+.bonus-in .offer.boost p { grid-column: 1; grid-row: 2; font-size: 16px; line-height: 1.25; }
+.bonus-in .offer.boost .price { grid-column: 2; grid-row: 1; justify-self: center; font-size: 32px; white-space: nowrap; }
+.bonus-in .offer.boost .price small { margin-left: 6px; }
+.bonus-in .offer.boost .go { grid-column: 2; grid-row: 2; width: 190px; margin: 0; padding: 6px 10px; font-size: 24px; }
+.port #bonusDlg .bonus-in { translate: 0 -70px; }
+.port .bonus-in .offer.boost { left: 7%; width: 86%; top: 95%; height: 14%; border-width: 30px 80px; border-image-width: 30px 80px; }
+.port .bonus-in .offer.boost .offer-art { width: 104px; }
+.port .bonus-in .offer.boost .offer-body { left: 120px; column-gap: 24px; }
+.port .bonus-in .offer.boost h3 { font-size: 44px; } .port .bonus-in .offer.boost p { font-size: 22px; }
+.port .bonus-in .offer.boost .price { font-size: 42px; } .port .bonus-in .offer.boost .go { width: 230px; font-size: 30px; padding: 8px 10px; }
+/* ---------- the new Maestro Studios logo (Dec 22): the M with its conductor's baton, in ink, on the bonus button; the
+   white wordmark on the black loading screen, the progress line under it ---------- */
+.bonus-btn img { width: 94px; translate: 3px 0; }
+.port .bonus-btn img { width: 100px; }
+.ld-studio { width: min(74vw, 110vh); aspect-ratio: 824 / 268; }
+.ld-bar { top: 128%; }

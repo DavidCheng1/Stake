@@ -75,7 +75,7 @@
 
     <!-- the dashboard (Maestro Studios, laid out like Night Drive and Turnstone): bonus square, the bar, spin, autoplay, turbo -->
     <div class="dash">
-      <button class="bonus-btn" id="bonusBtn" aria-label="Buy bonus" aria-haspopup="dialog"><img src="assets/studio-ink.webp" alt="" draggable="false"></button>
+      <button class="bonus-btn" id="bonusBtn" aria-label="Buy bonus" aria-haspopup="dialog"><img src="assets/studio-m.webp" alt="" draggable="false"></button>
       <div class="dash-bar">
         <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 40 32" aria-hidden="true"><rect y="1" width="40" height="5.5" rx="2.75"/><rect y="13.25" width="40" height="5.5" rx="2.75"/><rect y="25.5" width="40" height="5.5" rx="2.75"/></svg></button>
         <div class="stat bal"><small>Balance</small><span id="bal">€1,000.00</span></div>
@@ -105,7 +105,7 @@
       <div class="am-foot"><button id="amStart" class="am-start" disabled>Start</button><button id="amClose" class="am-close" aria-label="Close">×</button></div>
     </div>
 
-    <!-- the bonus menu: two bonuses for a price and the Chance x3 switch -->
+    <!-- the bonus menu: three bonuses for a price and the Chance x3 switch -->
     <div class="dlg" id="bonusDlg" hidden role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
       <div class="bonus-in">
         <button class="close" id="bonusClose" aria-label="Close">×</button>
@@ -120,8 +120,14 @@
           <div class="offer superwound">
             <div class="offer-art"><img src="assets/jack-popped.webp" alt="" draggable="false"></div>
             <span class="offer-tag">Jack from ×10</span>
-            <div class="offer-body"><h3>Super Wound Up</h3><p>10 free spins, and the Jack starts at ×10.</p>
+            <div class="offer-body"><h3>Super Wound Up</h3><p>4 presents: 10 free spins, and the Jack starts at ×10.</p>
               <div class="price" id="cost-superwound"></div><button class="go" data-buy="superwound">Get</button></div>
+          </div>
+          <div class="offer mystery">
+            <div class="offer-art"><img src="assets/sym-present-lit.webp" alt="" draggable="false"></div>
+            <span class="offer-tag">Surprise!</span>
+            <div class="offer-body"><h3>Mystery Present</h3><p>One spin: 3, 4 or 5 presents may start any of the free spins. Often it starts none.</p>
+              <div class="price" id="cost-mystery"></div><button class="go" data-buy="mystery">Get</button></div>
           </div>
           <div class="offer boost">
             <div class="offer-art"><img src="assets/sym-key.webp" alt="" draggable="false"></div>
@@ -147,8 +153,8 @@
           <section><h3>Tumbles</h3><p>After a win the winning toys go <b>poof</b> and new toys tumble in from above, so a spin can win again and again.</p></section>
           <section><h3>The Jack</h3><p>Every tumble turns the crank of the Jack's box one notch (the lamps on the box). On the <b>4th notch the Jack pops</b> and his sign multiplies the spin's <b>whole win</b>: ×2, ×3, ×5, ×10 or ×25. Every pop in a spin adds to it.</p></section>
           <section><h3>Wind-up key</h3><p>The key is <b>wild</b> and <b>springs up over its whole reel</b>: every key counts as one of each toy (a toy still needs one of its own). Every key reel in a win winds the crank <b>two extra notches</b>.</p></section>
-          <section><h3>Wound Up</h3><p><b>3 presents</b> in a spin start <b>10 free spins</b>; <b>4 presents</b> start <b>12 free spins with the Jack already out at ×5</b>. <b>5 or more presents</b> open the hidden bonus, <b>Midnight Wound Up</b>: <b>15 free spins</b>, the Jack starts at <b>×10</b> and the crank turns <b>two notches</b> every spin. In the free spins every spin turns the crank by itself, and the crank and the Jack's multiplier <b>carry over</b> from spin to spin. 3 or more presents in a free spin: <b>+5 spins</b>.</p></section>
-          <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>Wound Up</b> for <b id="rc-woundup"></b>× the bet (10 free spins), <b>Super Wound Up</b> for <b id="rc-superwound"></b>× the bet (10 free spins, the Jack starts at ×10), and <b>Chance ×3</b>: while it is on, more presents land and Wound Up starts about 3× as often, every spin costs <b id="rc-boost"></b>× the bet and the bet glows. Each one shows its cost and asks you to confirm.</p></section>
+          <section><h3>Wound Up</h3><p><b>3 presents</b> in a spin start <b>Wound Up</b>: <b>10 free spins</b>. <b>4 presents</b> start <b>Super Wound Up</b>: <b>10 free spins</b> with the Jack already out at <b>×10</b>. <b>5 or more presents</b> open the hidden bonus, <b>Midnight Wound Up</b>: <b>15 free spins</b>, the Jack starts at <b>×10</b> and the crank turns <b>two notches</b> every spin. In the free spins every spin turns the crank by itself, and the crank and the Jack's multiplier <b>carry over</b> from spin to spin. 3 or more presents in a free spin: <b>+5 spins</b>.</p></section>
+          <section><h3>Buy bonus</h3><p>The <b>Buy bonus</b> square opens: <b>Wound Up</b> for <b id="rc-woundup"></b>× the bet (10 free spins), <b>Super Wound Up</b> for <b id="rc-superwound"></b>× the bet (4 presents: 10 free spins, the Jack starts at ×10), <b>Mystery Present</b> for <b id="rc-mystery"></b>× the bet (one spin: 3, 4 or 5 presents may start Wound Up, Super Wound Up or Midnight Wound Up, but most of the time it starts no free spins; the spin's own wins pay as usual), and <b>Chance ×3</b>: while it is on, more presents land and Wound Up starts about 3× as often, every spin costs <b id="rc-boost"></b>× the bet and the bet glows. Each one shows its cost and asks you to confirm.</p></section>
           <section class="wide"><h3>Maximum win</h3><p>A round pays at most <b>25,000×</b> the bet; it ends when the maximum win is reached.</p></section>
           <section class="wide"><h3>Return and maximum win</h3><p>The expected return (RTP) and the maximum win of every mode.</p>
             <table class="modes" id="modesTable"><thead><tr><th>Mode</th><th>Cost</th><th>RTP</th><th>Max win</th></tr></thead><tbody></tbody></table></section>
@@ -189,7 +195,7 @@
         <div class="card"><div class="pic"><img src="assets/sym-key.webp" alt=""></div><h3>Wind-up key</h3>
           <p>The key is wild and <b>springs up over its whole reel</b>. Every key reel in a win winds the crank <b>two extra notches</b>.</p></div>
         <div class="card"><div class="pic"><img src="assets/sym-present.webp" alt=""></div><h3>Wound Up</h3>
-          <p>3 presents: <b>10 free spins</b>; 4: the Jack starts at <b>×5</b>; and 5 open a <b>hidden bonus</b>. The Jack's multiplier <b>carries over</b>. Win up to 25,000×.</p></div>
+          <p>3 presents: <b>10 free spins</b>; 4: <b>Super Wound Up</b>, the Jack starts at <b>×10</b>; and 5 open a <b>hidden bonus</b>. The Jack's multiplier <b>carries over</b>. Win up to 25,000×.</p></div>
       </div>
       <p class="intro-go">Press anywhere to continue</p>
     </div>
