@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Loaded prototype</title>
+<meta name="claude:search" content="A playable prototype of an original slot game, Spring Loaded: toys pay anywhere on a toy-shop shelf, winning toys vanish and new ones tumble in, and every refill winds the crank of a big jack-in-the-box until the Jack pops out and multiplies the win. Drawn in a 1930s rubber-hose cartoon style with a light Christmas touch, fun money, a free spins round where the crank and the multiplier carry over, and a buy button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --paper:#f2e3c2;--ink:#1b1410;--red:#b5392b;--green:#2e5c45;--mustard:#dca43a;--wood:#9a6436;--sky:#223049;
+  --bg:light-dark(#efdfbd,#18231d);--stripe:light-dark(#e5d0a6,#1d2b23);--text:light-dark(#1b1410,#f2e3c2);
+  --muted:light-dark(#5a4632,#c9b892);--card:light-dark(#f8ecd2,#22322a);--head:light-dark(#b5392b,#dca43a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--text);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,var(--bg) 0 34px,var(--stripe) 34px 68px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mustard);outline-offset:3px}
+.d{font-family:"Luckiest Guy",Fredoka,sans-serif;font-weight:400;letter-spacing:.02em}
+
+header{position:relative;background:var(--sky);color:var(--paper);overflow:hidden;padding:18px 16px 34px}
+header .in{max-width:1240px;margin:0 auto;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+header p{margin:0;color:#c9d2e3;font-size:15px}
+.garland{position:absolute;left:0;right:0;bottom:-1px;height:26px;z-index:2}
+.flake{position:absolute;top:-10px;border-radius:50%;background:#f2e3c2;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(18px,190px)}}
+
+main{max-width:1240px;margin:0 auto;padding:20px 16px 130px;display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}.side{order:3}}
+
+/* the Jack */
+.host{position:sticky;top:12px;display:grid;justify-items:center;gap:10px}
+.bubble{position:relative;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:10px 14px;font-size:17px;font-weight:600;text-align:center;min-height:56px;display:grid;place-items:center;width:100%}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;background:var(--paper);border:solid var(--ink);border-width:0 3px 3px 0;transform:translateX(-50%) rotate(45deg)}
+#jack{width:210px;height:auto;overflow:visible}
+@media(max-width:1020px){.host{position:static;grid-template-columns:120px minmax(0,1fr);align-items:end}#jack{width:120px;order:-1}.bubble{align-self:center}.bubble::after{left:-11px;top:50%;bottom:auto;transform:translateY(-50%) rotate(135deg)}}
+
+.stage{position:relative}
+#board{width:100%;height:auto;display:block;max-width:680px;margin:0 auto;touch-action:manipulation}
+.cell .bob{transform-box:fill-box;transform-origin:50% 90%;animation:bob 1.04s steps(1) infinite}
+.cell:nth-child(even) .bob{animation-delay:-.52s}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-3deg) scaleY(1.03)}}
+.cell .hl{opacity:0}
+.cell.win .hl{animation:blink .26s steps(1) infinite}
+@keyframes blink{50%{opacity:1}}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.banner{pointer-events:auto;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:18px 26px;text-align:center;box-shadow:0 8px 0 var(--ink);max-width:88%}
+.banner b{display:block;font-size:clamp(30px,6vw,48px);line-height:1.05;color:var(--red)}
+.banner span{display:block;font-size:17px;margin-top:6px}
+.banner .row{display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}}
+
+.side{display:grid;gap:16px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:14px 16px}
+.card h2{margin:0 0 8px;font-size:24px;line-height:1.05;color:var(--head)}
+ol{margin:0;padding-left:22px}ol li{margin:0 0 6px}
+.pay{display:grid;grid-template-columns:36px 1fr repeat(3,auto);gap:4px 10px;align-items:center;font-size:15px}
+.pay svg{width:34px;height:34px}.pay .n{color:var(--muted);font-size:13px}
+.ticket{font-size:15px;display:grid;gap:4px}
+.ticket .line{display:flex;justify-content:space-between;gap:8px;border-bottom:2px dotted var(--muted);padding-bottom:3px}
+.ticket .jk{color:var(--head);font-weight:600}
+.ticket .tot{font-weight:600;font-size:17px;border:0}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--paper);border-top:4px solid var(--mustard)}
+.bar .in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.stat{display:grid;line-height:1.15}.stat small{font-size:13px;color:#c9b892}.stat b{font-size:22px}
+.bet{display:flex;align-items:center;gap:8px}
+.round{width:44px;height:44px;border-radius:50%;border:3px solid var(--paper);background:transparent;font-size:24px;line-height:1;display:grid;place-items:center;color:var(--paper)}
+.round[disabled]{opacity:.4}
+.spin{width:78px;height:78px;margin:-26px 0 -6px;border-radius:50%;background:var(--red);border:4px solid var(--paper);box-shadow:0 5px 0 #000;display:grid;place-items:center}
+.spin:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.spin svg{width:40px;height:40px}
+.spin[disabled]{background:#6d3a32}
+.pill{min-height:44px;border-radius:22px;border:3px solid var(--paper);background:transparent;color:var(--paper);padding:0 14px;font-weight:600;font-size:15px}
+.pill.on{background:var(--mustard);color:var(--ink);border-color:var(--mustard)}
+.pill[disabled]{opacity:.45}
+.buy{background:var(--green)}
+.grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){header{padding:12px 16px 30px}header .in>p,header .in div p{font-size:13px}header .in div p{display:none}
+  main{padding-top:12px;gap:12px}#jack{width:84px}.host{grid-template-columns:84px minmax(0,1fr)}.bubble{font-size:15px;min-height:44px}
+  .bar .in{gap:8px}.stat b{font-size:18px}.spin{width:68px;height:68px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){.cell .bob,.flake,.cell.win .hl{animation:none}.pop{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="1"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    <pattern id="paper" width="40" height="40" patternUnits="userSpaceOnUse"><rect id="wall" width="40" height="40" fill="#2e5c45"/><path id="wallDot" d="M20 8l6 12-6 12-6-12z" fill="#376b51"/></pattern>
+  </defs>
+  <g id="defs-sym"></g>
+</svg>
+
+<header>
+  <div class="in">
+    <div><h1 class="d">Spring Loaded</h1><p>Christmas Eve in the toy shop. One crank too many and the Jack goes off.</p></div>
+    <p>Prototype · fun money · placeholder art</p>
+  </div>
+  <svg class="garland" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true"><path id="garl" fill="#2e5c45" stroke="#1b1410" stroke-width="3"/></svg>
+</header>
+
+<main>
+  <aside class="host" aria-live="polite">
+    <div class="bubble" id="say">Go on, pal. Give me a crank!</div>
+    <svg id="jack" viewBox="0 -150 220 420" role="img" aria-label="The Jack in his box, with a crank and four lamps"></svg>
+  </aside>
+
+  <section class="stage" aria-label="Game board">
+    <svg id="board" viewBox="-30 -80 660 610" role="img" aria-label="Toy shelves, six columns and five rows"></svg>
+    <div class="overlay" id="overlay"></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2 class="d">How it plays</h2>
+      <ol>
+        <li><b>8 or more</b> of the same toy anywhere on the shelves pay.</li>
+        <li>Winning toys go <b>poof</b> and new ones tumble in, so one spin can win again and again.</li>
+        <li>Every tumble turns the Jack's crank one notch. On the <b>4th notch he pops</b> and throws a multiplier, ×2 up to a rare ×25, on the whole spin. More tumbles, more pops: the multipliers add up.</li>
+        <li><b>4 presents</b> start <b>Wound Up</b>: 10 free spins. Every spin turns the crank once by itself, and the crank and the Jack's multiplier carry over from spin to spin, so it keeps growing.</li>
+      </ol>
+    </div>
+    <div class="card"><h2 class="d">Last spin</h2><div class="ticket" id="ticket"><span class="note">Spin to see how the win adds up.</span></div></div>
+    <div class="card"><h2 class="d">Pays</h2><div class="pay" id="pays"></div><p class="note">Toys anywhere, at the current bet. Balanced roughly by simulation; not final math.</p></div>
+  </aside>
+</main>
+
+<div class="bar">
+  <div class="in">
+    <div class="stat"><small>Balance</small><b id="bal">1,000.00</b></div>
+    <div class="bet"><button class="round" id="betDn" aria-label="Lower bet">−</button><div class="stat"><small>Bet</small><b id="bet">1.00</b></div><button class="round" id="betUp" aria-label="Raise bet">+</button></div>
+    <button class="spin" id="spin" aria-label="Spin"><svg viewBox="0 0 40 40"><path d="M31 12A13 13 0 1 0 33 24" fill="none" stroke="#f2e3c2" stroke-width="5" stroke-linecap="round"/><path d="M24 6l10 6-9 6z" fill="#f2e3c2"/></svg></button>
+    <div class="stat"><small id="winL">Win</small><b id="win">0.00</b></div>
+    <div class="grp">
+      <button class="pill buy" id="buy">Buy Wound Up</button>
+      <button class="pill hide-s" id="turbo" aria-pressed="false">Turbo</button>
+      <button class="pill on" id="snd" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------------------------------------------------------------- art: 1930s rubber-hose placeholders */
+const INK="#1b1410",PAPER="#f2e3c2",RED="#b5392b",GREEN="#2e5c45",MUST="#dca43a",WOOD="#9a6436",SKIN="#f0c9a0",CHEEK="#d9776a";
+const S=`stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const eye=(x,y,s=1)=>`<ellipse cx="${x}" cy="${y}" rx="${4.6*s}" ry="${7.6*s}" fill="${INK}"/><path d="M${x+.6*s} ${y-1.5*s}L${x+3.4*s} ${y-6.6*s}L${x-1.6*s} ${y-7.2*s}Z" fill="#fff"/>`;
+const ART=[
+ // 0 toy soldier
+ `<rect x="33" y="6" width="34" height="34" rx="4" fill="${RED}" ${S}/><rect x="33" y="30" width="34" height="7" fill="${MUST}" ${S}/><path d="M42 6q8-8 16 0" fill="${PAPER}" ${S}/>
+  <circle cx="50" cy="58" r="21" fill="${SKIN}" ${S}/>${eye(42,55)}${eye(58,55)}<circle cx="37" cy="66" r="4" fill="${CHEEK}"/><circle cx="63" cy="66" r="4" fill="${CHEEK}"/>
+  <path d="M42 68q8 7 16 0" fill="none" ${S}/><rect x="34" y="80" width="32" height="14" rx="4" fill="${GREEN}" ${S}/><circle cx="50" cy="87" r="3" fill="${MUST}"/>`,
+ // 1 teddy bear
+ `<circle cx="27" cy="30" r="12" fill="${WOOD}" ${S}/><circle cx="73" cy="30" r="12" fill="${WOOD}" ${S}/><circle cx="27" cy="30" r="5" fill="${SKIN}"/><circle cx="73" cy="30" r="5" fill="${SKIN}"/>
+  <circle cx="50" cy="54" r="27" fill="${WOOD}" ${S}/>${eye(40,47)}${eye(60,47)}<ellipse cx="50" cy="65" rx="13" ry="10" fill="${SKIN}" ${S}/><ellipse cx="50" cy="60" rx="5" ry="3.5" fill="${INK}"/><path d="M45 68q5 4 10 0" fill="none" ${S}/>
+  <path d="M38 86l12-6 12 6-12 6z" fill="${RED}" ${S}/><circle cx="50" cy="86" r="3.5" fill="${RED}" ${S}/>`,
+ // 2 toy train
+ `<rect x="16" y="44" width="46" height="28" rx="3" fill="${RED}" ${S}/><rect x="58" y="28" width="28" height="44" rx="3" fill="${GREEN}" ${S}/><rect x="64" y="35" width="16" height="13" fill="${PAPER}" ${S}/>
+  <path d="M24 44V26h14v18" fill="${INK}"/><path d="M20 26h22" ${S}/><path d="M8 72h84" ${S}/><path d="M16 60H6l4 12" fill="${MUST}" ${S}/>
+  <circle cx="30" cy="78" r="10" fill="${INK}"/><circle cx="30" cy="78" r="4" fill="${MUST}"/><circle cx="70" cy="78" r="10" fill="${INK}"/><circle cx="70" cy="78" r="4" fill="${MUST}"/><circle cx="34" cy="16" r="5" fill="${PAPER}" ${S}/><circle cx="44" cy="8" r="3.5" fill="${PAPER}" ${S}/>`,
+ // 3 toy drum
+ `<path d="M18 30v44q32 16 64 0V30" fill="${RED}" ${S}/><path d="M20 40l10 28 10-28 10 28 10-28 10 28 10-28" fill="none" stroke="${MUST}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="50" cy="30" rx="32" ry="11" fill="${PAPER}" ${S}/>
+  <path d="M30 14l24 14M74 8l-20 20" ${S}/><circle cx="29" cy="13" r="5" fill="${MUST}" ${S}/><circle cx="75" cy="7" r="5" fill="${MUST}" ${S}/>`,
+ // 4 red bauble
+ `<path d="M50 6v10" ${S}/><rect x="42" y="14" width="16" height="10" rx="2" fill="${MUST}" ${S}/><circle cx="50" cy="56" r="32" fill="${RED}" ${S}/><path d="M28 48q6-14 18-18" fill="none" stroke="${PAPER}" stroke-width="6" stroke-linecap="round"/><path d="M20 62q30 10 60 0" fill="none" stroke="${MUST}" stroke-width="5"/>`,
+ // 5 green bauble
+ `<path d="M50 6v10" ${S}/><rect x="42" y="14" width="16" height="10" rx="2" fill="${MUST}" ${S}/><circle cx="50" cy="56" r="32" fill="${GREEN}" ${S}/><path d="M28 48q6-14 18-18" fill="none" stroke="${PAPER}" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="56" r="7" fill="${MUST}" ${S}/>`,
+ // 6 star
+ `<path d="M50 6l12 27 29 3-22 20 7 29-26-15-26 15 7-29-22-20 29-3z" fill="${MUST}" ${S}/>${eye(43,48,.75)}${eye(57,48,.75)}<path d="M44 60q6 5 12 0" fill="none" ${S}/>`,
+ // 7 candy cane
+ `<path d="M60 92V36a16 16 0 0 0-32 0" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="M60 92V36a16 16 0 0 0-32 0" fill="none" stroke="${PAPER}" stroke-width="12" stroke-linecap="round"/><path d="M60 92V36a16 16 0 0 0-32 0" fill="none" stroke="${RED}" stroke-width="12" stroke-dasharray="8 8"/>`,
+ // 8 present (scatter)
+ `<rect x="14" y="40" width="72" height="52" rx="3" fill="${GREEN}" ${S}/><rect x="10" y="30" width="80" height="16" rx="3" fill="${GREEN}" ${S}/><rect x="44" y="30" width="12" height="62" fill="${RED}" ${S}/>
+  <path d="M50 30q-26-26-28-6t28 6M50 30q26-26 28-6t-28 6" fill="${RED}" ${S}/>`,
+ // 9 poof cloud
+ `<path d="M22 64q-14-2-10-16t18-8q2-18 20-18t20 18q16-6 18 10t-12 14q2 14-16 14-6 8-18 4-16 6-20-18z" fill="${PAPER}" ${S}/>`,
+];
+document.getElementById("defs-sym").innerHTML=ART.map((a,i)=>`<symbol id="s${i}" viewBox="0 0 100 100" overflow="visible">${a}</symbol>`).join("");
+
+/* ---------------------------------------------------------------- game rules (pure: the whole round is worked out first, then shown) */
+const NAMES=["Toy soldier","Teddy","Toy train","Drum","Red bauble","Green bauble","Star","Candy cane","Present"];
+const PAYS=[[10,25,50],[5,10,25],[4,8,15],[3,6,12],[1.5,2,8],[1,1.5,6],[.8,1.2,4],[.5,1,3]];
+let PAYK=0.445;                       // tuned with simulate()
+const WEIGHT=[4,5,6,7,9,9,10,10,1.3], SCAT=8, POOF=9, COLS=6, ROWS=5, CW=100;
+const NOTCHES=4, POPS=[[2,40],[3,28],[5,18],[10,10],[25,4]], FS=10, BUY=60, CAP=5000;
+const rnd=Math.random;
+const pick=()=>{const t=WEIGHT.reduce((a,b)=>a+b);let x=rnd()*t;for(let i=0;i<WEIGHT.length;i++){x-=WEIGHT[i];if(x<0)return i}return 7};
+const popValue=()=>{const t=POPS.reduce((a,p)=>a+p[1],0);let x=rnd()*t;for(const [v,w] of POPS){x-=w;if(x<0)return v}return 2};
+const makeGrid=()=>Array.from({length:COLS},()=>Array.from({length:ROWS},pick));
+const tier=n=>n>=12?2:n>=10?1:0;
+
+function evaluate(g){
+  const cnt=Array(8).fill(0);g.forEach(col=>col.forEach(v=>{if(v<8)cnt[v]++}));
+  const wins=[];cnt.forEach((n,s)=>{if(n>=8){const cells=[];g.forEach((col,c)=>col.forEach((v,r)=>{if(v===s)cells.push(c*ROWS+r)}));wins.push({s,n,pay:PAYS[s][tier(n)]*PAYK,cells})}});
+  return wins;
+}
+/* remove the winning toys; the rest fall, new ones drop in from the top. moves[c][r] = rows each toy fell */
+function tumble(g,cells){
+  const gone=new Set(cells),ng=[],moves=[];
+  for(let c=0;c<COLS;c++){
+    const keep=[];for(let r=0;r<ROWS;r++)if(!gone.has(c*ROWS+r))keep.push(r);
+    const n=ROWS-keep.length,col=[],mv=[];
+    for(let r=0;r<n;r++){col.push(pick());mv.push(n)}
+    keep.forEach((src,j)=>{col.push(g[c][src]);mv.push(n+j-src)});
+    ng.push(col);moves.push(mv);
+  }
+  return {g:ng,moves};
+}
+/* one spin. st (free spins only) carries notches and the Jack's multiplier from spin to spin */
+function spin(st){
+  let g=makeGrid(),notch=st?st.notch:0,mult=st?st.mult:0,raw=0;const steps=[{t:"land",g}];
+  const turn=()=>{notch++;let pop=0;if(notch>=NOTCHES){pop=popValue();mult+=pop;notch=0}steps.push({t:"notch",notch,pop,mult})};
+  if(st)turn();   // in Wound Up every spin turns the crank once by itself
+  for(let k=0;k<60;k++){
+    const wins=evaluate(g);if(!wins.length)break;
+    const w=wins.reduce((a,x)=>a+x.pay,0);raw+=w;
+    const cells=[...new Set(wins.flatMap(x=>x.cells))];
+    steps.push({t:"win",wins,cells,w});
+    const tb=tumble(g,cells);g=tb.g;steps.push({t:"tumble",g,moves:tb.moves});
+    turn();
+  }
+  const scat=g.flat().filter(v=>v===SCAT).length;
+  const total=Math.min(CAP,raw*Math.max(1,mult));
+  if(st){st.notch=notch;st.mult=mult}
+  return {steps,raw,mult,total,scat,g};
+}
+
+/* ---------------------------------------------------------------- simulation, for tuning: simulate() in the console */
+function simBonus(){const st={notch:0,mult:0};let left=FS,tot=0;while(left-->0){const r=spin(st);tot+=r.total;if(r.scat>=3)left+=5}return Math.min(CAP,tot)}
+window.simulate=(n=20000,nb=2000)=>{
+  let base=0,hits=0,trig=0,pops=0,tumbles=0;
+  for(let i=0;i<n;i++){const r=spin(null);base+=r.total;if(r.total>0)hits++;if(r.scat>=4)trig++;if(r.mult>0)pops++;tumbles+=r.steps.filter(s=>s.t==="tumble").length}
+  let bs=0,bmax=0;const arr=[];for(let i=0;i<nb;i++){const b=simBonus();bs+=b;bmax=Math.max(bmax,b);arr.push(b)}
+  arr.sort((a,b)=>a-b);const bavg=bs/nb,tr=trig/n;
+  return {baseRTP:+(base/n).toFixed(4),hitRate:+(hits/n).toFixed(3),popEvery:Math.round(n/Math.max(1,pops)),tumblesPerSpin:+(tumbles/n).toFixed(2),
+    triggerEvery:Math.round(1/tr),bonusAvg:+bavg.toFixed(1),bonusMedian:+arr[nb>>1].toFixed(1),bonusMax:+bmax.toFixed(0),totalRTP:+(base/n+tr*bavg).toFixed(4),buyRTP:+(bavg/BUY).toFixed(4),PAYK};
+};
+window.setPAYK=v=>{PAYK=v;drawPays()};
+
+/* ---------------------------------------------------------------- board */
+const $=id=>document.getElementById(id),board=$("board"),NS="http://www.w3.org/2000/svg";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mk=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
+board.innerHTML=`
+ <rect x="-30" y="-80" width="660" height="610" rx="22" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>
+ <path d="M-14 -66h628v48h-628z" fill="#7b4c27" stroke="${INK}" stroke-width="4"/>
+ <g id="crest"></g>
+ <g id="plaque" opacity="0"><rect x="215" y="-74" width="170" height="44" rx="10" fill="${PAPER}" stroke="${INK}" stroke-width="4"/><text id="plaqueT" x="300" y="-41" text-anchor="middle" font-family="Luckiest Guy" font-size="30" fill="${RED}">×0</text></g>
+ <rect x="0" y="0" width="600" height="500" fill="url(#paper)" stroke="${INK}" stroke-width="5"/>
+ <g id="shelves"></g><svg x="0" y="0" width="600" height="500" overflow="hidden"><g id="cells" filter="url(#boil)"></g></svg><g id="fx"></g>`;
+{let d="M-14 -18";for(let x=-14;x<614;x+=44)d+=` q22 24 44 0`;const cr=$("crest");mk("path",{d,fill:GREEN,stroke:INK,"stroke-width":4},cr);for(let x=8;x<614;x+=44)mk("circle",{cx:x,cy:-6,r:5,fill:RED,stroke:INK,"stroke-width":3},cr)}
+for(let r=1;r<=ROWS;r++)mk("rect",{x:0,y:r*100-12,width:600,height:12,fill:WOOD,stroke:INK,"stroke-width":3},$("shelves"));
+const cellEls=[];
+for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+  const g=mk("g",{class:"cell",transform:`translate(${c*CW},${r*CW})`},$("cells"));
+  mk("rect",{class:"hl",x:4,y:4,width:92,height:80,rx:10,fill:MUST,stroke:INK,"stroke-width":3},g);
+  const drop=mk("g",{},g),bob=mk("g",{class:"bob"},drop),u=mk("use",{href:"#s4",x:8,y:2,width:84,height:84},bob);
+  cellEls.push({g,drop,u});
+}
+function show(g){cellEls.forEach((e,i)=>{e.u.setAttribute("href","#s"+g[Math.floor(i/ROWS)][i%ROWS]);e.g.classList.remove("win")})}
+
+/* ---------------------------------------------------------------- the Jack and his box */
+$("jack").innerHTML=`
+ <g filter="url(#boil)">
+  <g id="jk" style="transform-box:view-box;transform-origin:110px 150px">
+   <path id="coil" d="M110 150l-22-12 44-12-44-12 44-12-44-12 44-12-22-12" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
+   <g id="jkTop">
+    <path d="M70 76q40 22 80 0l-6 14q-34 14-68 0z" fill="${PAPER}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+    <g id="armJ"><path d="M76 72q-44 -6 -40 -112" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M144 72q44 -6 40 -112" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
+     <g id="sign" opacity="0" style="transform-box:fill-box;transform-origin:50% 100%"><rect x="16" y="-112" width="188" height="66" rx="12" fill="${PAPER}" stroke="${INK}" stroke-width="5"/><text id="signT" x="110" y="-62" text-anchor="middle" font-family="Luckiest Guy" font-size="50" fill="${RED}">×5</text></g>
+     <circle cx="36" cy="-44" r="13" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="184" cy="-44" r="13" fill="#fff" stroke="${INK}" stroke-width="4"/></g>
+    <circle cx="110" cy="44" r="34" fill="${PAPER}" stroke="${INK}" stroke-width="5"/>
+    <path d="M80 30l30-46 30 46z" fill="${GREEN}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="110" cy="-18" r="8" fill="${RED}" stroke="${INK}" stroke-width="4"/>
+    ${eye(97,42,1.2)}${eye(123,42,1.2)}<circle cx="110" cy="56" r="8" fill="${RED}" stroke="${INK}" stroke-width="4"/>
+    <path d="M90 64q20 18 40 0" fill="${INK}"/><circle cx="84" cy="56" r="5" fill="${CHEEK}"/><circle cx="136" cy="56" r="5" fill="${CHEEK}"/>
+   </g>
+  </g>
+  <g id="lid" style="transform-box:view-box;transform-origin:30px 150px"><rect x="26" y="138" width="168" height="16" rx="4" fill="${RED}" stroke="${INK}" stroke-width="5"/><circle cx="110" cy="134" r="7" fill="${MUST}" stroke="${INK}" stroke-width="4"/></g>
+  <g id="box" style="transform-box:view-box;transform-origin:110px 260px">
+   <rect x="30" y="152" width="160" height="110" rx="6" fill="${MUST}" stroke="${INK}" stroke-width="5"/>
+   <path d="M30 172h160M30 242h160" stroke="${INK}" stroke-width="4"/><path d="M30 166h160M30 248h160" stroke="${RED}" stroke-width="6"/>
+   <g id="lamps"></g>
+   <g id="crank" style="transform-box:view-box;transform-origin:196px 206px"><path d="M190 206h24" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M214 206v-30" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><rect x="206" y="160" width="16" height="22" rx="7" fill="${RED}" stroke="${INK}" stroke-width="4"/></g>
+   <circle cx="196" cy="206" r="9" fill="${WOOD}" stroke="${INK}" stroke-width="4"/>
+  </g>
+ </g>`;
+const lampEls=[];for(let i=0;i<NOTCHES;i++){const x=110+(i-(NOTCHES-1)/2)*34;const l=mk("circle",{cx:x,cy:207,r:12,fill:"#6b5a3a",stroke:INK,"stroke-width":4},$("lamps"));lampEls.push(l)}
+function lamps(n){lampEls.forEach((l,i)=>l.setAttribute("fill",i<n?RED:"#6b5a3a"))}
+// hidden: the Jack is squashed into the box under a closed lid
+const JK=$("jk"),LID=$("lid"),BOX=$("box");
+const IN="translateY(150px) scaleY(.15)";JK.style.transform=IN;JK.style.opacity="0";
+let shakeAnim=null,lidAnim=null;
+function nerves(n){ // the box shakes harder with every notch
+  if(shakeAnim)shakeAnim.cancel();if(lidAnim)lidAnim.cancel();shakeAnim=lidAnim=null;if(RM||!n)return;
+  const a=n*1.6;shakeAnim=BOX.animate([{transform:`translate(${-a}px,0) rotate(${-a/2}deg)`},{transform:`translate(${a}px,${-a/2}px) rotate(${a/2}deg)`}],{duration:Math.max(90,260-n*50),iterations:Infinity,direction:"alternate",easing:"steps(1,end)"});
+  lidAnim=LID.animate([{transform:"none"},{transform:`rotate(${-a*1.4}deg)`}],{duration:Math.max(90,260-n*50),iterations:Infinity,direction:"alternate",easing:"steps(1,end)"});
+}
+async function crankTurn(){if(!RM)await $("crank").animate([{transform:"rotate(0)"},{transform:"rotate(360deg)"}],{duration:turbo?260:480,easing:"steps(8,end)"}).finished;}
+async function jackPop(v,total){
+  nerves(0);LID.getAnimations().forEach(a=>a.cancel());$("signT").textContent="×"+v;
+  pop();talk("pop");
+  if(RM){JK.style.opacity="1";JK.style.transform="none";$("sign").setAttribute("opacity",1);await wait(900)}
+  else{
+    LID.animate([{transform:"none"},{transform:"rotate(-130deg)"}],{duration:160,fill:"forwards",easing:"steps(3,end)"});
+    JK.style.opacity="1";
+    await JK.animate([{transform:IN},{transform:"translateY(-30px) scaleY(1.35) scaleX(.85)"},{transform:"translateY(10px) scaleY(.88) scaleX(1.1)"},{transform:"translateY(-6px) scaleY(1.06)"},{transform:"none"}],{duration:520,easing:"steps(5,end)",fill:"forwards"}).finished;
+    $("sign").setAttribute("opacity",1);$("sign").animate([{transform:"scale(.2)"},{transform:"scale(1.25)"},{transform:"none"}],{duration:300,easing:"steps(3,end)"});
+    $("armJ").animate([{transform:"translateY(0)"},{transform:"translateY(-10px)"}],{duration:200,iterations:4,direction:"alternate",easing:"steps(1,end)"});
+    await wait(1000);
+  }
+  plaque(total);
+  $("sign").setAttribute("opacity",0);
+  if(!RM){await JK.animate([{transform:"none"},{transform:"translateY(-20px) scaleY(1.1)"},{transform:IN}],{duration:260,easing:"steps(3,end)",fill:"forwards"}).finished;
+    LID.animate([{transform:"rotate(-130deg)"},{transform:"none"}],{duration:120,fill:"forwards",easing:"steps(2,end)"})}
+  JK.style.transform=IN;JK.style.opacity="0";
+}
+function plaque(m){const p=$("plaque");p.setAttribute("opacity",m>0?1:0);$("plaqueT").textContent="×"+m;if(m>0&&!RM)p.animate([{transform:"translateY(-8px) scale(1.15)"},{transform:"none"}],{duration:240,easing:"steps(3,end)",transformBox:"fill-box"})}
+
+const say=$("say");
+const LINES={spin:["Crank me, pal!","Here we go...","Round and round!"],none:["Aw, phooey.","Not a peep.","Next one, next one!"],
+ n1:["Heh. That tickles."],n2:["Gettin' itchy in here!"],n3:["I can't hold it!","Any second now!"],pop:["POP!","BOING!","Surprise!"],
+ big:["Jeepers!","Holy smokes!"],small:["Swell!","That'll do!"],bonus:["Wind me ALL the way up!"]};
+const talk=k=>{const l=LINES[k];say.textContent=l[Math.floor(rnd()*l.length)];if(!RM)say.animate([{transform:"scale(.85)"},{transform:"none"}],{duration:240,easing:"cubic-bezier(.3,1.6,.5,1)"})};
+
+if(!RM){let s=0;setInterval(()=>{s=(s+1)%3;$("boilT").setAttribute("seed",s+1)},125)}
+{const h=document.querySelector("header");for(let i=0;i<22;i++){const f=document.createElement("i");f.className="flake";f.style.left=(Math.random()*100)+"%";const d=6+Math.random()*7;f.style.animationDuration=d+"s";f.style.animationDelay=(-Math.random()*d)+"s";const s=3+Math.random()*4;f.style.width=f.style.height=s+"px";h.appendChild(f)}
+ let d="M0 0";for(let x=0;x<1200;x+=40)d+=` q20 26 40 0`;$("garl").setAttribute("d",d+"V0z")}
+
+/* ---------------------------------------------------------------- sound: music box, ratchet, pop */
+let ac=null,sound=true;
+const ensureAudio=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})};
+const note=(semi,t0,vol=.12,len=.6)=>{if(!sound||!ac)return;const t=ac.currentTime+t0,f=880*2**(semi/12);
+  [[1,1],[3,.18],[4.2,.08]].forEach(([p,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*p;g.gain.setValueAtTime(vol*a,t);g.gain.exponentialRampToValueAtTime(.0001,t+len/p**.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})};
+// an original little music-box tune, one phrase per notch, climbing as the Jack gets restless
+const TUNE=[[0,4,7,4],[2,5,9,5],[4,7,11,7],[5,9,12,14]];
+const phrase=n=>TUNE[(n-1)%TUNE.length].forEach((s,i)=>note(s,i*(turbo?.06:.11)));
+const ratchet=()=>{if(!sound||!ac)return;for(let i=0;i<8;i++){const t=ac.currentTime+i*(turbo?.032:.06),o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1400+i*40;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.04)}};
+const pop=()=>{if(!sound||!ac)return;const t=ac.currentTime;const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(1800,t+.35);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5);
+  const b=ac.createBuffer(1,ac.sampleRate*.08,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3;const s=ac.createBufferSource(),g2=ac.createGain();s.buffer=b;g2.gain.value=.5;s.connect(g2).connect(ac.destination);s.start(t)};
+const puff=()=>{if(!sound||!ac)return;const t=ac.currentTime,b=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type="lowpass";f.frequency.value=900;g.gain.value=.25;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start(t)};
+const tick=()=>{if(!sound||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=700;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)};
+const fanfare=n=>{for(let i=0;i<n;i++)note([0,4,7,12,16,19,24][i%7],i*.09,.14,.5)};
+
+/* ---------------------------------------------------------------- play */
+const BETS=[.1,.2,.5,1,2,5,10];
+let betI=3,balance=1000,busy=false,turbo=false,fs=null;
+const money=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const bet=()=>BETS[betI];
+const wait=ms=>new Promise(r=>setTimeout(r,turbo?ms*.5:ms));
+function ui(){
+  $("bal").textContent=money(balance);$("bet").textContent=money(bet());
+  $("buy").textContent=`Buy Wound Up ${money(bet()*BUY)}`;
+  $("spin").disabled=busy||!!fs;$("buy").disabled=busy||!!fs;$("betUp").disabled=$("betDn").disabled=busy||!!fs;
+  $("winL").textContent=fs?`Wound Up · ${fs.left} left`:"Win";
+}
+function drawPays(){$("pays").innerHTML=`<span></span><span></span><span class="n">8-9</span><span class="n">10-11</span><span class="n">12+</span>`+
+  PAYS.map((p,s)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#s${s}"/></svg><span>${NAMES[s]}</span>${p.map(v=>`<span>${money(v*PAYK*bet())}</span>`).join("")}`).join("")}
+
+show(makeGrid());lamps(0);drawPays();ui();
+
+async function land(g){
+  show(g);const anims=[];
+  for(let c=0;c<COLS;c++){for(let r=0;r<ROWS;r++){const e=cellEls[c*ROWS+r];
+      if(!RM)anims.push(e.drop.animate([{transform:"translateY(-560px)"},{transform:"translateY(0) scale(1.08,.86)",offset:.82},{transform:"none"}],{duration:turbo?220:380,delay:(turbo?35:70)*c+(ROWS-r)*14,easing:"cubic-bezier(.5,0,.8,.6)",fill:"backwards"}).finished)}
+    setTimeout(tick,(turbo?35:70)*c+300)}
+  await Promise.all(anims);
+}
+async function poofCells(cells){
+  cells.forEach(i=>cellEls[i].g.classList.add("win"));
+  await wait(620);
+  puff();
+  cells.forEach(i=>cellEls[i].u.setAttribute("href","#s"+POOF));
+  if(!RM)await Promise.all(cells.map(i=>cellEls[i].drop.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(1.15)",opacity:1},{transform:"scale(1.3)",opacity:0}],{duration:300,easing:"steps(3,end)",fill:"forwards"}).finished));
+  cells.forEach(i=>{cellEls[i].g.classList.remove("win");cellEls[i].drop.getAnimations().forEach(a=>a.cancel())});
+}
+async function fall(g,moves){
+  show(g);const anims=[];
+  if(!RM)for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){const m=moves[c][r];if(!m)continue;
+    anims.push(cellEls[c*ROWS+r].drop.animate([{transform:`translateY(${-m*100}px)`},{transform:"translateY(0) scale(1.06,.9)",offset:.85},{transform:"none"}],{duration:(turbo?140:220)+m*40,delay:c*25,easing:"cubic-bezier(.5,0,.8,.6)",fill:"backwards"}).finished)}
+  tick();await Promise.all(anims);
+}
+
+function ticket(res,free){
+  const t=$("ticket"),wins=res.steps.filter(s=>s.t==="win");
+  if(!wins.length&&res.scat<4){t.innerHTML=`<span class="note">No 8 of a kind this time.${free&&res.mult?` The Jack's ×${res.mult} is still waiting.`:""}</span>`;return}
+  let html="",k=0;
+  for(const s of res.steps){
+    if(s.t==="win"){k++;s.wins.forEach(w=>{html+=`<div class="line"><span>Tumble ${k}: ${w.n} × ${NAMES[w.s]}</span><b>${money(w.pay*bet())}</b></div>`})}
+    if(s.t==="notch"&&s.pop)html+=`<div class="line jk"><span>The Jack popped: ×${s.pop}</span><span>now ×${s.mult}</span></div>`;
+  }
+  if(res.mult>0)html+=`<div class="line"><span>${money(res.raw*bet())} × ${res.mult}</span><span></span></div>`;
+  if(res.scat>=4&&!free)html+=`<div class="line jk"><span>${res.scat} presents</span><span>Wound Up!</span></div>`;
+  if(res.scat>=3&&free)html+=`<div class="line jk"><span>${res.scat} presents</span><span>+5 spins</span></div>`;
+  t.innerHTML=html+`<div class="line tot"><span>Total</span><span>${money(res.total*bet())}</span></div>`;
+}
+async function count(from,to){const el=$("win"),n=RM?1:18;for(let i=1;i<=n;i++){el.textContent=money(from+(to-from)*i/n);await wait(22)}}
+async function bigWin(v){const x=v/bet();if(x<15)return;const word=x>=100?"Holy smokes!":x>=40?"Jeepers!":"Swell!";
+  $("overlay").innerHTML=`<div class="banner pop"><b class="d">${word}</b><span class="d" style="font-size:34px">${money(v)}</span></div>`;fanfare(10);talk("big");await wait(1900);$("overlay").innerHTML=""}
+function banner(title,text,ms,buttons){
+  return new Promise(res=>{const o=$("overlay");
+    o.innerHTML=`<div class="banner pop"><b class="d">${title}</b><span>${text}</span>${buttons?`<div class="row">${buttons.map((b,i)=>`<button class="pill ${i?"":"buy"}" style="color:${i?INK:PAPER};border-color:${INK}" data-i="${i}">${b}</button>`).join("")}</div>`:""}</div>`;
+    if(buttons){o.querySelectorAll("button").forEach(b=>b.onclick=()=>{o.innerHTML="";res(+b.dataset.i)});o.querySelector("button").focus()}
+    else setTimeout(()=>{o.innerHTML="";res()},turbo?ms*.6:ms)});
+}
+
+async function round(){
+  busy=true;ensureAudio();const free=!!fs;
+  if(!free){if(balance<bet()){say.textContent="Out of fun money: reload the page.";busy=false;ui();return}
+    balance-=bet();$("win").textContent="0.00";talk("spin");lamps(0);plaque(0)}
+  else fs.left--;
+  ui();
+  const res=spin(free?fs.st:null);
+  let shown=free?fs.total:0;
+  for(const s of res.steps){
+    if(s.t==="land")await land(s.g);
+    else if(s.t==="win"){note(12,0,.1,.4);await poofCells(s.cells);if(!free){shown+=s.w*bet();await count(shown-s.w*bet(),shown)}}
+    else if(s.t==="tumble")await fall(s.g,s.moves);
+    else if(s.t==="notch"){ratchet();await crankTurn();
+      if(s.pop){lamps(NOTCHES);await jackPop(s.pop,s.mult);lamps(0);if(free)fs.shownMult=s.mult}
+      else{lamps(s.notch);phrase(s.notch);nerves(s.notch);if(s.notch>0)talk("n"+Math.min(3,s.notch))}}
+  }
+  if(!free){nerves(0);if(res.total>0){balance+=res.total*bet();if(res.mult>0)await count(res.raw*bet(),res.total*bet());fanfare(Math.min(7,3+res.steps.length/3|0));talk(res.total>=5?"big":"small");await bigWin(res.total*bet())}else talk("none")}
+  else{fs.total+=res.total*bet();await count(fs.total-res.total*bet(),fs.total);if(res.total>0)fanfare(4)}
+  ticket(res,free);ui();
+  if(!free&&res.scat>=4)await startBonus();
+  else if(free&&res.scat>=3){fs.left+=5;ui();await banner("Five more spins!","More presents under the tree.",1400)}
+  await wait(free?450:100);
+  busy=false;ui();
+  if(fs){if(fs.left>0)return round();await endBonus()}
+}
+
+async function startBonus(){
+  talk("bonus");fanfare(12);busy=true;
+  fs={left:FS,total:0,st:{notch:0,mult:0},shownMult:0};lamps(0);plaque(0);
+  $("wall").setAttribute("fill","#1f2d3f");$("wallDot").setAttribute("fill","#2c3f57");
+  await banner("Wound Up!",`${FS} free spins · the crank and the Jack's multiplier carry over from spin to spin`,2400);
+  $("win").textContent="0.00";ui();
+}
+async function endBonus(){
+  const t=fs.total;balance+=t;fs=null;nerves(0);
+  $("wall").setAttribute("fill",GREEN);$("wallDot").setAttribute("fill","#376b51");
+  fanfare(10);ui();
+  await banner("Unwound!",`Wound Up paid ${money(t)}: ${+(t/bet()).toFixed(1)}× the bet`,2800);
+  lamps(0);plaque(0);$("win").textContent=money(t);
+}
+
+$("spin").onclick=()=>{if(!busy&&!fs)round()};
+$("buy").onclick=async()=>{if(busy||fs)return;ensureAudio();const cost=bet()*BUY;
+  if(balance<cost){say.textContent="Not enough fun money for that.";return}
+  busy=true;ui();const ok=await banner("Buy Wound Up?",`Costs ${money(cost)}: ${BUY}× the bet.`,0,["Buy it","Not now"]);
+  busy=false;ui();if(ok!==0)return;
+  balance-=cost;ui();await startBonus();busy=false;round()};
+$("betUp").onclick=()=>{betI=Math.min(BETS.length-1,betI+1);ui();drawPays()};
+$("betDn").onclick=()=>{betI=Math.max(0,betI-1);ui();drawPays()};
+$("turbo").onclick=e=>{turbo=!turbo;e.currentTarget.classList.toggle("on",turbo);e.currentTarget.setAttribute("aria-pressed",turbo)};
+$("snd").onclick=e=>{sound=!sound;e.currentTarget.textContent=sound?"Sound on":"Sound off";e.currentTarget.classList.toggle("on",sound);e.currentTarget.setAttribute("aria-pressed",sound);ensureAudio()};
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();$("spin").click()}});
+}
+</script>
+</body>
+</html>

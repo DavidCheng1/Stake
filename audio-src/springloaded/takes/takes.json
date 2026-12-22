@@ -1,0 +1,248 @@
+{
+  "click": [
+    {
+      "take": 1,
+      "prompt": "a single soft wooden toy block tap, short UI click, very short. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:21"
+    }
+  ],
+  "spin": [
+    {
+      "take": 1,
+      "prompt": "a toy wind-up key being cranked quickly, three ratchet clicks, then a light whoosh. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:22"
+    }
+  ],
+  "land": [
+    {
+      "take": 1,
+      "prompt": "small wooden toys dropping onto a wooden shelf, a light hollow clack. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:24"
+    }
+  ],
+  "win": [
+    {
+      "take": 1,
+      "prompt": "a cheerful quick ascending xylophone run ending on a bright ding, cartoon win. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:25"
+    }
+  ],
+  "poof": [
+    {
+      "take": 1,
+      "prompt": "a soft cartoon poof of snow, a puff of air with a tiny sparkle of sleigh bells. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:27"
+    }
+  ],
+  "tumble": [
+    {
+      "take": 1,
+      "prompt": "wooden toys tumbling down and clattering onto each other, cartoon clatter, short. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:28"
+    }
+  ],
+  "crank": [
+    {
+      "take": 1,
+      "prompt": "a jack-in-the-box crank turning, a few metal ratchet clicks with a music box plink. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:30"
+    }
+  ],
+  "notch": [
+    {
+      "take": 1,
+      "prompt": "a short music box phrase of three rising notes, tension building, toy music box. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:31"
+    }
+  ],
+  "pop": [
+    {
+      "take": 1,
+      "prompt": "a jack-in-the-box popping open: a lid bang, a big cartoon spring boing, a rising slide whistle. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:33"
+    },
+    {
+      "take": 2,
+      "prompt": "a small wooden toy box lid opening with a soft hollow 'pok', then a gentle light springy 'boing-oing' as a toy clown rises out of it; soft and playful, quiet, no bang, no whistle, no crash. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T17:35:49"
+    }
+  ],
+  "key": [
+    {
+      "take": 1,
+      "prompt": "a cartoon metal spring stretching up with a long wobbly boing-oing-oing, wind-up key. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:35"
+    }
+  ],
+  "scatter": [
+    {
+      "take": 1,
+      "prompt": "a wrapped present landing with a soft thump and a jingle of sleigh bells. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:37"
+    }
+  ],
+  "fsstart": [
+    {
+      "take": 1,
+      "prompt": "a 1930s swing band fanfare: muted trumpets and clarinet playing a happy ta-da with sleigh bells and a cymbal. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:40"
+    }
+  ],
+  "spinsplus": [
+    {
+      "take": 1,
+      "prompt": "a bright bell jingle with a glockenspiel ding, cheerful reward. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:41"
+    }
+  ],
+  "tierup": [
+    {
+      "take": 1,
+      "prompt": "a cartoon brass stab with a woodblock hit and a slide whistle up, comic accent. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:43"
+    }
+  ],
+  "count": [
+    {
+      "take": 1,
+      "prompt": "a fast steady ticking of a toy xylophone counting up, repeating light ticks, loopable. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:45"
+    }
+  ],
+  "bigwin": [
+    {
+      "take": 1,
+      "prompt": "a joyful 1930s big band brass fanfare with sleigh bells and a cymbal crash, big cartoon win. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:48"
+    }
+  ],
+  "fsend": [
+    {
+      "take": 1,
+      "prompt": "a warm swing band ending: a happy trumpet phrase resolving to a final chord with a bell. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:50"
+    }
+  ],
+  "buy": [
+    {
+      "take": 1,
+      "prompt": "an old toy cash register ka-ching with a small bell. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:51"
+    }
+  ],
+  "jackwin": [
+    {
+      "take": 1,
+      "prompt": "a cartoon drum hit with a cymbal crash and a xylophone sting, a multiplier slam. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:53"
+    }
+  ],
+  "nut": [
+    {
+      "take": 1,
+      "prompt": "a loud crisp walnut cracking in a wooden nutcracker, a crunchy snap. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:55"
+    }
+  ],
+  "tease": [
+    {
+      "take": 1,
+      "prompt": "a drum roll on a snare getting faster, cartoon tension, ending abruptly. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:24:58"
+    }
+  ],
+  "base": [
+    {
+      "take": 1,
+      "prompt": "Loopable background music for a cosy slot game set in a 1930s toy shop on Christmas Eve, 60 seconds, instrumental, 116 BPM, swing. A small vintage swing band like an old black-and-white cartoon soundtrack: upright bass walking, brushed drums, toy piano and celesta melody, muted trumpet and clarinet answering, a little glockenspiel and sleigh bells, playful and warm, mischievous but friendly, no vocals, steady energy, seamless loop.",
+      "date": "2026-12-16T00:25:18"
+    }
+  ],
+  "fs": [
+    {
+      "take": 1,
+      "prompt": "Loopable free spins music for a cosy slot game set in a 1930s toy shop on Christmas Eve, 60 seconds, instrumental, 144 BPM, hot swing. A lively vintage swing band like a rubber-hose cartoon chase: fast walking bass, driving brushed drums, bright muted trumpets, clarinet runs, honky-tonk piano, xylophone, sleigh bells, exciting and joyful, no vocals, steady energy, seamless loop.",
+      "date": "2026-12-16T00:25:30"
+    }
+  ],
+  "jack_giggle": [
+    {
+      "take": 1,
+      "prompt": "a mischievous cartoon clown giggling, a high-pitched quick 'hee-hee-hee' from a 1930s cartoon character, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:20"
+    }
+  ],
+  "jack_laugh": [
+    {
+      "take": 1,
+      "prompt": "a cartoon clown bursting into a big delighted laugh, 'ha-ha-haaa!', springy and wacky, 1930s cartoon voice, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:23"
+    },
+    {
+      "take": 2,
+      "prompt": "a small cartoon clown chuckling cheekily 'heh-heh-heh!', friendly and playful, soft voice, not loud, vintage cartoon, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T17:35:51"
+    }
+  ],
+  "jack_whee": [
+    {
+      "take": 1,
+      "prompt": "a cartoon clown shouting a gleeful 'wheee!' as he springs up out of a box, vintage cartoon voice, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:25"
+    },
+    {
+      "take": 2,
+      "prompt": "a small friendly cartoon clown saying a soft happy 'ta-daa!', cheerful and playful, gentle voice, not shouting, vintage cartoon, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T17:35:53"
+    }
+  ],
+  "jack_hmm": [
+    {
+      "take": 1,
+      "prompt": "a cartoon clown humming impatiently inside a box, a muffled 'mm-hmm-hmm!', squirming, vintage cartoon voice. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:27"
+    }
+  ],
+  "nut_hmph": [
+    {
+      "take": 1,
+      "prompt": "a grumpy old wooden toy soldier saying a deep disapproving 'hmph!', 1930s cartoon voice, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:29"
+    }
+  ],
+  "nut_harrumph": [
+    {
+      "take": 1,
+      "prompt": "a pompous grumpy cartoon general clearing his throat 'harrumph!', deep comic voice, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:31"
+    }
+  ],
+  "nut_ho": [
+    {
+      "take": 1,
+      "prompt": "a jolly deep cartoon voice of a toy soldier shouting 'ho ho!' with surprise and delight, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:33"
+    }
+  ],
+  "nut_chuckle": [
+    {
+      "take": 1,
+      "prompt": "a deep grumpy cartoon voice chuckling reluctantly 'heh heh heh', 1930s cartoon, no music. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:35"
+    }
+  ],
+  "key_land": [
+    {
+      "take": 1,
+      "prompt": "a small metal wind-up key landing with a bright 'tink' and a quick springy wobble boing. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:38"
+    }
+  ],
+  "present_land": [
+    {
+      "take": 1,
+      "prompt": "a wrapped gift box landing with a soft papery thump and a short shake of sleigh bells. 1930s cartoon sound effect, vintage animation foley, dry and close, playful",
+      "date": "2026-12-16T00:53:41"
+    }
+  ]
+}

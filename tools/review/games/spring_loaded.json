@@ -1,0 +1,75 @@
+{
+  "game": "spring_loaded",
+  "title": "Spring Loaded",
+  "web": "springloaded-web",
+  "publish": "math-sdk/games/spring_loaded/library/publish_files",
+  "ready": "typeof busy !== 'undefined' && !busy && !loading && typeof introOpen !== 'undefined' && !introOpen",
+  "busy": "typeof busy !== 'undefined' && busy && (typeof fsIntroGo === 'undefined' || !fsIntroGo || (fsIntroGo(), true)) && (typeof bwHold === 'undefined' || !bwHold || (document.getElementById('bigwin').click(), true))",
+  "dismissIntro": "#intro",
+  "sel": {
+    "spin": "#spin",
+    "betPlus": "#betPlus",
+    "betMinus": "#betMinus",
+    "bet": "#bet",
+    "balance": "#bal",
+    "win": "#win",
+    "message": "#msg",
+    "autoplay": "#autoBtn",
+    "autoMenu": "#autoMenu",
+    "autoClose": "#amClose",
+    "autoPick": "#autoMenu [data-n='10']",
+    "autoStart": "#amStart",
+    "buy": "#bonusBtn",
+    "buyDialog": "#bonusDlg",
+    "buyOptions": "#bonusDlg [data-buy]",
+    "buyCards": "#bonusDlg .offer",
+    "buyClose": "#bonusClose",
+    "toggles": [],
+    "info": "#infoBtn",
+    "rules": "#info .dlg-in",
+    "rulesClose": "#infoClose",
+    "error": "#errDlg",
+    "errorText": "#errText",
+    "replayGo": "#replayGo",
+    "replayInfo": "#replayInfo",
+    "sound": "#menuBtn",
+    "soundClose": "#menuBtn"
+  },
+  "betLevelsVar": "BETS",
+  "replayMode": "woundup",
+  "controls": {
+    "spin": "Spin",
+    "betMinus": "lower and raise",
+    "betPlus": "lower and raise",
+    "autoBtn": "Autoplay",
+    "turbo": "Turbo",
+    "bonusBtn": "Buy bonus",
+    "menuBtn": "Menu",
+    "infoBtn": "game info",
+    "muteBtn": "sound on or off"
+  },
+  "rulesMustContain": {
+    "24": [
+      "Teddy",
+      "Rocking horse",
+      "Wind-up mouse",
+      "Toy train",
+      "A block",
+      "K block",
+      "Q block",
+      "J block",
+      "Wind-up key",
+      "Present"
+    ],
+    "26": [
+      "8 or more",
+      "maximum win"
+    ],
+    "29": [
+      "3 presents",
+      "10 free spins",
+      "+5 spins",
+      "Midnight Wound Up"
+    ]
+  }
+}

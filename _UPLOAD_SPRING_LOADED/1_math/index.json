@@ -1,0 +1,28 @@
+{
+    "modes": [
+        {
+            "name": "base",
+            "cost": 1.0,
+            "events": "books_base.jsonl.zst",
+            "weights": "lookUpTable_base_0.csv"
+        },
+        {
+            "name": "boost",
+            "cost": 2.0,
+            "events": "books_boost.jsonl.zst",
+            "weights": "lookUpTable_boost_0.csv"
+        },
+        {
+            "name": "woundup",
+            "cost": 90.0,
+            "events": "books_woundup.jsonl.zst",
+            "weights": "lookUpTable_woundup_0.csv"
+        },
+        {
+            "name": "superwound",
+            "cost": 150.0,
+            "events": "books_superwound.jsonl.zst",
+            "weights": "lookUpTable_superwound_0.csv"
+        }
+    ]
+}

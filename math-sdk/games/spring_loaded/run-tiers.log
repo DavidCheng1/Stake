@@ -1,0 +1,516 @@
+Thread 0 finished with 36.032 RTP. [baseGame: 1.584, freeGame: 34.448]
+Thread 1 finished with 16.597 RTP. [baseGame: 1.751, freeGame: 14.845]
+Thread 2 finished with 42.502 RTP. [baseGame: 1.651, freeGame: 40.851]
+Thread 3 finished with 53.893 RTP. [baseGame: 1.681, freeGame: 52.212]
+Thread 0 finished with 18.491 RTP. [baseGame: 0.825, freeGame: 17.666]
+Thread 1 finished with 8.062 RTP. [baseGame: 0.819, freeGame: 7.242]
+Thread 2 finished with 20.658 RTP. [baseGame: 0.923, freeGame: 19.735]
+Thread 3 finished with 25.822 RTP. [baseGame: 0.828, freeGame: 24.993]
+Thread 0 finished with 1.036 RTP. [baseGame: 0.003, freeGame: 1.034]
+Thread 1 finished with 1.297 RTP. [baseGame: 0.003, freeGame: 1.293]
+Thread 2 finished with 1.21 RTP. [baseGame: 0.002, freeGame: 1.209]
+Thread 3 finished with 1.665 RTP. [baseGame: 0.005, freeGame: 1.66]
+Thread 0 finished with 1.056 RTP. [baseGame: 0.002, freeGame: 1.054]
+Thread 1 finished with 1.219 RTP. [baseGame: 0.002, freeGame: 1.217]
+Thread 2 finished with 1.162 RTP. [baseGame: 0.001, freeGame: 1.161]
+Thread 3 finished with 1.429 RTP. [baseGame: 0.003, freeGame: 1.425]
+
+Creating books...
+
+Creating books for spring_loaded in base
+Batch 1 of 1
+Started thread 0
+Started thread 1
+Started thread 2
+Started thread 3
+All threads are online.
+Finished joining threads.
+Saving books for  spring_loaded in base
+Saving force files for spring_loaded in base
+Saving LUTs for spring_loaded in base
+Wrote verification file: C:\Users\DAJABS\Github\Stake\math-sdk\games\spring_loaded\library\configs\books_base.verification.json
+
+Creating books for spring_loaded in boost
+Batch 1 of 1
+Started thread 0
+Started thread 1
+Started thread 2
+Started thread 3
+All threads are online.
+Finished joining threads.
+Saving books for  spring_loaded in boost
+Saving force files for spring_loaded in boost
+Saving LUTs for spring_loaded in boost
+Wrote verification file: C:\Users\DAJABS\Github\Stake\math-sdk\games\spring_loaded\library\configs\books_boost.verification.json
+
+Creating books for spring_loaded in woundup
+Batch 1 of 1
+Started thread 0
+Started thread 1
+Started thread 2
+Started thread 3
+All threads are online.
+Finished joining threads.
+Saving books for  spring_loaded in woundup
+Saving force files for spring_loaded in woundup
+Saving LUTs for spring_loaded in woundup
+Wrote verification file: C:\Users\DAJABS\Github\Stake\math-sdk\games\spring_loaded\library\configs\books_woundup.verification.json
+
+Creating books for spring_loaded in superwound
+Batch 1 of 1
+Started thread 0
+Started thread 1
+Started thread 2
+Started thread 3
+All threads are online.
+Finished joining threads.
+Saving books for  spring_loaded in superwound
+Saving force files for spring_loaded in superwound
+Saving LUTs for spring_loaded in superwound
+Wrote verification file: C:\Users\DAJABS\Github\Stake\math-sdk\games\spring_loaded\library\configs\books_superwound.verification.json
+
+Finished creating books in 59.22112560272217 seconds.
+
+Running optimization for mode: base
+Running Simulations: spring_loaded - Mode: base
+../games/spring_loaded\library\forces\force_record_base.json
+json force path: ../games/spring_loaded\library\forces\force_record_base.json
+
+Creating wincap Fence
+
+
+Creating 0 Fence
+
+
+Creating freegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+
+Creating basegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Thread 3: 49.92% done
+Thread 6: 49.92% done
+Thread 0: 49.92% done
+Thread 5: 49.92% done
+Thread 4: 49.92% done
+Thread 2: 49.92% done
+Thread 7: 49.92% done
+Thread 1: 49.92% done
+Thread 3: 99.84% done
+Thread 5: 99.84% done
+Thread 6: 99.84% done
+Thread 0: 99.84% done
+Thread 1: 99.84% done
+Thread 4: 99.84% done
+Thread 2: 99.84% done
+Thread 7: 99.84% done
+Printing info for Distribution 1
+Printing info for Distribution 6
+Printing info for Distribution 9
+Printing info for Distribution 2
+Printing info for Distribution 8
+Printing info for Distribution 3
+Printing info for Distribution 7
+Printing info for Distribution 4
+Printing info for Distribution 5
+Printing info for Distribution 10
+time taken 63ms
+
+Running optimization for mode: boost
+Running Simulations: spring_loaded - Mode: boost
+../games/spring_loaded\library\forces\force_record_boost.json
+json force path: ../games/spring_loaded\library\forces\force_record_boost.json
+
+Creating wincap Fence
+
+
+Creating 0 Fence
+
+
+Creating freegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+
+Creating basegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Thread 6: 49.92% done
+Thread 2: 49.92% done
+Thread 0: 49.92% done
+Thread 4: 49.92% done
+Thread 5: 49.92% done
+Thread 1: 49.92% done
+Thread 7: 49.92% done
+Thread 3: 49.92% done
+Thread 6: 99.84% done
+Thread 2: 99.84% done
+Thread 4: 99.84% done
+Thread 0: 99.84% done
+Thread 1: 99.84% done
+Thread 5: 99.84% done
+Thread 3: 99.84% done
+Thread 7: 99.84% done
+Printing info for Distribution 6
+Printing info for Distribution 10
+Printing info for Distribution 5
+Printing info for Distribution 8
+Printing info for Distribution 7
+Printing info for Distribution 4
+Printing info for Distribution 9
+Printing info for Distribution 1
+Printing info for Distribution 3
+Printing info for Distribution 2
+time taken 66ms
+
+Running optimization for mode: woundup
+Running Simulations: spring_loaded - Mode: woundup
+../games/spring_loaded\library\forces\force_record_woundup.json
+json force path: ../games/spring_loaded\library\forces\force_record_woundup.json
+
+Creating wincap Fence
+
+
+Creating freegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Thread 2: 49.92% done
+Thread 4: 49.92% done
+Thread 7: 49.92% done
+Thread 1: 49.92% done
+Thread 3: 49.92% done
+Thread 0: 49.92% done
+Thread 5: 49.92% done
+Thread 6: 49.92% done
+Thread 2: 99.84% done
+Thread 7: 99.84% done
+Thread 3: 99.84% done
+Thread 4: 99.84% done
+Thread 5: 99.84% done
+Thread 1: 99.84% done
+Thread 0: 99.84% done
+Thread 6: 99.84% done
+Printing info for Distribution 6
+Printing info for Distribution 5
+Printing info for Distribution 10
+Printing info for Distribution 1
+Printing info for Distribution 2
+Printing info for Distribution 4
+Printing info for Distribution 7
+Printing info for Distribution 9
+Printing info for Distribution 3
+Printing info for Distribution 8
+time taken 77ms
+C:\Users\DAJABS\Github\Stake\math-sdk\utils\rgs_verification.py:195: UserWarning: 
+Mode [boost] fails 3-star volatility limits:
+
+  warnings.warn(f"\nMode [{name}] fails 3-star volatility limits:\n")
+
+Running optimization for mode: superwound
+Running Simulations: spring_loaded - Mode: superwound
+../games/spring_loaded\library\forces\force_record_superwound.json
+json force path: ../games/spring_loaded\library\forces\force_record_superwound.json
+
+Creating wincap Fence
+
+
+Creating freegame Fence
+
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Creating Initial Random Distributions...
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Combining Criteria Distributions....
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Creating Initial Distributions
+Thread 0: 49.92% done
+Thread 5: 49.92% done
+Thread 1: 49.92% done
+Thread 2: 49.92% done
+Thread 3: 49.92% done
+Thread 6: 49.92% done
+Thread 7: 49.92% done
+Thread 4: 49.92% done
+Thread 0: 99.84% done
+Thread 1: 99.84% done
+Thread 5: 99.84% done
+Thread 6: 99.84% done
+Thread 3: 99.84% done
+Thread 4: 99.84% done
+Thread 7: 99.84% done
+Thread 2: 99.84% done
+Printing info for Distribution 1
+Printing info for Distribution 6
+Printing info for Distribution 8
+Printing info for Distribution 7
+Printing info for Distribution 3
+Printing info for Distribution 10
+Printing info for Distribution 9
+Printing info for Distribution 4
+Printing info for Distribution 2
+Printing info for Distribution 5
+time taken 96ms
+
+{
+  "mode": "base",
+  "cost": 1.0,
+  "books": 20000,
+  "rtp": 0.96,
+  "mean_payout": 0.96,
+  "rtp_base": 0.630328,
+  "rtp_bonus": 0.329672,
+  "std_dev": 10.664,
+  "hit_rate": 3.977,
+  "bonus_rate": 321.6,
+  "zero_rate": 0.7485,
+  "max_win": 25000.0,
+  "max_win_odds": 50000040,
+  "three_star": {
+    "sdk": {
+      "prob5k": 0.0,
+      "prob10k": 0.0,
+      "etl40b": 0.637416,
+      "etl10k": 0.0005,
+      "cvar": 207.904154
+    },
+    "sdk_fails": [],
+    "per_cost": {
+      "prob5k": 0.0,
+      "prob10k": 0.0,
+      "etl40b": 0.637416,
+      "etl10k": 0.0005,
+      "cvar": 207.904154
+    },
+    "per_cost_fails": []
+  }
+}
+{
+  "mode": "boost",
+  "cost": 2.0,
+  "books": 20000,
+  "rtp": 0.96,
+  "mean_payout": 1.92,
+  "rtp_base": 0.481502,
+  "rtp_bonus": 0.478498,
+  "std_dev": 15.555,
+  "hit_rate": 2.623,
+  "bonus_rate": 102.5,
+  "zero_rate": 0.6187,
+  "max_win": 25000.0,
+  "max_win_odds": 25000009,
+  "three_star": {
+    "sdk": {
+      "prob5k": 0.0,
+      "prob10k": 0.0,
+      "etl40b": 1.08881,
+      "etl10k": 0.001,
+      "cvar": 134.517793
+    },
+    "sdk_fails": [
+      "etl40b"
+    ],
+    "per_cost": {
+      "prob5k": 0.0,
+      "prob10k": 0.0,
+      "etl40b": 0.544405,
+      "etl10k": 0.0005,
+      "cvar": 134.517793
+    },
+    "per_cost_fails": []
+  }
+}
+{
+  "mode": "woundup",
+  "cost": 90.0,
+  "books": 5000,
+  "rtp": 0.96,
+  "mean_payout": 86.4,
+  "rtp_base": 0.003418,
+  "rtp_bonus": 0.956582,
+  "std_dev": 118.277,
+  "hit_rate": 1.0,
+  "bonus_rate": 1.0,
+  "zero_rate": 0.0,
+  "max_win": 25000.0,
+  "max_win_odds": 555556,
+  "three_star": {
+    "sdk": {
+      "prob5k": 2e-06,
+      "prob10k": 2e-06,
+      "etl40b": 0.045,
+      "etl10k": 0.045,
+      "cvar": 15.123788
+    },
+    "sdk_fails": [],
+    "per_cost": {
+      "prob5k": 2e-06,
+      "prob10k": 2e-06,
+      "etl40b": 0.0005,
+      "etl10k": 0.0005,
+      "cvar": 15.123788
+    },
+    "per_cost_fails": []
+  }
+}
+{
+  "mode": "superwound",
+  "cost": 150.0,
+  "books": 5000,
+  "rtp": 0.96,
+  "mean_payout": 144.0,
+  "rtp_base": 0.00185,
+  "rtp_bonus": 0.95815,
+  "std_dev": 197.855,
+  "hit_rate": 1.0,
+  "bonus_rate": 1.0,
+  "zero_rate": 0.0,
+  "max_win": 25000.0,
+  "max_win_odds": 333333,
+  "three_star": {
+    "sdk": {
+      "prob5k": 3e-06,
+      "prob10k": 3e-06,
+      "etl40b": 0.075,
+      "etl10k": 0.075,
+      "cvar": 11.162513
+    },
+    "sdk_fails": [],
+    "per_cost": {
+      "prob5k": 3e-06,
+      "prob10k": 3e-06,
+      "etl40b": 0.0005,
+      "etl10k": 0.0005,
+      "cvar": 11.162513
+    },
+    "per_cost_fails": []
+  }
+}
+[FAST PATH] Using verification sidecar for base
+[FAST PATH] base: SHA-256 OK, payout hash OK, entries=20000
+[FAST PATH] Using verification sidecar for boost
+[FAST PATH] boost: SHA-256 OK, payout hash OK, entries=20000
+	VIOLATED: etl40b  VALUE:1.0888 --- LIMIT: 0.9
+
+
+
+[FAST PATH] Using verification sidecar for woundup
+[FAST PATH] woundup: SHA-256 OK, payout hash OK, entries=5000
+[FAST PATH] Using verification sidecar for superwound
+[FAST PATH] superwound: SHA-256 OK, payout hash OK, entries=5000
+EXIT 0

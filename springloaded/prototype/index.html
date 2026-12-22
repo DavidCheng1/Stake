@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Loaded prototype</title>
+<meta name="claude:search" content="A playable prototype of an original slot game, Spring Loaded: toys pay anywhere on a toy-shop shelf, winning toys vanish in a snow poof and new ones tumble in, and every tumble winds the crank of a jack-in-the-box until the Jack pops out with a multiplier. A wind-up key wild winds the crank further. Free spins in three tiers carry the multiplier over. Drawn in a 1930s black-and-white rubber-hose cartoon style with red and gold accents and a Christmas toy shop at night, with animated characters, intro panels and a buy menu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--paper:#f3e8d2;--ink:#141010;--red:#b5392b;--gold:#dca43a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#151515 url(assets/bg-land.webp) center/cover no-repeat;color:var(--paper);font:16px/1.4 Fredoka,system-ui,sans-serif}
+@media (orientation:portrait){html,body{background-image:url(assets/bg-port.webp)}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.buycard:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.d{font-family:"Luckiest Guy",Fredoka,sans-serif;font-weight:400;letter-spacing:.02em}
+
+/* one design-size stage, scaled to fit: 1920x1080 sideways, 1080x1920 upright */
+#wrap{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%}
+.port #stage{width:1080px;height:1920px}
+#logo{position:absolute;left:36px;top:18px;width:430px}
+.port #logo{left:50%;top:14px;width:520px;translate:-50% 0}
+
+/* board */
+#board{position:absolute;left:528px;top:48px;width:864px;height:744px;background:rgba(18,17,17,.8);border:8px solid var(--ink);border-radius:18px;
+  outline:4px solid #6f675f;outline-offset:-14px;padding:22px 22px 26px}
+.port #board{left:36px;top:300px;width:1008px;height:858px}
+#grid{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);width:100%;height:100%;overflow:hidden}
+.cell{position:relative;border-bottom:7px solid #5e544b}
+.cell .hl{position:absolute;inset:4px;border-radius:12px;background:var(--gold);opacity:0}
+.cell.win .hl{animation:blink .24s steps(1) infinite}
+@keyframes blink{50%{opacity:.85}}
+.cell .drop{position:absolute;inset:0;display:grid;place-items:center}
+.cell img{width:88%;height:88%;object-fit:contain;transform-origin:50% 90%;animation:bob 1.04s steps(1) infinite}
+.cell:nth-child(even) img{animation-delay:-.52s}
+.cell img.low{width:74%;height:74%}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-2deg)}}
+#plaque{position:absolute;left:50%;top:-40px;translate:-50% 0;background:var(--paper);color:var(--red);border:6px solid var(--ink);border-radius:16px;padding:2px 26px;font-size:46px;line-height:1.15;opacity:0;white-space:nowrap}
+#hud{position:absolute;left:50%;bottom:-38px;translate:-50% 0;background:var(--ink);color:var(--paper);border:4px solid var(--gold);border-radius:14px;padding:3px 18px;font-size:26px;opacity:0;white-space:nowrap}
+
+/* characters */
+.chr{position:absolute}
+.chr video,.chr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#jack{left:40px;top:250px;width:480px;height:641px}
+#drummer{left:1424px;top:330px;width:400px;height:535px}
+.port #jack{left:20px;top:1150px;width:380px;height:508px}
+.port #drummer{left:690px;top:1170px;width:360px;height:482px}
+.lamp{position:absolute;width:5.2%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--red);border:2px solid var(--ink);opacity:0}
+.lamp.on{opacity:1}
+#signT{position:absolute;left:51%;top:18.4%;translate:-50% -50%;rotate:-1deg;color:var(--red);font-size:82px;line-height:1;opacity:0;white-space:nowrap}
+.bubble{position:absolute;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:20px;padding:8px 16px;font-size:26px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none}
+#sayJ{left:150px;top:240px}.port #sayJ{left:60px;top:1100px}
+
+/* controls */
+#bar{position:absolute;left:470px;top:830px;width:980px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bar>*,.bet>*,.grp>*{flex:none}
+.port #bar{left:36px;top:1690px;width:1008px;flex-wrap:wrap;row-gap:14px}
+.stat{display:grid;line-height:1.1;background:rgba(20,18,18,.85);border:4px solid var(--ink);border-radius:14px;padding:6px 14px;min-width:140px}
+.stat small{font-size:17px;color:#c9bfae}.stat b{font-size:30px;font-weight:600}
+.bet{display:flex;align-items:center;gap:8px}
+.round{width:56px;height:56px;border-radius:50%;border:4px solid var(--ink);background:var(--paper);color:var(--ink);font-size:34px;line-height:1;display:grid;place-items:center}
+.round[disabled]{opacity:.45}
+#spin{width:126px;height:126px;border-radius:50%;background:var(--red);border:6px solid var(--ink);box-shadow:0 7px 0 var(--ink),inset 0 0 0 5px var(--paper);display:grid;place-items:center}
+#spin:active{translate:0 4px;box-shadow:0 3px 0 var(--ink),inset 0 0 0 5px var(--paper)}
+#spin[disabled]{background:#6b3a33}
+#spin svg{width:62px;height:62px}
+.pill{min-height:56px;min-width:56px;border-radius:28px;border:4px solid var(--ink);background:var(--paper);color:var(--ink);padding:0 16px;font-weight:600;font-size:20px}
+.pill.on{background:var(--gold)}
+.pill[disabled]{opacity:.45}
+.buy{background:var(--red);color:var(--paper)}
+.grp{display:flex;gap:10px;align-items:center}
+
+/* overlays: intro panels, buy menu, banners */
+#ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,10,10,.72);z-index:5}
+#ov.show{display:grid}
+.panels{display:flex;gap:28px;justify-content:center;align-items:stretch}
+.port .panels{flex-direction:column;gap:22px;align-items:center}
+.card{width:470px;background:var(--paper);color:var(--ink);border:7px solid var(--ink);border-radius:26px;padding:22px 26px 26px;box-shadow:0 12px 0 var(--ink);text-align:center}
+.port .card{width:900px;display:grid;grid-template-columns:240px 1fr;text-align:left;gap:6px 26px;align-items:center;padding:20px 28px}
+.card .pic{height:250px;display:grid;place-items:center}
+.port .card .pic{grid-row:span 3;height:230px}
+.card .pic img{max-width:100%;max-height:250px;width:auto;height:auto}
+.port .card .pic img{max-height:230px}
+.card h3{margin:10px 0 8px;font-size:44px;line-height:1.05;color:var(--red)}
+.port .card h3{margin:0}
+.card p{margin:0;font-size:23px;line-height:1.35}
+.card .price{display:block;margin-top:14px;font-size:38px;color:var(--red)}
+.intro{display:grid;gap:30px;justify-items:center}
+.intro .go{min-height:84px;font-size:40px;padding:0 54px;border-radius:42px;background:var(--red);color:var(--paper);border:6px solid var(--ink);box-shadow:0 8px 0 var(--ink)}
+.intro .title{width:560px}
+.banner{background:var(--paper);color:var(--ink);border:8px solid var(--ink);border-radius:28px;padding:30px 50px;text-align:center;box-shadow:0 12px 0 var(--ink);max-width:1000px}
+.banner b{display:block;font-size:96px;line-height:1.02;color:var(--red)}
+.banner span{display:block;font-size:32px;margin-top:10px}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}}
+.tier{display:flex;gap:10px;justify-content:center;margin-top:12px;font-size:20px;flex-wrap:wrap}
+.port .tier{justify-content:start}
+.tier span{background:#e6d8bd;border:3px solid var(--ink);border-radius:12px;padding:3px 10px}
+.buyrow{display:flex;gap:28px}
+.port .buyrow{flex-direction:column}
+.buycard{cursor:pointer}
+.buycard:hover{translate:0 -4px}
+.note{position:absolute;right:18px;bottom:10px;font-size:16px;color:#cfc6b6;opacity:.85}
+/* upright phones draw the stage at ~40 %: everything you read or press is bigger there */
+.port #bar{top:1660px;row-gap:22px}
+.port .stat{min-width:250px;padding:8px 18px}.port .stat small{font-size:28px}.port .stat b{font-size:48px}
+.port .round{width:86px;height:86px;font-size:52px}
+.port #spin{width:190px;height:190px}.port #spin svg{width:96px;height:96px}
+.port .pill{min-height:86px;min-width:86px;border-radius:43px;font-size:32px;padding:0 26px}
+.port .grp{gap:16px;width:100%;justify-content:center}
+.port .card p{font-size:34px}.port .card h3{font-size:58px}.port .tier{font-size:28px}
+.port .card .price{font-size:52px}
+.port .intro .go{font-size:56px;min-height:110px}
+.port .banner b{font-size:120px}.port .banner span{font-size:44px}
+.port #hud{font-size:40px;bottom:-56px}.port #plaque{font-size:60px;top:-52px}
+.port .bubble{font-size:40px}
+.port #sayJ{left:380px;top:1200px}
+.port #jack{top:1140px}.port #drummer{top:1150px}
+.port .note{font-size:26px}
+@media(prefers-reduced-motion:reduce){.cell img,.cell.win .hl{animation:none}.pop{animation:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <img id="logo" src="assets/logo.webp" alt="Spring Loaded">
+  <div class="chr" id="jack" aria-label="The Jack in his box">
+    <img id="jackStill" src="assets/jack-rattle.webp" alt="">
+    <video id="jackIdle" src="assets/jack-rattle.webm" muted playsinline loop preload="auto"></video>
+    <video id="jackPop" src="assets/jack-pop.webm" muted playsinline preload="auto" style="opacity:0"></video>
+    <i class="lamp" style="left:39.5%;top:85%"></i><i class="lamp" style="left:44.9%;top:85.1%"></i><i class="lamp" style="left:50.2%;top:85.6%"></i><i class="lamp" style="left:55.3%;top:86%"></i>
+    <b class="d" id="signT">×5</b>
+  </div>
+  <div class="bubble" id="sayJ"></div>
+  <div class="chr" id="drummer" aria-label="The Drummer">
+    <img id="drumStill" src="assets/drummer-idle.webp" alt="">
+    <video id="drumIdle" src="assets/drummer-idle.webm" muted playsinline loop preload="auto"></video>
+  </div>
+  <section id="board" aria-label="Toy shelves, six columns and five rows"><div id="grid"></div><div class="d" id="plaque">×0</div><div class="d" id="hud"></div></section>
+  <div id="bar">
+    <div class="stat"><small>Balance</small><b id="bal">1,000.00</b></div>
+    <div class="bet"><button class="round" id="betDn" aria-label="Lower bet">−</button><div class="stat" style="min-width:110px"><small>Bet</small><b id="bet">1.00</b></div><button class="round" id="betUp" aria-label="Raise bet">+</button></div>
+    <button id="spin" aria-label="Spin"><svg viewBox="0 0 40 40"><path d="M31 12A13 13 0 1 0 33 24" fill="none" stroke="#f3e8d2" stroke-width="5" stroke-linecap="round"/><path d="M24 6l10 6-9 6z" fill="#f3e8d2"/></svg></button>
+    <div class="stat"><small id="winL">Win</small><b id="win">0.00</b></div>
+    <div class="grp"><button class="pill buy" id="buy">Buy</button><button class="pill" id="turbo" aria-pressed="false">Turbo</button><button class="pill on" id="snd" aria-pressed="true">Sound</button><button class="pill" id="info" aria-label="How it plays">?</button></div>
+  </div>
+  <div id="ov"></div>
+  <div class="note">Prototype · fun money · not final math</div>
+</div></div>
+
+<script>
+{
+/* ---------------------------------------------------------------- rules (pure: the whole round is worked out first, then shown) */
+const SYM=["teddy","horse","mouse","train","A","K","Q","J","key","present"];
+const NAMES=["Teddy","Rocking horse","Mouse","Train","A block","K block","Q block","J block","Wind-up key","Present"];
+const PAYS=[[10,25,50],[5,10,25],[4,8,15],[3,6,12],[1.5,2,8],[1,1.5,6],[.8,1.2,4],[.5,1,3]];
+let PAYK=0.197;                                    // tuned with simulate()
+const WEIGHT=[4,5,6,7,9,9,10,10,0.8,1.3], KEY=8, SCAT=9, COLS=6, ROWS=5;
+const NOTCHES=4, POPS=[[2,40],[3,28],[5,18],[10,10],[25,4]], CAP=5000;
+const TIERS={4:{spins:10,notch:0,mult:0},5:{spins:12,notch:2,mult:0},6:{spins:15,notch:2,mult:0}};
+const SUPER={spins:10,notch:0,mult:5};
+let BUY=52,BUY_SUPER=67;                           // tuned with simulate()
+const rnd=Math.random;
+const pick=()=>{const t=WEIGHT.reduce((a,b)=>a+b);let x=rnd()*t;for(let i=0;i<WEIGHT.length;i++){x-=WEIGHT[i];if(x<0)return i}return 7};
+const popValue=()=>{const t=POPS.reduce((a,p)=>a+p[1],0);let x=rnd()*t;for(const [v,w] of POPS){x-=w;if(x<0)return v}return 2};
+const makeGrid=()=>Array.from({length:COLS},()=>Array.from({length:ROWS},pick));
+const tier=n=>n>=12?2:n>=10?1:0;
+
+/* 8 or more of a toy anywhere; every key counts as one of each toy (a toy needs at least one of its own) */
+function evaluate(g){
+  const cnt=Array(10).fill(0);g.forEach(col=>col.forEach(v=>cnt[v]++));
+  const keys=cnt[KEY],wins=[];
+  for(let s=0;s<8;s++){const n=cnt[s]+keys;if(cnt[s]>=1&&n>=8){const cells=[];g.forEach((col,c)=>col.forEach((v,r)=>{if(v===s||v===KEY)cells.push(c*ROWS+r)}));wins.push({s,n,real:cnt[s],keys,pay:PAYS[s][tier(n)]*PAYK,cells})}}
+  return wins;
+}
+function tumble(g,cells){
+  const gone=new Set(cells),ng=[],moves=[];
+  for(let c=0;c<COLS;c++){
+    const keep=[];for(let r=0;r<ROWS;r++)if(!gone.has(c*ROWS+r))keep.push(r);
+    const n=ROWS-keep.length,col=[],mv=[];
+    for(let r=0;r<n;r++){col.push(pick());mv.push(n)}
+    keep.forEach((src,j)=>{col.push(g[c][src]);mv.push(n+j-src)});
+    ng.push(col);moves.push(mv);
+  }
+  return {g:ng,moves};
+}
+/* one spin; st (free spins) carries notches and the Jack's multiplier from spin to spin */
+function spin(st){
+  let g=makeGrid(),notch=st?st.notch:0,mult=st?st.mult:0,raw=0;const steps=[{t:"land",g}];
+  const turn=why=>{notch++;let pop=0;if(notch>=NOTCHES){pop=popValue();mult+=pop;notch=0}steps.push({t:"notch",why,notch,pop,mult})};
+  if(st)turn("spin");
+  for(let k=0;k<60;k++){
+    const wins=evaluate(g);if(!wins.length)break;
+    const w=wins.reduce((a,x)=>a+x.pay,0);raw+=w;
+    const cells=[...new Set(wins.flatMap(x=>x.cells))];
+    const keys=cells.filter(i=>g[Math.floor(i/ROWS)][i%ROWS]===KEY);
+    steps.push({t:"win",wins,cells,keys,w});
+    const tb=tumble(g,cells);g=tb.g;steps.push({t:"tumble",g,moves:tb.moves});
+    turn("tumble");keys.forEach(()=>turn("key"));
+  }
+  const scat=g.flat().filter(v=>v===SCAT).length;
+  const total=Math.min(CAP,raw*Math.max(1,mult));
+  if(st){st.notch=notch;st.mult=mult}
+  return {steps,raw,mult,total,scat,g};
+}
+
+/* ---------------------------------------------------------------- simulation, for tuning: simulate() in the console */
+function simBonus(cfg){const st={notch:cfg.notch,mult:cfg.mult};let left=cfg.spins,tot=0;while(left-->0){const r=spin(st);tot+=r.total;if(r.scat>=3)left+=5}return Math.min(CAP,tot)}
+window.simulate=(n=100000,nb=4000)=>{
+  let base=0,hits=0,pops=0;const trig={4:0,5:0,6:0};
+  for(let i=0;i<n;i++){const r=spin(null);base+=r.total;if(r.total>0)hits++;if(r.mult>0)pops++;if(r.scat>=4)trig[Math.min(6,r.scat)]++}
+  const avg=cfg=>{let s=0,m=0;for(let i=0;i<nb;i++){const b=simBonus(cfg);s+=b;m=Math.max(m,b)}return [s/nb,m]};
+  const [a4,m4]=avg(TIERS[4]),[a5]=avg(TIERS[5]),[a6]=avg(TIERS[6]),[aS,mS]=avg(SUPER);
+  const bonusPart=(trig[4]*a4+trig[5]*a5+trig[6]*a6)/n;
+  return {baseRTP:+(base/n).toFixed(4),bonusPart:+bonusPart.toFixed(4),totalRTP:+(base/n+bonusPart).toFixed(4),hitRate:+(hits/n).toFixed(3),popEvery:Math.round(n/Math.max(1,pops)),
+    triggerEvery:Math.round(n/Math.max(1,trig[4]+trig[5]+trig[6])),tiers:trig,bonusAvg:{t4:+a4.toFixed(1),t5:+a5.toFixed(1),t6:+a6.toFixed(1),super:+aS.toFixed(1)},bonusMax:Math.round(Math.max(m4,mS)),
+    buyRTP:+(a4/BUY).toFixed(4),superRTP:+(aS/BUY_SUPER).toFixed(4),PAYK};
+};
+window.tune=(k,b,bs)=>{PAYK=k;if(b)BUY=b;if(bs)BUY_SUPER=bs};
+
+/* ---------------------------------------------------------------- layout: one stage, scaled */
+const $=id=>document.getElementById(id),stage=$("stage");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fit(){const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight,port=vh>vw;document.documentElement.classList.toggle("port",port);
+  const W=port?1080:1920,H=port?1920:1080,s=Math.min(vw/W,vh/H);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener("resize",fit);fit();
+
+/* Safari cannot show see-through WebM: it keeps the stills (and the CSS bounces) */
+const VIDEO=document.createElement("video").canPlayType('video/webm; codecs="vp9"')!==""&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+const jackIdle=$("jackIdle"),jackPop=$("jackPop"),drumIdle=$("drumIdle");
+if(VIDEO){$("jackStill").style.opacity=0;$("drumStill").style.opacity=0;jackIdle.play().catch(()=>{});drumIdle.play().catch(()=>{})}
+else[jackIdle,jackPop,drumIdle].forEach(v=>v.remove());
+
+/* ---------------------------------------------------------------- board */
+const grid=$("grid"),cellEls=Array(COLS*ROWS);
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const d=document.createElement("div");d.className="cell";d.innerHTML=`<i class="hl"></i><div class="drop"><img alt=""></div>`;grid.appendChild(d);cellEls[c*ROWS+r]={g:d,drop:d.querySelector(".drop"),img:d.querySelector("img")}}
+const src=v=>`assets/${v===9?"sym-present":v===8?"sym-key":"sym-"+SYM[v]}.webp`;
+function show(g){cellEls.forEach((e,i)=>{const v=g[Math.floor(i/ROWS)][i%ROWS];e.img.src=src(v);e.img.className=v>=4&&v<=7?"low":"";e.img.alt=NAMES[v];e.g.classList.remove("win")})}
+[...Array(10).keys()].forEach(v=>{new Image().src=src(v)});new Image().src="assets/poof.webp";new Image().src="assets/jack-popped.webp";
+
+/* ---------------------------------------------------------------- characters */
+const lampEls=[...document.querySelectorAll(".lamp")];
+const lamps=n=>lampEls.forEach((l,i)=>l.classList.toggle("on",i<n));
+const say=(t,ms=1400)=>{const b=$("sayJ");b.textContent=t;b.style.opacity=1;if(!RM)b.animate([{transform:"scale(.6)"},{transform:"none"}],{duration:220,easing:"cubic-bezier(.3,1.6,.5,1)"});clearTimeout(say.t);say.t=setTimeout(()=>b.style.opacity=0,ms)};
+function nerves(n){if(VIDEO){jackIdle.playbackRate=1+n*.45;drumIdle.playbackRate=Math.min(2.2,1+n*.35)}
+  else if(!RM){$("jack").getAnimations().forEach(a=>a.cancel());if(n)$("jack").animate([{transform:`translate(${-n}px,0) rotate(${-n*.6}deg)`},{transform:`translate(${n}px,${-n}px) rotate(${n*.6}deg)`}],{duration:240-n*40,iterations:Infinity,direction:"alternate",easing:"steps(1,end)"})}}
+function startle(){if(RM)return;$("drummer").animate([{transform:"none"},{transform:"translateY(-46px) rotate(-6deg) scaleY(1.06)"},{transform:"translateY(4px) scaleY(.94)"},{transform:"none"}],{duration:520,easing:"steps(4,end)"})}
+function cheer(){if(RM)return;$("drummer").animate([{transform:"none"},{transform:"translateY(-26px)"},{transform:"none"},{transform:"translateY(-18px)"},{transform:"none"}],{duration:700,easing:"steps(5,end)"})}
+async function jackPopShow(v,total){
+  nerves(0);pop();$("signT").textContent="×"+v;
+  if(VIDEO){
+    jackPop.currentTime=1.72;jackPop.playbackRate=turbo?1.6:1;jackPop.style.opacity=1;jackIdle.style.opacity=0;
+    await jackPop.play().catch(()=>{});
+    await new Promise(r=>{const t=setTimeout(r,2200);jackPop.onended=()=>{clearTimeout(t);r()}});
+  }else if(!RM)await $("jack").animate([{transform:"none"},{transform:"translateY(-60px) scaleY(1.2)"},{transform:"translateY(10px) scaleY(.9)"},{transform:"none"}],{duration:500,easing:"steps(4,end)"}).finished;
+  startle();say(VIDEO?["POP!","BOING!","Surprise!"][Math.floor(rnd()*3)]:"POP! ×"+v);
+  const s=$("signT");s.style.opacity=VIDEO?1:0;if(!RM&&VIDEO)s.animate([{transform:"scale(.2)"},{transform:"scale(1.3)"},{transform:"none"}],{duration:300,easing:"steps(3,end)"});
+  await wait(950);plaque(total);
+  s.style.opacity=0;
+  if(VIDEO){jackPop.style.opacity=0;jackIdle.style.opacity=1}
+}
+function plaque(m){const p=$("plaque");p.style.opacity=m>0?1:0;p.textContent="Jack ×"+m;if(m>0&&!RM)p.animate([{transform:"scale(1.25)"},{transform:"none"}],{duration:260,easing:"steps(3,end)"})}
+
+/* ---------------------------------------------------------------- sound: music box, ratchet, pop */
+let ac=null,sound=true;
+const ensureAudio=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})};
+const note=(semi,t0,vol=.12,len=.6)=>{if(!sound||!ac)return;const t=ac.currentTime+t0,f=880*2**(semi/12);
+  [[1,1],[3,.18],[4.2,.08]].forEach(([p,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*p;g.gain.setValueAtTime(vol*a,t);g.gain.exponentialRampToValueAtTime(.0001,t+len/p**.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})};
+const TUNE=[[0,4,7,4],[2,5,9,5],[4,7,11,7],[5,9,12,14]];
+const phrase=n=>TUNE[(n+3)%4].forEach((s,i)=>note(s,i*(turbo?.06:.11)));
+const ratchet=()=>{if(!sound||!ac)return;for(let i=0;i<8;i++){const t=ac.currentTime+i*(turbo?.03:.05),o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1400+i*40;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.04)}};
+const noise=(len,vol,lp)=>{const b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type="lowpass";f.frequency.value=lp;g.gain.value=vol;s.buffer=b;s.connect(f).connect(g).connect(ac.destination);s.start()};
+const pop=()=>{if(!sound||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(1800,t+.35);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5);noise(.08,.5,6000)};
+const puff=()=>{if(sound&&ac)noise(.22,.3,1100)};
+const tick=()=>{if(!sound||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=700;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)};
+const fanfare=n=>{for(let i=0;i<n;i++)note([0,4,7,12,16,19,24][i%7],i*.09,.14,.5)};
+
+/* ---------------------------------------------------------------- play */
+const BETS=[.1,.2,.5,1,2,5,10];
+let betI=3,balance=1000,busy=false,turbo=false,fs=null;
+const money=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const bet=()=>BETS[betI];
+const wait=ms=>new Promise(r=>setTimeout(r,turbo?ms*.5:ms));
+function ui(){
+  $("bal").textContent=money(balance);$("bet").textContent=money(bet());
+  $("spin").disabled=busy||!!fs;$("buy").disabled=busy||!!fs;$("betUp").disabled=$("betDn").disabled=busy||!!fs;$("info").disabled=busy||!!fs;
+  $("winL").textContent=fs?"Wound Up win":"Win";
+  const h=$("hud");h.style.opacity=fs?1:0;if(fs)h.textContent=`Wound Up · ${fs.left} spin${fs.left===1?"":"s"} left`;
+}
+show(makeGrid());lamps(0);ui();
+
+async function land(g){
+  show(g);const anims=[];
+  for(let c=0;c<COLS;c++){for(let r=0;r<ROWS;r++){const e=cellEls[c*ROWS+r];
+      if(!RM)anims.push(e.drop.animate([{transform:"translateY(-760px)"},{transform:"translateY(0) scale(1.08,.86)",offset:.82},{transform:"none"}],{duration:turbo?220:380,delay:(turbo?35:70)*c+(ROWS-r)*14,easing:"cubic-bezier(.5,0,.8,.6)",fill:"backwards"}).finished)}
+    setTimeout(tick,(turbo?35:70)*c+300)}
+  await Promise.all(anims);
+}
+async function poofCells(won,keys){
+  won.forEach(i=>cellEls[i].g.classList.add("win"));
+  if(keys.length&&!RM)keys.forEach(i=>cellEls[i].img.animate([{transform:"none"},{transform:"rotate(-25deg) scale(1.2)"},{transform:"rotate(25deg) scale(1.2)"},{transform:"none"}],{duration:500,easing:"steps(4,end)"}));
+  await wait(620);puff();
+  won.forEach(i=>{cellEls[i].img.src="assets/poof.webp";cellEls[i].img.className=""});
+  if(!RM)await Promise.all(won.map(i=>cellEls[i].drop.animate([{transform:"scale(.5)",opacity:1},{transform:"scale(1.1)",opacity:1},{transform:"scale(1.3)",opacity:0}],{duration:330,easing:"steps(3,end)",fill:"forwards"}).finished));
+  won.forEach(i=>{cellEls[i].g.classList.remove("win");cellEls[i].drop.getAnimations().forEach(a=>a.cancel())});
+}
+async function fall(g,moves){
+  show(g);const anims=[];
+  if(!RM)for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){const m=moves[c][r];if(!m)continue;
+    anims.push(cellEls[c*ROWS+r].drop.animate([{transform:`translateY(${-m*100}%)`},{transform:"translateY(0) scale(1.06,.9)",offset:.85},{transform:"none"}],{duration:(turbo?140:220)+m*40,delay:c*25,easing:"cubic-bezier(.5,0,.8,.6)",fill:"backwards"}).finished)}
+  tick();await Promise.all(anims);
+}
+async function count(from,to){const el=$("win"),n=RM?1:18;for(let i=1;i<=n;i++){el.textContent=money(from+(to-from)*i/n);await wait(22)}}
+function overlay(html){const o=$("ov");o.innerHTML=html;o.classList.add("show");return o}
+const closeOv=()=>{const o=$("ov");o.classList.remove("show");o.innerHTML=""};
+function banner(title,text,ms){return new Promise(res=>{overlay(`<div class="banner pop"><b class="d">${title}</b><span>${text}</span></div>`);setTimeout(()=>{closeOv();res()},turbo?ms*.6:ms)})}
+async function bigWin(v){const x=v/bet();if(x<15)return;fanfare(10);cheer();await banner(x>=100?"Holy smokes!":x>=40?"Jeepers!":"Swell!",`<span class="d" style="font-size:72px;color:#141010">${money(v)}</span>`,1900)}
+
+async function round(){
+  busy=true;ensureAudio();const free=!!fs;
+  if(!free){if(balance<bet()){say("Out of fun money!");busy=false;ui();return}balance-=bet();$("win").textContent="0.00";lamps(0);plaque(0)}
+  else fs.left--;
+  ui();
+  const res=spin(free?fs.st:null);let shown=0;
+  for(const s of res.steps){
+    if(s.t==="land")await land(s.g);
+    else if(s.t==="win"){note(12,0,.1,.4);await poofCells(s.cells,s.keys);if(!free){shown+=s.w*bet();await count(shown-s.w*bet(),shown)}}
+    else if(s.t==="tumble")await fall(s.g,s.moves);
+    else if(s.t==="notch"){ratchet();if(s.why==="key")say("Wind-up key! +1",900);
+      if(s.pop){lamps(4);await jackPopShow(s.pop,s.mult);lamps(0)}
+      else{lamps(s.notch);phrase(s.notch);nerves(s.notch);if(s.why!=="key"&&s.notch>=2)say(["Gettin' itchy!","I can't hold it!"][s.notch-2],900);await wait(s.why==="spin"?250:180)}}
+  }
+  if(!free){nerves(0);lamps(0);if(res.total>0){balance+=res.total*bet();if(res.mult>0)await count(res.raw*bet(),res.total*bet());fanfare(Math.min(7,3+res.steps.length/3|0));await bigWin(res.total*bet())}}
+  else{fs.total+=res.total*bet();await count(fs.total-res.total*bet(),fs.total);if(res.total>0)fanfare(4)}
+  ui();
+  if(!free&&res.scat>=4){await startBonus(TIERS[Math.min(6,res.scat)],`${res.scat} presents`)}
+  else if(free&&res.scat>=3){fs.left+=5;ui();await banner("Five more spins!","More presents under the tree.",1400)}
+  await wait(free?450:100);busy=false;ui();
+  if(fs){if(fs.left>0)return round();await endBonus()}
+}
+async function startBonus(cfg,why){
+  busy=true;fanfare(12);cheer();
+  fs={left:cfg.spins,total:0,st:{notch:cfg.notch,mult:cfg.mult}};lamps(cfg.notch);plaque(cfg.mult);nerves(cfg.notch);
+  await banner("Wound Up!",`${why} · ${cfg.spins} free spins${cfg.notch?" · the crank starts half wound":""}${cfg.mult?` · the Jack starts at ×${cfg.mult}`:""}`,2400);
+  $("win").textContent="0.00";ui();
+}
+async function endBonus(){
+  const t=fs.total;balance+=t;fs=null;nerves(0);lamps(0);ui();fanfare(10);cheer();
+  await banner("Unwound!",`Wound Up paid ${money(t)}: ${+(t/bet()).toFixed(1)}× the bet`,2800);
+  plaque(0);$("win").textContent=money(t);
+}
+
+/* ---------------------------------------------------------------- intro panels and buy menu */
+function intro(){
+  overlay(`<div class="intro pop"><img class="title" src="assets/logo.webp" alt="Spring Loaded"><div class="panels">
+    <div class="card"><div class="pic"><img src="assets/jack-popped.webp" alt=""></div><h3 class="d">Wind him up</h3><p>8 or more of a toy anywhere pay, then go poof and new toys tumble in. Every tumble turns the crank. On the 4th notch the <b>Jack pops</b> and multiplies the spin: ×2 up to ×25.</p></div>
+    <div class="card"><div class="pic"><img src="assets/sym-key.webp" alt=""></div><h3 class="d">Wind-up key</h3><p>The key is <b>wild</b>: it counts as any toy. Every key in a win turns the crank <b>one extra notch</b>.</p></div>
+    <div class="card"><div class="pic"><img src="assets/sym-present.webp" alt=""></div><h3 class="d">Wound Up</h3><p>4, 5 or 6 presents start free spins. Every spin turns the crank, and the crank and the Jack's multiplier <b>carry over</b>.</p><div class="tier"><span>4: 10 spins</span><span>5: 12, half wound</span><span>6: 15, half wound</span></div></div>
+  </div><button class="go d" id="go">Let's go!</button></div>`);
+  $("go").onclick=()=>{ensureAudio();closeOv()};$("go").focus();
+}
+function buyMenu(){
+  const c1=bet()*BUY,c2=bet()*BUY_SUPER;
+  overlay(`<div class="intro pop"><div class="buyrow">
+    <div class="card buycard" id="b1" role="button" tabindex="0"><div class="pic"><img src="assets/sym-present.webp" alt=""></div><h3 class="d">Wound Up</h3><p>10 free spins. The crank and the Jack's multiplier carry over.</p><b class="d price">${money(c1)}</b></div>
+    <div class="card buycard" id="b2" role="button" tabindex="0"><div class="pic"><img src="assets/jack-popped.webp" alt=""></div><h3 class="d">Super Wound Up</h3><p>10 free spins, and the Jack <b>starts at ×5</b>.</p><b class="d price">${money(c2)}</b></div>
+  </div><button class="pill" id="b0" style="min-width:220px">Not now</button></div>`);
+  const go=async(cfg,cost,label)=>{if(balance<cost){closeOv();say("Not enough fun money!");return}closeOv();ensureAudio();balance-=cost;ui();await startBonus(cfg,label);busy=false;round()};
+  $("b1").onclick=()=>go(TIERS[4],c1,"Bought");$("b2").onclick=()=>go(SUPER,c2,"Super");$("b0").onclick=closeOv;
+  ["b1","b2"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$(id).click()}});$("b1").focus();
+}
+
+$("spin").onclick=()=>{if(!busy&&!fs)round()};
+$("buy").onclick=()=>{if(!busy&&!fs)buyMenu()};
+$("info").onclick=()=>{if(!busy&&!fs)intro()};
+$("betUp").onclick=()=>{betI=Math.min(BETS.length-1,betI+1);ui()};
+$("betDn").onclick=()=>{betI=Math.max(0,betI-1);ui()};
+$("turbo").onclick=e=>{turbo=!turbo;e.currentTarget.classList.toggle("on",turbo);e.currentTarget.setAttribute("aria-pressed",turbo)};
+$("snd").onclick=e=>{sound=!sound;e.currentTarget.classList.toggle("on",sound);e.currentTarget.setAttribute("aria-pressed",sound);ensureAudio()};
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="BUTTON"&&!$("ov").classList.contains("show")){e.preventDefault();$("spin").click()}});
+intro();
+}
+</script>
+</body>
+</html>

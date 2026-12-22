@@ -1,0 +1,178 @@
+{
+  "_about": "ElevenLabs sound spec for Spring Loaded (springloaded/audio.py). Every sound goes to springloaded-web/assets/sfx/<name>.mp3, every song to springloaded-web/assets/music-<name>.mp3. Direction: a 1930s rubber-hose cartoon short at Christmas: xylophone, glockenspiel, toy piano, slide whistle, cartoon boings, woodblocks, sleigh bells, a small swing band with muted trumpet, clarinet, upright bass and brushed drums. Dry, close, playful; no modern synths, no deep cinematic booms.",
+  "defaults": {
+    "model_id": "eleven_text_to_sound_v2",
+    "output_format": "mp3_44100_128",
+    "prompt_influence": 0.6,
+    "style": "1930s cartoon sound effect, vintage animation foley, dry and close, playful"
+  },
+  "sounds": [
+    {
+      "name": "click",
+      "duration_s": 0.5,
+      "prompt": "a single soft wooden toy block tap, short UI click, very short"
+    },
+    {
+      "name": "spin",
+      "duration_s": 1.0,
+      "prompt": "a toy wind-up key being cranked quickly, three ratchet clicks, then a light whoosh"
+    },
+    {
+      "name": "land",
+      "duration_s": 0.5,
+      "prompt": "small wooden toys dropping onto a wooden shelf, a light hollow clack"
+    },
+    {
+      "name": "win",
+      "duration_s": 1.2,
+      "prompt": "a cheerful quick ascending xylophone run ending on a bright ding, cartoon win"
+    },
+    {
+      "name": "poof",
+      "duration_s": 0.7,
+      "prompt": "a soft cartoon poof of snow, a puff of air with a tiny sparkle of sleigh bells"
+    },
+    {
+      "name": "tumble",
+      "duration_s": 0.9,
+      "prompt": "wooden toys tumbling down and clattering onto each other, cartoon clatter, short"
+    },
+    {
+      "name": "crank",
+      "duration_s": 0.7,
+      "prompt": "a jack-in-the-box crank turning, a few metal ratchet clicks with a music box plink"
+    },
+    {
+      "name": "notch",
+      "duration_s": 1.0,
+      "prompt": "a short music box phrase of three rising notes, tension building, toy music box"
+    },
+    {
+      "name": "pop",
+      "duration_s": 1.2,
+      "prompt": "a small wooden toy box lid opening with a soft hollow 'pok', then a gentle light springy 'boing-oing' as a toy clown rises out of it; soft and playful, quiet, no bang, no whistle, no crash"
+    },
+    {
+      "name": "key",
+      "duration_s": 1.2,
+      "prompt": "a cartoon metal spring stretching up with a long wobbly boing-oing-oing, wind-up key"
+    },
+    {
+      "name": "scatter",
+      "duration_s": 1.0,
+      "prompt": "a wrapped present landing with a soft thump and a jingle of sleigh bells"
+    },
+    {
+      "name": "fsstart",
+      "duration_s": 3.0,
+      "prompt": "a 1930s swing band fanfare: muted trumpets and clarinet playing a happy ta-da with sleigh bells and a cymbal"
+    },
+    {
+      "name": "spinsplus",
+      "duration_s": 1.0,
+      "prompt": "a bright bell jingle with a glockenspiel ding, cheerful reward"
+    },
+    {
+      "name": "tierup",
+      "duration_s": 1.2,
+      "prompt": "a cartoon brass stab with a woodblock hit and a slide whistle up, comic accent"
+    },
+    {
+      "name": "count",
+      "duration_s": 2.0,
+      "prompt": "a fast steady ticking of a toy xylophone counting up, repeating light ticks, loopable"
+    },
+    {
+      "name": "bigwin",
+      "duration_s": 3.5,
+      "prompt": "a joyful 1930s big band brass fanfare with sleigh bells and a cymbal crash, big cartoon win"
+    },
+    {
+      "name": "fsend",
+      "duration_s": 3.0,
+      "prompt": "a warm swing band ending: a happy trumpet phrase resolving to a final chord with a bell"
+    },
+    {
+      "name": "buy",
+      "duration_s": 1.0,
+      "prompt": "an old toy cash register ka-ching with a small bell"
+    },
+    {
+      "name": "jackwin",
+      "duration_s": 1.2,
+      "prompt": "a cartoon drum hit with a cymbal crash and a xylophone sting, a multiplier slam"
+    },
+    {
+      "name": "nut",
+      "duration_s": 0.8,
+      "prompt": "a loud crisp walnut cracking in a wooden nutcracker, a crunchy snap"
+    },
+    {
+      "name": "tease",
+      "duration_s": 2.5,
+      "prompt": "a drum roll on a snare getting faster, cartoon tension, ending abruptly"
+    },
+    {
+      "name": "jack_giggle",
+      "duration_s": 1.4,
+      "prompt": "a mischievous cartoon clown giggling, a high-pitched quick 'hee-hee-hee' from a 1930s cartoon character, no music"
+    },
+    {
+      "name": "jack_laugh",
+      "duration_s": 1.4,
+      "prompt": "a small cartoon clown chuckling cheekily 'heh-heh-heh!', friendly and playful, soft voice, not loud, vintage cartoon, no music"
+    },
+    {
+      "name": "jack_whee",
+      "duration_s": 1.0,
+      "prompt": "a small friendly cartoon clown saying a soft happy 'ta-daa!', cheerful and playful, gentle voice, not shouting, vintage cartoon, no music"
+    },
+    {
+      "name": "jack_hmm",
+      "duration_s": 1.2,
+      "prompt": "a cartoon clown humming impatiently inside a box, a muffled 'mm-hmm-hmm!', squirming, vintage cartoon voice"
+    },
+    {
+      "name": "nut_hmph",
+      "duration_s": 1.0,
+      "prompt": "a grumpy old wooden toy soldier saying a deep disapproving 'hmph!', 1930s cartoon voice, no music"
+    },
+    {
+      "name": "nut_harrumph",
+      "duration_s": 1.4,
+      "prompt": "a pompous grumpy cartoon general clearing his throat 'harrumph!', deep comic voice, no music"
+    },
+    {
+      "name": "nut_ho",
+      "duration_s": 1.4,
+      "prompt": "a jolly deep cartoon voice of a toy soldier shouting 'ho ho!' with surprise and delight, no music"
+    },
+    {
+      "name": "nut_chuckle",
+      "duration_s": 1.4,
+      "prompt": "a deep grumpy cartoon voice chuckling reluctantly 'heh heh heh', 1930s cartoon, no music"
+    },
+    {
+      "name": "key_land",
+      "duration_s": 1.0,
+      "prompt": "a small metal wind-up key landing with a bright 'tink' and a quick springy wobble boing"
+    },
+    {
+      "name": "present_land",
+      "duration_s": 0.9,
+      "prompt": "a wrapped gift box landing with a soft papery thump and a short shake of sleigh bells"
+    }
+  ],
+  "music": [
+    {
+      "name": "base",
+      "length_ms": 60000,
+      "prompt": "Loopable background music for a cosy slot game set in a 1930s toy shop on Christmas Eve, 60 seconds, instrumental, 116 BPM, swing. A small vintage swing band like an old black-and-white cartoon soundtrack: upright bass walking, brushed drums, toy piano and celesta melody, muted trumpet and clarinet answering, a little glockenspiel and sleigh bells, playful and warm, mischievous but friendly, no vocals, steady energy, seamless loop."
+    },
+    {
+      "name": "fs",
+      "length_ms": 60000,
+      "prompt": "Loopable free spins music for a cosy slot game set in a 1930s toy shop on Christmas Eve, 60 seconds, instrumental, 144 BPM, hot swing. A lively vintage swing band like a rubber-hose cartoon chase: fast walking bass, driving brushed drums, bright muted trumpets, clarinet runs, honky-tonk piano, xylophone, sleigh bells, exciting and joyful, no vocals, steady energy, seamless loop."
+    }
+  ]
+}

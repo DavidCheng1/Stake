@@ -1,0 +1,6 @@
+Fonts bundled with Spring Loaded (from Google Fonts, latin and latin-ext subsets, woff2):
+
+Fredoka (variable, 400-700) by Milena Brandao / Hafontia: SIL Open Font License 1.1
+  https://fonts.google.com/specimen/Fredoka/license   https://openfontlicense.org
+Luckiest Guy by Astigmatic: Apache License 2.0
+  https://fonts.google.com/specimen/Luckiest+Guy/license   https://www.apache.org/licenses/LICENSE-2.0
